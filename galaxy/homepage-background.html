@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Black Hole Galaxy · Homepage Background</title>
+<meta name="description" content="Cinematic 3D black hole, nebula and pulsar scene for use as a website background.">
+<style>
+  :root {
+    --bg: #02030a;
+    --panel: rgba(8, 12, 28, .62);
+    --line: rgba(150, 180, 255, .20);
+    --text: #e8eeff;
+    --muted: #93a3c9;
+    --accent: #ffb36b;
+    --accent2: #8fd3ff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  #scene {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; cursor: grab;
+  }
+  #scene:active { cursor: grabbing; }
+
+  .panel {
+    position: fixed; z-index: 2;
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 14px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    padding: 12px 14px;
+  }
+  .title { top: 16px; left: 16px; max-width: 300px; }
+  .title h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: .04em; }
+  .title p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+
+  .info { top: 16px; right: 16px; min-width: 230px; font-size: 12.5px; }
+  .info .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 3px 0; }
+  .info .row > span { color: var(--muted); }
+  .info b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .info .toggles {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
+  }
+  .info label { display: flex; align-items: center; gap: 5px; color: var(--muted); cursor: pointer; user-select: none; }
+  .info input { accent-color: var(--accent); }
+  .pulse {
+    display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%;
+    background: var(--accent2); box-shadow: 0 0 8px var(--accent2); vertical-align: middle;
+  }
+
+  .zoom {
+    bottom: 84px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  }
+  .zoom input[type="range"] { width: min(280px, 50vw); accent-color: var(--accent); }
+
+  .focus {
+    bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+    max-width: calc(100vw - 32px); padding: 8px;
+  }
+
+  button {
+    font: inherit; color: var(--text);
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+  button:hover { background: rgba(255, 179, 107, .14); border-color: rgba(255, 179, 107, .5); }
+  button.active { background: rgba(255, 179, 107, .24); border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .round { width: 36px; height: 36px; padding: 0; font-size: 20px; line-height: 1; display: grid; place-items: center; }
+
+  .mode-btn {
+    position: fixed; right: 16px; bottom: 16px; z-index: 3;
+    background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  .label { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; will-change: transform; }
+  .label::before {
+    content: ""; position: absolute; left: -5px; top: -5px;
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1.5px solid var(--accent); box-shadow: 0 0 10px var(--accent);
+  }
+  .label .tag {
+    position: absolute; left: 14px; top: -16px; white-space: nowrap;
+    font-size: 12px; line-height: 1.3; text-shadow: 0 0 6px #000, 0 0 2px #000;
+  }
+  .label .tag small { display: block; color: var(--muted); }
+  #labels.off .label { display: none; }
+
+  /* Background mode: the scene becomes a backdrop for your own content */
+  body.bg-mode .panel { display: none; }
+  body.bg-mode #labels { display: none; }
+  body.bg-mode #scene { pointer-events: none; cursor: default; }
+
+  @media (max-width: 640px) {
+    .title { top: 12px; left: 12px; max-width: calc(100vw - 170px); }
+    .title p { display: none; }
+    .info { top: 12px; right: 12px; min-width: 0; font-size: 11.5px; }
+    .info .hint { display: none; }
+    .zoom { bottom: 112px; }
+    .zoom input[type="range"] { width: 46vw; }
+    .focus { bottom: 12px; }
+    .mode-btn { right: 12px; bottom: 12px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="scene" aria-label="Black hole galaxy scene"></canvas>
+
+<div id="labels">
+  <div class="label" id="lblBH"><div class="tag">Black hole<small>4.3 million M☉ · accreting matter</small></div></div>
+  <div class="label" id="lblPSR"><div class="tag">Pulsar<small>spin period 1.337 s</small></div></div>
+</div>
+
+<header class="panel title">
+  <h1>Galaxy · Black Hole &amp; Pulsar</h1>
+  <p>Drag to orbit · Scroll or pinch to zoom · Double-click a body to focus</p>
+</header>
+
+<section class="panel info" aria-live="polite">
+  <div class="row"><span>Focus</span><b id="fname">Free view</b></div>
+  <div class="row"><span>Distance</span><b id="fdist">–</b></div>
+  <div class="row"><span>Zoom</span><b id="fzoom">×1.0</b></div>
+  <div class="row"><span>Pulsar</span><b><span id="pdata"></span><i class="pulse" id="pdot"></i></b></div>
+  <div class="row"><span>Matter</span><b>9,000 orbiting · 2,500 infalling</b></div>
+  <div class="row hint"><span>Keys</span><b>+ − · 1 2 3 · R · M · D · Space</b></div>
+  <div class="toggles">
+    <label><input type="checkbox" id="tSpin" checked> Spin</label>
+    <label><input type="checkbox" id="tPause"> Pause time</label>
+    <label><input type="checkbox" id="tLabels" checked> Labels</label>
+    <label><input type="checkbox" id="tMatter" checked> Matter</label>
+    <label><input type="checkbox" id="tDust" checked> Dust &amp; gas</label>
+  </div>
+</section>
+
+<nav class="panel zoom" aria-label="Zoom">
+  <button class="round" id="zOut" aria-label="Zoom out">−</button>
+  <input type="range" id="zSlider" min="0" max="100" value="50" aria-label="Zoom level">
+  <button class="round" id="zIn" aria-label="Zoom in">+</button>
+</nav>
+
+<nav class="panel focus" aria-label="Focus targets">
+  <button data-focus="galaxy">Galaxy</button>
+  <button data-focus="blackhole">Black hole</button>
+  <button data-focus="pulsar">Pulsar</button>
+  <button id="reset">Reset view</button>
+</nav>
+
+<button class="mode-btn" id="modeBtn" aria-pressed="false">Background mode</button>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = (id) => document.getElementById(id);
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const params = new URLSearchParams(location.search);
+
+/* ================= Renderer, scene, camera ================= */
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.setClearColor(0x02030a, 1);
+
+const scene = new THREE.Scene();
+const FOV = 55;
+const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 0.02, 5000);
+const HOME_POS = new THREE.Vector3(0, 90, 230);
+const REF_DIST = HOME_POS.length();
+const BG_DIR = new THREE.Vector3(0.12, 0.3, 1).normalize();   // background framing angle
+const BG_DIST = 115;
+camera.position.copy(HOME_POS);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.35;
+controls.maxDistance = 900;
+controls.zoomSpeed = 1.2;
+controls.rotateSpeed = 0.6;
+controls.update();
+
+/* ================= Helpers ================= */
+const rand = (a, b) => a + Math.random() * (b - a);
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.18, 'rgba(255,255,255,.7)');
+  grd.addColorStop(0.45, 'rgba(255,255,255,.15)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// Hubble / Webb style diffraction-spike star
+function spikeTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 40);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.3, 'rgba(255,240,220,.6)');
+  grd.addColorStop(1, 'rgba(255,240,220,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  const lgH = g.createLinearGradient(0, 128, 256, 128);
+  lgH.addColorStop(0, 'rgba(255,255,255,0)');
+  lgH.addColorStop(0.5, 'rgba(255,245,230,0.9)');
+  lgH.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = lgH; g.fillRect(0, 126, 256, 4);
+  const lgV = g.createLinearGradient(128, 0, 128, 256);
+  lgV.addColorStop(0, 'rgba(255,255,255,0)');
+  lgV.addColorStop(0.5, 'rgba(255,245,230,0.9)');
+  lgV.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = lgV; g.fillRect(126, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const glowTex = glowTexture();
+const spikeTex = spikeTexture();
+const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+function glowSprite(color, scale, opacity = 1, map = glowTex) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, opacity, ...additive }));
+  s.scale.setScalar(scale);
+  return s;
+}
+function pointCloud(positions, colors, size, opacity = 1, attenuation = true, darken = false) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const blend = darken
+    ? { transparent: true, depthWrite: false, blending: THREE.NormalBlending }
+    : additive;
+  return new THREE.Points(g, new THREE.PointsMaterial({
+    size, opacity, map: glowTex, vertexColors: true, sizeAttenuation: attenuation, ...blend,
+  }));
+}
+
+/* ================= Sky: Milky Way band, nebula clouds, dust lanes ================= */
+const SKY_FS = `
+  varying vec3 vDir;
+  float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float noise(vec3 x){
+    vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash3(i), n100 = hash3(i + vec3(1,0,0)), n010 = hash3(i + vec3(0,1,0)), n110 = hash3(i + vec3(1,1,0));
+    float n001 = hash3(i + vec3(0,0,1)), n101 = hash3(i + vec3(1,0,1)), n011 = hash3(i + vec3(0,1,1)), n111 = hash3(i + vec3(1,1,1));
+    return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+               mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+  }
+  float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
+  void main(){
+    vec3 d = normalize(vDir);
+    vec3 N = normalize(vec3(0.25, 1.0, 0.35));              // galactic plane normal
+    float band = exp(-pow(dot(d, N) / 0.28, 2.0));           // Milky Way band
+    float n1 = fbm(d * 3.0);
+    float n2 = fbm(d * 7.0 + 10.0);
+    float dust = smoothstep(0.42, 0.72, fbm(d * 5.0 + 3.0)); // dark dust lanes
+    vec3 nebA = vec3(0.45, 0.16, 0.55);
+    vec3 nebB = vec3(0.10, 0.42, 0.60);
+    vec3 nebC = vec3(0.75, 0.32, 0.12);
+    vec3 neb = mix(nebA, nebB, smoothstep(0.35, 0.65, n2));
+    neb = mix(neb, nebC, smoothstep(0.55, 0.85, n1) * 0.6);
+    float glow = band * (0.25 + 0.75 * n1 * n1 * 2.0) + 0.08 * n2;
+    vec3 col = neb * glow * 0.3;
+    col *= 1.0 - 0.6 * dust * band;
+    col += vec3(0.010, 0.012, 0.030);
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(2400, 64, 40),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: SKY_FS,
+  })
+);
+sky.renderOrder = -10;
+scene.add(sky);
+
+/* Background stars: tiny field plus bright diffraction-spike stars */
+{
+  const n = 6000, p = new Float32Array(n * 3), c = new Float32Array(n * 3), col = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const z = rand(-1, 1), phi = rand(0, Math.PI * 2), s = Math.sqrt(1 - z * z), R = rand(1200, 2200);
+    p.set([R * s * Math.cos(phi), R * z, R * s * Math.sin(phi)], i * 3);
+    col.setHSL(rand(0.55, 0.66), 0.35, rand(0.6, 1));
+    c.set([col.r, col.g, col.b], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+    size: 2.2, sizeAttenuation: false, map: glowTex, vertexColors: true, ...additive, opacity: 0.9,
+  })));
+
+  const tints = [0xffffff, 0xcfe4ff, 0xffe2b8, 0xffd0a0];
+  for (let i = 0; i < 45; i++) {
+    const z = rand(-1, 1), phi = rand(0, Math.PI * 2), k = Math.sqrt(1 - z * z);
+    const s = glowSprite(tints[i % tints.length], rand(40, 110), rand(0.6, 0.95), spikeTex);
+    s.position.set(k * Math.cos(phi), z, k * Math.sin(phi)).multiplyScalar(rand(900, 1400));
+    scene.add(s);
+  }
+}
+
+/* Soft nebula glows in 3D space for depth */
+{
+  const nebulaColors = [0x3b6bff, 0xff4fa3, 0x7a4dff, 0xff8a4f];
+  for (let i = 0; i < 12; i++) {
+    const s = glowSprite(nebulaColors[i % 4], rand(160, 320), 0.06);
+    const z = rand(-1, 1), phi = rand(0, Math.PI * 2), k = Math.sqrt(1 - z * z);
+    s.position.set(k * Math.cos(phi), z, k * Math.sin(phi)).multiplyScalar(rand(260, 520));
+    scene.add(s);
+  }
+}
+
+/* ================= The galaxy ================= */
+const galaxy = new THREE.Group();
+galaxy.rotation.x = 0.45;
+scene.add(galaxy);
+
+const GAL_R = 85, ARMS = 2, TWIST = 3.4, DISK_N = 22000;
+{
+  const pos = new Float32Array(DISK_N * 3), col = new Float32Array(DISK_N * 3);
+  const cCore = new THREE.Color(0xffd9a0), cMid = new THREE.Color(0xfff4e0), cArm = new THREE.Color(0x9cc8ff);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < DISK_N; i++) {
+    const r = 3 + (GAL_R - 3) * Math.pow(Math.random(), 1.35);
+    const armBase = (i % ARMS) * (Math.PI * 2 / ARMS);
+    const ang = armBase + TWIST * Math.log(1 + r / 6) + gauss() * (0.12 + 0.25 * (r / GAL_R));
+    const rr = r * (1 + gauss() * 0.03);
+    const thick = 0.6 + 3.2 * Math.max(0, 1 - r / (GAL_R * 0.6));
+    pos.set([rr * Math.cos(ang), gauss() * thick * 0.5, rr * Math.sin(ang)], i * 3);
+    const f = r / GAL_R;
+    tmp.copy(cCore).lerp(cMid, Math.min(1, f * 2.2)).lerp(cArm, Math.max(0, (f - 0.35) / 0.65));
+    const b = 0.55 + Math.random() * 0.45;
+    col.set([tmp.r * b, tmp.g * b, tmp.b * b], i * 3);
+  }
+  galaxy.add(pointCloud(pos, col, 0.75));
+}
+{
+  const n = 6000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const a = new THREE.Color(0xffc58a), b2 = new THREE.Color(0xfff1d6), tmp = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    pos.set([gauss() * 7, gauss() * 3.5, gauss() * 7], i * 3);
+    tmp.copy(a).lerp(b2, Math.random());
+    const k = 0.6 + Math.random() * 0.4;
+    col.set([tmp.r * k, tmp.g * k, tmp.b * k], i * 3);
+  }
+  galaxy.add(pointCloud(pos, col, 0.8));
+}
+{
+  const n = 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = 10 + (GAL_R - 10) * Math.random();
+    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.3;
+    pos.set([r * Math.cos(ang), gauss() * 1.2, r * Math.sin(ang)], i * 3);
+    col.set([0.45, 0.6, 1.0], i * 3);
+  }
+  galaxy.add(pointCloud(pos, col, 7, 0.06));
+}
+
+/* ---- Matter: dust lanes, gas clouds, clusters, bright stars ---- */
+const dustObjs = [];
+{
+  const n = 6000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = 12 + (GAL_R - 12) * Math.pow(Math.random(), 0.8);
+    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + 0.22 + gauss() * 0.07;
+    pos.set([r * Math.cos(ang), gauss() * 0.7, r * Math.sin(ang)], i * 3);
+    col.set([0.01, 0.012, 0.02], i * 3);
+  }
+  const dust = pointCloud(pos, col, 7, 0.55, true, true);
+  dust.renderOrder = 1;
+  galaxy.add(dust);
+  dustObjs.push(dust);
+}
+{
+  const HII = [0xff5c8a, 0x4fd6ff, 0xff9d5c, 0xb07dff];
+  for (let i = 0; i < 90; i++) {
+    const r = rand(15, GAL_R), ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.2;
+    const s = glowSprite(HII[i % HII.length], rand(6, 16), rand(0.05, 0.12));
+    s.position.set(r * Math.cos(ang), gauss() * 1.2, r * Math.sin(ang));
+    galaxy.add(s);
+    dustObjs.push(s);
+  }
+}
+{
+  const pal = [0x9bb8ff, 0xfff8f0, 0xffe9a8, 0xffb36b, 0xff7a59];
+  const w = [0.25, 0.3, 0.2, 0.15, 0.1];
+  const n = 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), tmp = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const r = 4 + (GAL_R - 4) * Math.pow(Math.random(), 1.2);
+    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.15;
+    pos.set([r * Math.cos(ang), gauss() * 0.6, r * Math.sin(ang)], i * 3);
+    let u = Math.random(), k = 0, acc = w[0];
+    while (u > acc && k < w.length - 1) { k++; acc += w[k]; }
+    tmp.set(pal[k]);
+    col.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  galaxy.add(pointCloud(pos, col, 1.7));
+}
+{
+  for (let c = 0; c < 10; c++) {
+    const z = rand(-1, 1), phi = rand(0, Math.PI * 2), s = Math.sqrt(1 - z * z), R = rand(95, 125);
+    const cx = R * s * Math.cos(phi), cy = R * z, cz = R * s * Math.sin(phi);
+    const n = 350, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      pos.set([cx + gauss() * 1.6, cy + gauss() * 1.6, cz + gauss() * 1.6], i * 3);
+      const k = 0.6 + Math.random() * 0.4;
+      col.set([k, k * 0.92, k * 0.72], i * 3);
+    }
+    galaxy.add(pointCloud(pos, col, 1.0));
+  }
+}
+
+/* ================= Black hole ================= */
+const blackHole = new THREE.Group();
+galaxy.add(blackHole);
+
+const horizon = new THREE.Mesh(new THREE.SphereGeometry(4, 64, 48), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+blackHole.add(horizon);
+
+const rimMat = new THREE.ShaderMaterial({
+  vertexShader: `
+    varying vec3 vN; varying vec3 vV;
+    void main(){
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vN = normalize(normalMatrix * normal);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    varying vec3 vN; varying vec3 vV;
+    void main(){
+      float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0);
+      gl_FragColor = vec4(vec3(1.0, 0.6, 0.25), f * 1.1);
+    }`,
+  ...additive,
+});
+blackHole.add(new THREE.Mesh(new THREE.SphereGeometry(4.5, 48, 32), rimMat));
+
+// Accretion disk: warm white-gold core, orange middle, deep red outer edge
+const diskGroup = new THREE.Group();
+diskGroup.rotation.x = -Math.PI / 2 + 0.18;
+blackHole.add(diskGroup);
+
+const diskMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `
+    varying vec2 vP;
+    void main(){
+      vP = position.xy;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: `
+    uniform float uTime;
+    varying vec2 vP;
+    void main(){
+      float r = length(vP);
+      float ang = atan(vP.y, vP.x);
+      float t = clamp((r - 5.6) / (22.0 - 5.6), 0.0, 1.0);
+      float omega = pow(5.6 / r, 1.5);
+      float streak = 0.6 + 0.4 * sin(ang * 9.0 + log(r) * 7.0 - uTime * omega * 6.0);
+      streak *= 0.75 + 0.25 * sin(ang * 23.0 - uTime * omega * 9.0 + 1.3);
+      vec3 core = vec3(1.00, 0.95, 0.82);
+      vec3 mid  = vec3(1.00, 0.55, 0.16);
+      vec3 far  = vec3(0.75, 0.18, 0.05);
+      vec3 col = mix(core, mid, smoothstep(0.0, 0.25, t));
+      col = mix(col, far, smoothstep(0.3, 1.0, t));
+      float doppler = 0.5 + 0.5 * (0.5 + 0.5 * cos(ang - 0.6));
+      float edge = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.85, 1.0, t));
+      float I = edge * streak * (0.35 + 0.65 * doppler) * 1.0;
+      gl_FragColor = vec4(col, I);
+    }`,
+  side: THREE.DoubleSide,
+  ...additive,
+});
+diskGroup.add(new THREE.Mesh(new THREE.RingGeometry(5.6, 22, 256, 8), diskMat));
+
+// Bright photon ring (the lensed edge of the shadow)
+diskGroup.add(new THREE.Mesh(
+  new THREE.TorusGeometry(5.0, 0.13, 16, 256),
+  new THREE.MeshBasicMaterial({ color: 0xffe6b8, ...additive, opacity: 1.0 })
+));
+
+// Warm lensing halo
+blackHole.add(glowSprite(0xff9d4d, 40, 0.18));
+
+// Relativistic jets
+const jetMat = new THREE.MeshBasicMaterial({ color: 0xffb88a, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const jetGeo = new THREE.CylinderGeometry(2.0, 0.3, 60, 24, 1, true);
+const jetUp = new THREE.Mesh(jetGeo, jetMat); jetUp.position.y = 30;
+const jetDown = new THREE.Mesh(jetGeo, jetMat); jetDown.position.y = -30; jetDown.rotation.x = Math.PI;
+blackHole.add(jetUp, jetDown);
+
+/* ================= Matter falling in ================= */
+const matterObjs = [];
+const PART_N = 9000, INNER = 5.6;
+const pRad = new Float32Array(PART_N), pAng = new Float32Array(PART_N), pZ = new Float32Array(PART_N);
+const pPos = new Float32Array(PART_N * 3), pCol = new Float32Array(PART_N * 3);
+for (let i = 0; i < PART_N; i++) {
+  pRad[i] = INNER + Math.pow(Math.random(), 0.6) * 20;
+  pAng[i] = rand(0, Math.PI * 2);
+  pZ[i] = gauss() * 0.12;
+}
+const hotC = new THREE.Color(0xfff4e0), warmC = new THREE.Color(0xffa040), tmpM = new THREE.Color();
+const pAttrPos = new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage);
+const pAttrCol = new THREE.BufferAttribute(pCol, 3).setUsage(THREE.DynamicDrawUsage);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', pAttrPos);
+pGeo.setAttribute('color', pAttrCol);
+const orbitParts = new THREE.Points(pGeo, new THREE.PointsMaterial({
+  size: 0.5, map: glowTex, vertexColors: true, sizeAttenuation: true, ...additive,
+}));
+orbitParts.renderOrder = 2;
+diskGroup.add(orbitParts);
+matterObjs.push(orbitParts);
+
+function updateMatter(dt) {
+  for (let i = 0; i < PART_N; i++) {
+    let r = pRad[i];
+    pAng[i] += Math.pow(INNER / r, 1.5) * 1.8 * dt;
+    r -= dt * 0.35;
+    if (r < INNER + 0.05) {
+      r = rand(18, 26);
+      pAng[i] = rand(0, Math.PI * 2);
+      pZ[i] = gauss() * 0.12;
+    }
+    pRad[i] = r;
+    pPos[i * 3] = r * Math.cos(pAng[i]);
+    pPos[i * 3 + 1] = r * Math.sin(pAng[i]);
+    pPos[i * 3 + 2] = pZ[i] * (r / 10);
+    const heat = Math.min(1, (r - INNER) / 12);
+    tmpM.copy(hotC).lerp(warmC, heat);
+    const b = 1.4 - heat * 0.6;
+    pCol[i * 3] = tmpM.r * b; pCol[i * 3 + 1] = tmpM.g * b; pCol[i * 3 + 2] = tmpM.b * b;
+  }
+  pAttrPos.needsUpdate = true;
+  pAttrCol.needsUpdate = true;
+}
+
+const companion = new THREE.Mesh(new THREE.SphereGeometry(1.4, 32, 24), new THREE.MeshBasicMaterial({ color: 0xffb070 }));
+companion.position.set(34, 4, 12);
+const companionGlow = glowSprite(0xffa060, 10, 0.7);
+companionGlow.position.copy(companion.position);
+blackHole.add(companion, companionGlow);
+matterObjs.push(companion, companionGlow);
+
+const S_P0 = companion.position.clone();
+const S_P1 = new THREE.Vector3(18, -1, 4);
+const S_P2 = new THREE.Vector3(6.2, 0, 0);
+const S_N = 2500;
+const sT = new Float32Array(S_N), sPos = new Float32Array(S_N * 3), sCol = new Float32Array(S_N * 3);
+for (let i = 0; i < S_N; i++) sT[i] = Math.random();
+const sAttrPos = new THREE.BufferAttribute(sPos, 3).setUsage(THREE.DynamicDrawUsage);
+const sAttrCol = new THREE.BufferAttribute(sCol, 3).setUsage(THREE.DynamicDrawUsage);
+const sGeo = new THREE.BufferGeometry();
+sGeo.setAttribute('position', sAttrPos);
+sGeo.setAttribute('color', sAttrCol);
+const stream = new THREE.Points(sGeo, new THREE.PointsMaterial({
+  size: 0.6, map: glowTex, vertexColors: true, sizeAttenuation: true, ...additive,
+}));
+blackHole.add(stream);
+matterObjs.push(stream);
+
+const sOrange = new THREE.Color(0xff8c4a), sBlue = new THREE.Color(0xbfe6ff), sTmp = new THREE.Color();
+function updateStream(dt) {
+  for (let i = 0; i < S_N; i++) {
+    sT[i] += dt * 0.09;
+    if (sT[i] > 1) sT[i] -= 1;
+    const t = sT[i], a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    const wob = Math.sin(t * 40 + i) * 0.25 * t;
+    sPos[i * 3] = a * S_P0.x + b * S_P1.x + c * S_P2.x + wob;
+    sPos[i * 3 + 1] = a * S_P0.y + b * S_P1.y + c * S_P2.y + wob * 0.5;
+    sPos[i * 3 + 2] = a * S_P0.z + b * S_P1.z + c * S_P2.z + Math.cos(t * 33 + i) * 0.25 * t;
+    sTmp.copy(sOrange).lerp(sBlue, t);
+    const k = 0.4 + 0.6 * t;
+    sCol[i * 3] = sTmp.r * k; sCol[i * 3 + 1] = sTmp.g * k; sCol[i * 3 + 2] = sTmp.b * k;
+  }
+  sAttrPos.needsUpdate = true;
+  sAttrCol.needsUpdate = true;
+}
+
+/* ================= Distant pulsar ================= */
+const PERIOD = 1.337;
+const pulsar = new THREE.Group();
+pulsar.position.set(-98, 18, -72);
+galaxy.add(pulsar);
+
+const spinAxis = new THREE.Group();
+pulsar.add(spinAxis);
+const magAxis = new THREE.Group();
+magAxis.rotation.z = 0.55;
+spinAxis.add(magAxis);
+
+const pulsarCore = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 24), new THREE.MeshBasicMaterial({ color: 0xeaf6ff }));
+pulsar.add(pulsarCore);
+const pulsarHalo = glowSprite(0x7fc8ff, 16, 0.9);
+const pulsarHaloCore = glowSprite(0xffffff, 4, 1);
+pulsar.add(pulsarHalo, pulsarHaloCore);
+
+const BEAM_L = 80;
+const beamGeo = new THREE.ConeGeometry(7, BEAM_L, 48, 1, true);
+beamGeo.translate(0, -BEAM_L / 2, 0);
+
+const BEAM_VS = `
+  uniform float uL;
+  varying float vAlong;
+  varying vec3 vN;
+  varying vec3 vV;
+  void main(){
+    vAlong = clamp(-position.y / uL, 0.0, 1.0);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vN = normalize(normalMatrix * normal);
+    vV = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }`;
+const BEAM_FS = `
+  uniform vec3 uColor;
+  uniform vec3 uDir;
+  uniform vec3 uOrigin;
+  uniform float uOpacity;
+  varying float vAlong;
+  varying vec3 vN;
+  varying vec3 vV;
+  void main(){
+    float facing = abs(dot(normalize(vN), normalize(vV)));
+    float edge = pow(facing, 1.5);
+    float fade = pow(1.0 - vAlong, 1.6);
+    vec3 toCam = normalize(cameraPosition - uOrigin);
+    float aligned = max(dot(normalize(uDir), toCam), 0.0);
+    float flash = pow(aligned, 28.0);
+    float k = fade * (0.20 + 0.45 * edge) * (0.45 + 1.6 * flash);
+    gl_FragColor = vec4(uColor, clamp(k * uOpacity, 0.0, 1.0));
+  }`;
+
+const pulsarOrigin = new THREE.Vector3();
+function beamMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(0x8fdcff) },
+      uDir: { value: new THREE.Vector3(0, 1, 0) },
+      uOrigin: { value: pulsarOrigin },
+      uL: { value: BEAM_L },
+      uOpacity: { value: 1 },
+    },
+    vertexShader: BEAM_VS,
+    fragmentShader: BEAM_FS,
+    side: THREE.DoubleSide,
+    ...additive,
+  });
+}
+const beamMatA = beamMaterial(), beamMatB = beamMaterial();
+const beamA = new THREE.Mesh(beamGeo, beamMatA);
+const beamB = new THREE.Mesh(beamGeo, beamMatB);
+beamB.rotation.z = Math.PI;
+magAxis.add(beamA, beamB);
+
+{
+  const fieldMat = new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (const L of [1.6, 2.4, 3.4]) {
+    for (let k = 0; k < 6; k++) {
+      const az = (k / 6) * Math.PI * 2, pts = [];
+      for (let th = 0.06; th <= Math.PI - 0.06; th += 0.05) {
+        const r = 0.9 * L * Math.sin(th) * Math.sin(th);
+        const rho = r * Math.sin(th), z = r * Math.cos(th);
+        pts.push(new THREE.Vector3(rho * Math.cos(az), z, rho * Math.sin(az)));
+      }
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), fieldMat);
+      magAxis.add(line);
+      matterObjs.push(line);
+    }
+  }
+}
+{
+  const n = 1400, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), rr = rand(7, 13);
+    pos.set([rr * Math.cos(a), gauss() * 0.6, rr * Math.sin(a)], i * 3);
+    const k = 0.5 + Math.random() * 0.5;
+    col.set([0.5 * k, 0.85 * k, 1.0 * k], i * 3);
+  }
+  const wind = pointCloud(pos, col, 0.9, 0.45);
+  pulsar.add(wind);
+  matterObjs.push(wind);
+}
+
+/* ================= Gravitational lensing post-process ================= */
+const LensShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uCenter: { value: new THREE.Vector2(0.5, 0.5) },
+    uK: { value: 0.05 },          // shadow radius, in screen-height units
+    uAspect: { value: window.innerWidth / window.innerHeight },
+    uStrength: { value: 1.0 },
+    uVignette: { value: 0.45 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 uCenter;
+    uniform float uK;
+    uniform float uAspect;
+    uniform float uStrength;
+    uniform float uVignette;
+    varying vec2 vUv;
+    void main(){
+      vec2 d = vec2((vUv.x - uCenter.x) * uAspect, vUv.y - uCenter.y);
+      float r = length(d);
+      float k = max(uK, 1e-4);
+      vec2 dir = r > 1e-5 ? d / r : vec2(0.0, 1.0);
+      // Rays bend toward the hole: samples are pulled inward, strongest near the shadow
+      float pull = uStrength * k * k / max(r, 1e-4);
+      vec2 ds = d - dir * pull;
+      vec2 src = vec2(uCenter.x + ds.x / uAspect, uCenter.y + ds.y);
+      vec3 col = texture2D(tDiffuse, clamp(src, 0.0, 1.0)).rgb;
+      // Shadow: dark inside the photon sphere
+      float inside = mix(1.0, smoothstep(k * 0.92, k, r), uStrength);
+      col *= inside;
+      // Einstein / photon ring
+      float ring = exp(-pow((r - k * 1.06) / (k * 0.05), 2.0));
+      col += vec3(1.0, 0.72, 0.38) * ring * 0.6 * uStrength;
+      // Vignette
+      float v = length(vUv - 0.5) * 1.3;
+      col *= 1.0 - uVignette * smoothstep(0.35, 1.0, v);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.5, 0.4, 0.35);
+composer.addPass(bloom);
+const lensPass = new ShaderPass(LensShader);
+composer.addPass(lensPass);
+composer.addPass(new OutputPass());
+
+/* ================= Labels, focus, modes ================= */
+const FOCUS = {
+  galaxy:    { obj: galaxy,    dist: REF_DIST * 1.25, name: 'Galaxy' },
+  blackhole: { obj: blackHole, dist: 36,              name: 'Black hole' },
+  pulsar:    { obj: pulsar,    dist: 16,              name: 'Pulsar' },
+};
+
+let focusObj = null, desiredDist = null, flyEnd = null;
+let bgMode = false;
+const worldPos = new THREE.Vector3();
+const offset = new THREE.Vector3();
+const bgWant = new THREE.Vector3();
+const bgPointer = new THREE.Vector2();
+
+function setFocus(key) {
+  const f = FOCUS[key];
+  focusObj = f.obj;
+  desiredDist = f.dist;
+  flyEnd = null;
+  $('fname').textContent = f.name;
+  document.querySelectorAll('[data-focus]').forEach(b => b.classList.toggle('active', b.dataset.focus === key));
+}
+function clearFocus() {
+  focusObj = null;
+  desiredDist = null;
+  $('fname').textContent = 'Free view';
+  document.querySelectorAll('[data-focus]').forEach(b => b.classList.remove('active'));
+}
+function resetView() {
+  clearFocus();
+  flyEnd = { pos: HOME_POS.clone(), target: new THREE.Vector3() };
+}
+function zoomBy(k) {
+  const d = camera.position.distanceTo(controls.target);
+  desiredDist = THREE.MathUtils.clamp(d * k, controls.minDistance, controls.maxDistance);
+  flyEnd = null;
+}
+function setBgMode(on) {
+  bgMode = on;
+  document.body.classList.toggle('bg-mode', on);
+  $('modeBtn').textContent = on ? 'Show controls' : 'Background mode';
+  $('modeBtn').setAttribute('aria-pressed', String(on));
+  controls.enabled = !on;
+  if (on) {
+    clearFocus();
+    desiredDist = null;
+    flyEnd = null;
+    if (REDUCED) { $('tSpin').checked = false; }
+  } else {
+    resetView();
+  }
+}
+$('modeBtn').addEventListener('click', () => setBgMode(!bgMode));
+window.addEventListener('pointermove', (e) => {
+  bgPointer.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+});
+
+const LN_MIN = Math.log(controls.minDistance);
+const LN_MAX = Math.log(controls.maxDistance);
+
+function updateCamera(dt) {
+  if (bgMode) {
+    // Cinematic framing on the black hole, with gentle pointer parallax
+    bgWant.copy(BG_DIR).multiplyScalar(BG_DIST);
+    bgWant.x += bgPointer.x * 10;
+    bgWant.y += bgPointer.y * 6;
+    camera.position.lerp(bgWant, 1 - Math.exp(-dt * 2));
+    camera.lookAt(0, 0, 0);
+    return;
+  }
+  if (focusObj) {
+    focusObj.getWorldPosition(worldPos);
+    controls.target.lerp(worldPos, 1 - Math.exp(-dt * 6));
+  }
+  if (flyEnd) {
+    const k = 1 - Math.exp(-dt * 3.5);
+    camera.position.lerp(flyEnd.pos, k);
+    controls.target.lerp(flyEnd.target, k);
+    if (camera.position.distanceTo(flyEnd.pos) < 0.05 && controls.target.distanceTo(flyEnd.target) < 0.01) flyEnd = null;
+  }
+  if (desiredDist !== null) {
+    offset.copy(camera.position).sub(controls.target);
+    let d = offset.length();
+    if (d < 1e-6) { offset.set(0, 0, 1); d = 1; }
+    const nd = d + (desiredDist - d) * (1 - Math.exp(-dt * 4));
+    camera.position.copy(controls.target).addScaledVector(offset.normalize(), nd);
+    if (Math.abs(nd - desiredDist) < desiredDist * 0.002) desiredDist = null;
+  }
+  controls.update();
+}
+
+/* ================= Input ================= */
+canvas.addEventListener('wheel', () => { desiredDist = null; flyEnd = null; }, { passive: true });
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button === 2 || e.shiftKey) clearFocus();
+  else flyEnd = null;
+});
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+canvas.addEventListener('dblclick', (e) => {
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects([horizon, pulsarCore], false)[0];
+  if (hit) setFocus(hit.object === horizon ? 'blackhole' : 'pulsar');
+});
+
+document.querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', () => setFocus(b.dataset.focus)));
+$('reset').addEventListener('click', resetView);
+$('zIn').addEventListener('click', () => zoomBy(0.5));
+$('zOut').addEventListener('click', () => zoomBy(2));
+
+const slider = $('zSlider');
+slider.addEventListener('input', () => {
+  const v = slider.value / 100;
+  desiredDist = Math.exp(LN_MIN + (1 - v) * (LN_MAX - LN_MIN));
+  flyEnd = null;
+});
+
+const tSpin = $('tSpin'), tPause = $('tPause'), tLabels = $('tLabels');
+const tMatter = $('tMatter'), tDust = $('tDust');
+tSpin.checked = !REDUCED;
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement && e.target.type === 'range') return;
+  switch (e.key) {
+    case '+': case '=': zoomBy(0.5); break;
+    case '-': case '_': zoomBy(2); break;
+    case '1': setFocus('galaxy'); break;
+    case '2': setFocus('blackhole'); break;
+    case '3': setFocus('pulsar'); break;
+    case 'r': case 'R': resetView(); break;
+    case ' ': e.preventDefault(); tPause.checked = !tPause.checked; break;
+    case 'a': case 'A': tSpin.checked = !tSpin.checked; break;
+    case 'm': case 'M': tMatter.checked = !tMatter.checked; break;
+    case 'd': case 'D': tDust.checked = !tDust.checked; break;
+    case 'b': case 'B': setBgMode(!bgMode); break;
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  lensPass.uniforms.uAspect.value = window.innerWidth / window.innerHeight;
+});
+
+/* ================= Animation loop ================= */
+const clock = new THREE.Clock();
+const q = new THREE.Quaternion();
+const v3 = new THREE.Vector3();
+const bhWorld = new THREE.Vector3();
+const hud = { fname: $('fname'), fdist: $('fdist'), fzoom: $('fzoom'), pdot: $('pdot') };
+$('pdata').textContent = `${PERIOD.toFixed(3)} s · ${(1 / PERIOD).toFixed(3)} Hz`;
+
+function beamDir(obj, out) {
+  obj.getWorldQuaternion(q);
+  return out.set(0, -1, 0).applyQuaternion(q).normalize();
+}
+function placeLabel(node, obj, enabled) {
+  obj.getWorldPosition(v3).project(camera);
+  const visible = enabled && v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1;
+  node.style.opacity = visible ? '1' : '0';
+  if (visible) {
+    const x = (v3.x + 1) / 2 * window.innerWidth;
+    const y = (1 - v3.y) / 2 * window.innerHeight;
+    node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+}
+
+let simTime = 0, frame = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  frame++;
+
+  if (!tPause.checked) simTime += dt;
+  if (tSpin.checked) galaxy.rotation.y += dt * 0.06;
+
+  diskMat.uniforms.uTime.value = simTime;
+  spinAxis.rotation.y = (2 * Math.PI * simTime) / PERIOD;
+
+  const phase = (simTime / PERIOD) % 1;
+  const pulse = Math.exp(-phase * 10);
+  pulsarHalo.scale.setScalar(8 + 6 * pulse);
+  pulsarHalo.material.opacity = 0.35 + 0.4 * pulse;
+  pulsarHaloCore.scale.setScalar(2.5 + 2 * pulse);
+  pulsarCore.scale.setScalar(1 + 0.35 * pulse);
+  hud.pdot.style.opacity = String(0.2 + 0.8 * pulse);
+
+  pulsar.getWorldPosition(pulsarOrigin);
+  beamDir(beamA, beamMatA.uniforms.uDir.value);
+  beamDir(beamB, beamMatB.uniforms.uDir.value);
+
+  const showMatter = tMatter.checked;
+  for (const o of matterObjs) o.visible = showMatter;
+  for (const o of dustObjs) o.visible = tDust.checked;
+  if (showMatter) { updateMatter(dt); updateStream(dt); }
+
+  updateCamera(dt);
+
+  // Lensing: follow the black hole's screen position and apparent size
+  blackHole.getWorldPosition(bhWorld);
+  const bhNDC = v3.copy(bhWorld).project(camera);
+  lensPass.uniforms.uCenter.value.set((bhNDC.x + 1) / 2, (bhNDC.y + 1) / 2);
+  const dist = camera.position.distanceTo(bhWorld);
+  const k = 5.3 / Math.max(dist, 1e-3) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV) / 2));
+  lensPass.uniforms.uK.value = k;
+  lensPass.uniforms.uStrength.value = 1 - THREE.MathUtils.smoothstep(k, 0.12, 0.3);
+
+  composer.render(dt);
+
+  const lbl = tLabels.checked && !bgMode;
+  placeLabel($('lblBH'), blackHole, lbl);
+  placeLabel($('lblPSR'), pulsar, lbl);
+
+  if (frame % 6 === 0 && !bgMode) {
+    const d = camera.position.distanceTo(controls.target);
+    hud.fdist.textContent = d < 10 ? `${d.toFixed(2)} u` : `${d.toFixed(1)} u`;
+    const z = REF_DIST / d;
+    hud.fzoom.textContent = `×${z >= 100 ? z.toFixed(0) : z.toFixed(1)}`;
+    if (document.activeElement !== slider) {
+      const f = (Math.log(d) - LN_MIN) / (LN_MAX - LN_MIN);
+      slider.value = String(Math.round((1 - Math.min(1, Math.max(0, f))) * 100));
+    }
+  }
+}
+
+if (params.has('bg')) setBgMode(true);
+animate();
+</script>
+</body>
+</html>
