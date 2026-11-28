@@ -120,7 +120,7 @@
 <canvas id="scene" aria-label="Interactive 3D galaxy with a black hole and a pulsar"></canvas>
 
 <div id="labels">
-  <div class="label" id="lblBH"><div class="tag">Black hole<small>4.3 million M☉ · event horizon</small></div></div>
+  <div class="label" id="lblBH"><div class="tag">Black hole<small>4.3 million M☉ · accreting matter</small></div></div>
   <div class="label" id="lblPSR"><div class="tag">Pulsar<small>spin period 1.337 s</small></div></div>
 </div>
 
@@ -134,11 +134,14 @@
   <div class="row"><span>Distance</span><b id="fdist">–</b></div>
   <div class="row"><span>Zoom</span><b id="fzoom">×1.0</b></div>
   <div class="row"><span>Pulsar</span><b><span id="pdata"></span><i class="pulse" id="pdot"></i></b></div>
-  <div class="row hint"><span>Keys</span><b>+ − · 1 2 3 · R · Space</b></div>
+  <div class="row"><span>Matter</span><b>9,000 orbiting · 2,500 infalling</b></div>
+  <div class="row hint"><span>Keys</span><b>+ − · 1 2 3 · R · M · D · Space</b></div>
   <div class="toggles">
     <label><input type="checkbox" id="tSpin" checked> Spin</label>
     <label><input type="checkbox" id="tPause"> Pause time</label>
     <label><input type="checkbox" id="tLabels" checked> Labels</label>
+    <label><input type="checkbox" id="tMatter" checked> Matter</label>
+    <label><input type="checkbox" id="tDust" checked> Dust &amp; gas</label>
   </div>
 </section>
 
@@ -213,12 +216,15 @@ function glowSprite(color, scale, opacity = 1) {
   s.scale.setScalar(scale);
   return s;
 }
-function pointCloud(positions, colors, size, opacity = 1, attenuation = true) {
+function pointCloud(positions, colors, size, opacity = 1, attenuation = true, darken = false) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const blend = darken
+    ? { transparent: true, depthWrite: false, blending: THREE.NormalBlending }
+    : additive;
   return new THREE.Points(g, new THREE.PointsMaterial({
-    size, opacity, map: glowTex, vertexColors: true, sizeAttenuation: attenuation, ...additive,
+    size, opacity, map: glowTex, vertexColors: true, sizeAttenuation: attenuation, ...blend,
   }));
 }
 
@@ -289,6 +295,64 @@ const GAL_R = 85, ARMS = 2, TWIST = 3.4, DISK_N = 22000;
     col.set([0.45, 0.6, 1.0], i * 3);
   }
   galaxy.add(pointCloud(pos, col, 7, 0.06));
+}
+
+/* ================= Matter: dust lanes, gas clouds, clusters, bright stars ================= */
+const dustObjs = [];   // toggled by "Dust & gas"
+{
+  // Dark dust lanes drawn after the stars, so they shade the arms
+  const n = 6000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = 12 + (GAL_R - 12) * Math.pow(Math.random(), 0.8);
+    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + 0.22 + gauss() * 0.07;
+    pos.set([r * Math.cos(ang), gauss() * 0.7, r * Math.sin(ang)], i * 3);
+    col.set([0.01, 0.012, 0.02], i * 3);
+  }
+  const dust = pointCloud(pos, col, 7, 0.55, true, true);
+  dust.renderOrder = 1;
+  galaxy.add(dust);
+  dustObjs.push(dust);
+}
+{
+  // Emission nebulae (HII regions) in the arms
+  const HII = [0xff5c8a, 0x4fd6ff, 0xff9d5c, 0xb07dff];
+  for (let i = 0; i < 90; i++) {
+    const r = rand(15, GAL_R), ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.2;
+    const s = glowSprite(HII[i % HII.length], rand(6, 16), rand(0.05, 0.12));
+    s.position.set(r * Math.cos(ang), gauss() * 1.2, r * Math.sin(ang));
+    galaxy.add(s);
+    dustObjs.push(s);
+  }
+}
+{
+  // Bright stars with realistic colour classes (blue giants to red giants)
+  const pal = [0x9bb8ff, 0xfff8f0, 0xffe9a8, 0xffb36b, 0xff7a59];
+  const w = [0.25, 0.3, 0.2, 0.15, 0.1];
+  const n = 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), tmp = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const r = 4 + (GAL_R - 4) * Math.pow(Math.random(), 1.2);
+    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.15;
+    pos.set([r * Math.cos(ang), gauss() * 0.6, r * Math.sin(ang)], i * 3);
+    let u = Math.random(), k = 0, acc = w[0];
+    while (u > acc && k < w.length - 1) { k++; acc += w[k]; }
+    tmp.set(pal[k]);
+    col.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  galaxy.add(pointCloud(pos, col, 1.7));
+}
+{
+  // Globular star clusters in the halo
+  for (let c = 0; c < 10; c++) {
+    const z = rand(-1, 1), phi = rand(0, Math.PI * 2), s = Math.sqrt(1 - z * z), R = rand(95, 125);
+    const cx = R * s * Math.cos(phi), cy = R * z, cz = R * s * Math.sin(phi);
+    const n = 350, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      pos.set([cx + gauss() * 1.6, cy + gauss() * 1.6, cz + gauss() * 1.6], i * 3);
+      const k = 0.6 + Math.random() * 0.4;
+      col.set([k, k * 0.92, k * 0.72], i * 3);
+    }
+    galaxy.add(pointCloud(pos, col, 1.0));
+  }
 }
 
 /* ================= Black hole ================= */
@@ -376,6 +440,95 @@ const jetUp = new THREE.Mesh(jetGeo, jetMat); jetUp.position.y = 30;
 const jetDown = new THREE.Mesh(jetGeo, jetMat); jetDown.position.y = -30; jetDown.rotation.x = Math.PI;
 blackHole.add(jetUp, jetDown);
 
+/* ================= Matter falling into the black hole ================= */
+const matterObjs = [];   // toggled by "Matter"
+const PART_N = 9000, INNER = 5.6;
+const pRad = new Float32Array(PART_N), pAng = new Float32Array(PART_N), pZ = new Float32Array(PART_N);
+const pPos = new Float32Array(PART_N * 3), pCol = new Float32Array(PART_N * 3);
+for (let i = 0; i < PART_N; i++) {
+  pRad[i] = INNER + Math.pow(Math.random(), 0.6) * 20;
+  pAng[i] = rand(0, Math.PI * 2);
+  pZ[i] = gauss() * 0.12;
+}
+const hotC = new THREE.Color(0xdff0ff), warmC = new THREE.Color(0xffb35c), tmpM = new THREE.Color();
+const pAttrPos = new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage);
+const pAttrCol = new THREE.BufferAttribute(pCol, 3).setUsage(THREE.DynamicDrawUsage);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', pAttrPos);
+pGeo.setAttribute('color', pAttrCol);
+const orbitParts = new THREE.Points(pGeo, new THREE.PointsMaterial({
+  size: 0.5, map: glowTex, vertexColors: true, sizeAttenuation: true, ...additive,
+}));
+orbitParts.renderOrder = 2;
+diskGroup.add(orbitParts);          // lives in the disk plane
+matterObjs.push(orbitParts);
+
+function updateMatter(dt) {
+  for (let i = 0; i < PART_N; i++) {
+    let r = pRad[i];
+    pAng[i] += Math.pow(INNER / r, 1.5) * 1.8 * dt;   // Keplerian orbital speed
+    r -= dt * 0.35;                                   // slow inward spiral
+    if (r < INNER + 0.05) {                           // swallowed: respawn outside
+      r = rand(18, 26);
+      pAng[i] = rand(0, Math.PI * 2);
+      pZ[i] = gauss() * 0.12;
+    }
+    pRad[i] = r;
+    pPos[i * 3] = r * Math.cos(pAng[i]);
+    pPos[i * 3 + 1] = r * Math.sin(pAng[i]);
+    pPos[i * 3 + 2] = pZ[i] * (r / 10);
+    const heat = Math.min(1, (r - INNER) / 12);       // hotter near the horizon
+    tmpM.copy(hotC).lerp(warmC, heat);
+    const b = 1.4 - heat * 0.6;
+    pCol[i * 3] = tmpM.r * b; pCol[i * 3 + 1] = tmpM.g * b; pCol[i * 3 + 2] = tmpM.b * b;
+  }
+  pAttrPos.needsUpdate = true;
+  pAttrCol.needsUpdate = true;
+}
+
+// Companion star losing gas into a stream that feeds the disk
+const companion = new THREE.Mesh(new THREE.SphereGeometry(1.4, 32, 24), new THREE.MeshBasicMaterial({ color: 0xffb070 }));
+companion.position.set(34, 4, 12);
+const companionGlow = glowSprite(0xffa060, 10, 0.7);
+companionGlow.position.copy(companion.position);
+blackHole.add(companion, companionGlow);
+matterObjs.push(companion, companionGlow);
+
+const S_P0 = companion.position.clone();
+const S_P1 = new THREE.Vector3(18, -1, 4);
+const S_P2 = new THREE.Vector3(6.2, 0, 0);
+const S_N = 2500;
+const sT = new Float32Array(S_N), sPos = new Float32Array(S_N * 3), sCol = new Float32Array(S_N * 3);
+for (let i = 0; i < S_N; i++) sT[i] = Math.random();
+const sAttrPos = new THREE.BufferAttribute(sPos, 3).setUsage(THREE.DynamicDrawUsage);
+const sAttrCol = new THREE.BufferAttribute(sCol, 3).setUsage(THREE.DynamicDrawUsage);
+const sGeo = new THREE.BufferGeometry();
+sGeo.setAttribute('position', sAttrPos);
+sGeo.setAttribute('color', sAttrCol);
+const stream = new THREE.Points(sGeo, new THREE.PointsMaterial({
+  size: 0.6, map: glowTex, vertexColors: true, sizeAttenuation: true, ...additive,
+}));
+blackHole.add(stream);
+matterObjs.push(stream);
+
+const sOrange = new THREE.Color(0xff8c4a), sBlue = new THREE.Color(0xbfe6ff), sTmp = new THREE.Color();
+function updateStream(dt) {
+  for (let i = 0; i < S_N; i++) {
+    sT[i] += dt * 0.09;
+    if (sT[i] > 1) sT[i] -= 1;
+    const t = sT[i], a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    const wob = Math.sin(t * 40 + i) * 0.25 * t;
+    sPos[i * 3] = a * S_P0.x + b * S_P1.x + c * S_P2.x + wob;
+    sPos[i * 3 + 1] = a * S_P0.y + b * S_P1.y + c * S_P2.y + wob * 0.5;
+    sPos[i * 3 + 2] = a * S_P0.z + b * S_P1.z + c * S_P2.z + Math.cos(t * 33 + i) * 0.25 * t;
+    sTmp.copy(sOrange).lerp(sBlue, t);
+    const k = 0.4 + 0.6 * t;
+    sCol[i * 3] = sTmp.r * k; sCol[i * 3 + 1] = sTmp.g * k; sCol[i * 3 + 2] = sTmp.b * k;
+  }
+  sAttrPos.needsUpdate = true;
+  sAttrCol.needsUpdate = true;
+}
+
 /* ================= Distant pulsar ================= */
 const PERIOD = 1.337;                                  // seconds (like PSR B1919+21)
 const pulsar = new THREE.Group();
@@ -455,6 +608,39 @@ const beamA = new THREE.Mesh(beamGeo, beamMatA);   // points -Y
 const beamB = new THREE.Mesh(beamGeo, beamMatB);   // flipped to +Y
 beamB.rotation.z = Math.PI;
 magAxis.add(beamA, beamB);
+
+/* ---- Dipole magnetic field lines (in the magnetic-axis frame) ---- */
+{
+  const fieldMat = new THREE.LineBasicMaterial({
+    color: 0x7fe0ff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  for (const L of [1.6, 2.4, 3.4]) {
+    for (let k = 0; k < 6; k++) {
+      const az = (k / 6) * Math.PI * 2, pts = [];
+      for (let th = 0.06; th <= Math.PI - 0.06; th += 0.05) {
+        const r = 0.9 * L * Math.sin(th) * Math.sin(th);   // r = L sin^2(theta)
+        const rho = r * Math.sin(th), z = r * Math.cos(th);
+        pts.push(new THREE.Vector3(rho * Math.cos(az), z, rho * Math.sin(az)));
+      }
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), fieldMat);
+      magAxis.add(line);
+      matterObjs.push(line);
+    }
+  }
+}
+/* ---- Pulsar wind nebula: glowing ring of particles around the star ---- */
+{
+  const n = 1400, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), rr = rand(7, 13);
+    pos.set([rr * Math.cos(a), gauss() * 0.6, rr * Math.sin(a)], i * 3);
+    const k = 0.5 + Math.random() * 0.5;
+    col.set([0.5 * k, 0.85 * k, 1.0 * k], i * 3);
+  }
+  const wind = pointCloud(pos, col, 0.9, 0.45);
+  pulsar.add(wind);
+  matterObjs.push(wind);
+}
 
 /* ================= Labels & focus targets ================= */
 const FOCUS = {
@@ -549,6 +735,7 @@ slider.addEventListener('input', () => {
 });
 
 const tSpin = $('tSpin'), tPause = $('tPause'), tLabels = $('tLabels');
+const tMatter = $('tMatter'), tDust = $('tDust');
 tLabels.addEventListener('change', () => $('labels').classList.toggle('off', !tLabels.checked));
 
 window.addEventListener('keydown', (e) => {
@@ -562,6 +749,8 @@ window.addEventListener('keydown', (e) => {
     case 'r': case 'R': resetView(); break;
     case ' ': e.preventDefault(); tPause.checked = !tPause.checked; break;
     case 'a': case 'A': tSpin.checked = !tSpin.checked; break;
+    case 'm': case 'M': tMatter.checked = !tMatter.checked; break;
+    case 'd': case 'D': tDust.checked = !tDust.checked; break;
   }
 });
 
@@ -622,6 +811,12 @@ function animate() {
 
   updateCamera(dt);
   renderer.render(scene, camera);
+
+  // Matter: visibility, orbiting particles and infall stream
+  const showMatter = tMatter.checked;
+  for (const o of matterObjs) o.visible = showMatter;
+  for (const o of dustObjs) o.visible = tDust.checked;
+  if (showMatter) { updateMatter(dt); updateStream(dt); }
 
   // Labels
   const lbl = tLabels.checked;
