@@ -77,3 +77,11 @@ td .btn-ghost { white-space: nowrap; }
 table.mini { width: auto; margin-top: 6px; font-size: 12px; }
 table.mini th, table.mini td { padding: 3px 8px; border-bottom: 1px solid var(--border); }
 .cmp details summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+
+/* ---------- IMS and Full Kitting ---------- */
+.ims-wrap { max-height: 70vh; overflow: auto; }
+.ims-wrap thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+td.ims-season { background: var(--primary-soft); font-weight: 700; }
+td.fk-short { color: var(--red); }
+td.fk-ok { color: var(--green); }
+a.card { color: inherit; }

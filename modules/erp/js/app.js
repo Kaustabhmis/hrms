@@ -1382,6 +1382,283 @@
     }
   });
 
+  // ---------- IMS and Full Kitting (works like the IMS V.02 and FULLKITTING Google Sheets) ----------
+  const IMS_ZONES = ["Below 33%", "33 to 66%", "66 to 100%", "Greater than 100%"];
+  const IMS_TONE = { "Below 33%": "red", "33 to 66%": "amber", "66 to 100%": "green", "Greater than 100%": "blue" };
+  const imsZone = (z) => (z ? badge(z, IMS_TONE[z]) : '<span class="muted small">No max level</span>');
+  const imsModelName = (m) => `${m.brand} · ${m.variant}`;
+  const num3 = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+
+  // Live text filter for long tables: <input class="live-filter" data-target="tableId">
+  document.addEventListener("input", (e) => {
+    if (!e.target.classList || !e.target.classList.contains("live-filter")) return;
+    const q = e.target.value.trim().toLowerCase();
+    const t = document.getElementById(e.target.dataset.target);
+    if (!t) return;
+    let shown = 0;
+    for (const tr of t.tBodies[0].rows) {
+      const hit = !q || (tr.dataset.text || tr.textContent).toLowerCase().includes(q);
+      tr.hidden = !hit;
+      if (hit) shown++;
+    }
+    const c = document.getElementById(e.target.dataset.target + "-count");
+    if (c) c.textContent = shown;
+  });
+
+  // IMS Inventory board (the Inventory tab)
+  VIEWS.ims = async (_id, params) => {
+    const zone = params.get("zone") || "", owner = params.get("owner") || "", buyer = params.get("buyer") || "";
+    const rows = must(await all(() => sb.from("ims_status").select("*").order("sort_order")));
+    const counts = { total: rows.length };
+    for (const z of IMS_ZONES) counts[z] = rows.filter((r) => r.zone === z).length;
+    counts.none = rows.filter((r) => !r.zone).length;
+    const owners = [...new Set(rows.map((r) => r.material_owner).filter(Boolean))].sort();
+    const buyers = [...new Set(rows.map((r) => r.buyer).filter(Boolean))].sort();
+    const list = rows.filter((r) => (!zone || (zone === "none" ? !r.zone : r.zone === zone)) && (!owner || r.material_owner === owner) && (!buyer || r.buyer === buyer));
+    const zcard = (label, key, sub) => `<a class="card" href="#ims?zone=${encodeURIComponent(key)}" style="text-decoration:none"><div class="card-body"><div class="card-label">${label}</div><div class="card-value">${counts[key] != null ? counts[key] : 0}</div><div class="sub">${sub}</div></div></a>`;
+    const filters = `<form id="f-imsfilter" class="inline-form">
+        <div class="field" style="min-width:260px"><label>Search (code, name, category)</label><input class="live-filter" data-target="ims-table" placeholder="Type to search" /></div>
+        <div class="field"><label>Buffer</label><select name="zone"><option value="">All</option>${IMS_ZONES.map((z) => `<option${z === zone ? " selected" : ""}>${z}</option>`).join("")}<option value="none"${zone === "none" ? " selected" : ""}>No max level</option></select></div>
+        <div class="field"><label>Material responsibility</label><select name="owner"><option value="">All</option>${owners.map((o) => `<option${o === owner ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>
+        <div class="field"><label>Responsibility (buyer)</label><select name="buyer"><option value="">All</option>${buyers.map((o) => `<option${o === buyer ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>
+        <div class="form-actions"><a class="btn-ghost" href="#imssku/new">+ New SKU</a></div></form>
+        <p class="muted small" style="margin:8px 0">Showing <strong id="ims-table-count">${list.length}</strong> of ${rows.length} SKUs.</p>`;
+    const seasonCell = (r, s, v) => `<td class="num${r.season === s ? " ims-season" : ""}">${num3(v)}</td>`;
+    const body = list.map((r) => `<tr data-text="${esc([r.sku_code, r.item_name, r.category, r.alias].join(" "))}">
+      <td class="mono"><a href="#imssku/${encodeURIComponent(r.sku_code)}">${esc(r.sku_code)}</a></td><td>${esc(r.category) || ""}</td><td>${esc(r.item_name)}</td>
+      ${seasonCell(r, "Low", r.adu_low)}${seasonCell(r, "Normal", r.adu_normal)}${seasonCell(r, "Peak", r.adu_peak)}
+      <td>${esc(r.season)}</td><td class="num">${num3(r.lead_time)}</td><td class="num">${num3(r.safety_factor)}</td>
+      <td class="num"><strong>${num3(r.max_level)}</strong></td><td class="num">${num3(r.opening_qty)}</td><td class="num"><strong>${num3(r.available)}</strong></td>
+      <td class="num">${r.available_pct == null ? "—" : num3(r.available_pct) + "%"}</td><td>${imsZone(r.zone)}</td><td>${esc(r.uom) || ""}</td>
+      <td>${esc(r.material_owner) || ""}</td><td>${esc(r.buyer) || ""}</td>
+      <td><a class="btn-ghost" href="#imsin?sku=${encodeURIComponent(r.sku_code)}">Inward</a></td></tr>`).join("") || '<tr><td colspan="18" class="muted">No SKUs match.</td></tr>';
+    return pageHeader("IMS Inventory", "Max level = daily average consumption (for the season) x lead time x safety factor. Total available = inward + opening - production consumption.") + `
+      <div class="cards-row">
+        ${zcard("Below 33%", "Below 33%", "Order now")}${zcard("33 to 66%", "33 to 66%", "Plan an order")}${zcard("66 to 100%", "66 to 100%", "Enough")}${zcard("Greater than 100%", "Greater than 100%", "Too much stock")}
+        <a class="card" href="#ims" style="text-decoration:none"><div class="card-body"><div class="card-label">Total SKUs</div><div class="card-value">${counts.total}</div><div class="sub">${counts.none} without a max level</div></div></a>
+      </div>
+      ${panel("Inventory", `${filters}<div class="table-wrap ims-wrap"><table id="ims-table"><thead><tr><th>SKU Code</th><th>Category</th><th>Item Name</th><th class="num">Daily avg (Low)</th><th class="num">Daily avg (Normal)</th><th class="num">Daily avg (Peak)</th><th>Season</th><th class="num">Lead time</th><th class="num">Safety factor</th><th class="num">Max level</th><th class="num">Opening stock</th><th class="num">Total available</th><th class="num">Available %</th><th>Buffer</th><th>UOM</th><th>Material responsibility</th><th>Responsibility</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`)}`;
+  };
+  FORMS["f-imsfilter"] = async () => "skip-route";
+  document.addEventListener("change", (e) => {
+    const f = e.target.form;
+    if (!f || f.id !== "f-imsfilter" || e.target.classList.contains("live-filter")) return;
+    const q = new URLSearchParams();
+    for (const k of ["zone", "owner", "buyer"]) if (f[k].value) q.set(k, f[k].value);
+    location.hash = "#ims" + (q.toString() ? "?" + q : "");
+  });
+
+  // One SKU: edit every setting, see inward, consumption, remarks and the daily stock trend
+  VIEWS.imssku = async (id) => {
+    const code = id ? decodeURIComponent(id) : "new";
+    const isNew = code === "new";
+    let s = {}, st = null, inw = [], use = [], rem = [];
+    if (!isNew) {
+      const [a, b, c, d2, e2] = await Promise.all([
+        sb.from("ims_sku").select("*").eq("sku_code", code).single(),
+        sb.from("ims_status").select("max_level, available, available_pct, zone, total_inward, total_used, kit_need, full_kit").eq("sku_code", code).single(),
+        sb.from("ims_inward").select("entered_at, qty, unit, source").eq("sku_code", code).order("entered_at", { ascending: false }).limit(400),
+        sb.from("ims_consumption").select("use_date, qty, source, remarks").eq("sku_code", code).order("use_date", { ascending: false }).limit(400),
+        sb.from("ims_remark").select("remark_date, remark").eq("sku_code", code).order("remark_date", { ascending: false }).limit(30),
+      ]);
+      s = must(a); st = must(b); inw = must(c); use = must(d2); rem = must(e2);
+    }
+    const v = (k) => (s[k] == null ? "" : esc(s[k]));
+    const n = (k, label, step) => `<div class="field"><label>${label}</label><input name="${k}" type="number" step="${step || "any"}" value="${v(k)}" /></div>`;
+    const t = (k, label, req) => `<div class="field"><label>${label}</label><input name="${k}" value="${v(k)}" ${req ? "required" : ""} /></div>`;
+    const form = `<form id="f-imssku" data-new="${isNew ? 1 : 0}">
+      <div class="form-grid">
+        <div class="field"><label>SKU Code</label><input name="sku_code" value="${v("sku_code")}" ${isNew ? "required" : "readonly"} /></div>
+        ${t("item_name", "Item Name", true)}${t("category", "Category")}${t("alias", "Alias")}${t("uom", "UOM")}
+        ${n("adu_low", "Daily avg consumption (Low)")}${n("adu_normal", "Daily avg consumption (Normal)")}${n("adu_peak", "Daily avg consumption (Peak)")}
+        <div class="field"><label>Season</label><select name="season">${["Low", "Normal", "Peak"].map((x) => `<option${(s.season || "Peak") === x ? " selected" : ""}>${x}</option>`).join("")}</select></div>
+        ${n("lead_time", "Lead time (days)")}${n("safety_factor", "Safety factor")}${n("opening_qty", "Opening stock quantity")}
+        ${n("rate", "Rate")}${t("vendor_name", "Vendor name")}${n("sale_price", "Sale price")}
+        ${t("buyer", "Responsibility (buyer)")}${t("material_owner", "Material responsibility")}${t("owner_email", "Material responsibility email")}
+        ${t("l1_vendor", "L1 vendor")}${t("l2_vendor", "L2 vendor")}${t("l3_vendor", "L3 vendor")}${t("l4_vendor", "L4 vendor")}
+      </div>
+      <div class="form-actions"><button class="btn">Save SKU</button></div></form>`;
+    if (isNew) return pageHeader("New SKU", "Add an item to the IMS.", '<a class="btn-ghost" href="#ims">IMS Inventory</a>') + panel("SKU details", form);
+    // Daily closing stock for the last 30 days (like the Summary tab)
+    const days = [];
+    let bal = Number(st.available);
+    const byDay = {};
+    for (const x of inw) { const d0 = String(x.entered_at).slice(0, 10); byDay[d0] = (byDay[d0] || 0) + Number(x.qty); }
+    for (const x of use) { const d0 = String(x.use_date).slice(0, 10); byDay[d0] = (byDay[d0] || 0) - Number(x.qty); }
+    for (let i = 0; i < 30; i++) {
+      const d0 = addDays(-i);
+      days.push({ d: d0, close: bal, move: byDay[d0] || 0 });
+      bal -= byDay[d0] || 0;
+    }
+    const trend = days.map((x) => `<tr><td>${dt(x.d)}</td><td class="num">${x.move ? num3(x.move) : ""}</td><td class="num">${num3(x.close)}</td><td>${st.max_level > 0 ? imsZone(x.close / st.max_level * 100 < 33 ? "Below 33%" : x.close / st.max_level * 100 < 66 ? "33 to 66%" : x.close / st.max_level * 100 <= 100 ? "66 to 100%" : "Greater than 100%") : ""}</td></tr>`).join("");
+    const lastIn = inw.slice(0, 15).map((x) => `<tr><td>${dtm(x.entered_at)}</td><td class="num">${num3(x.qty)}</td><td>${esc(x.unit) || ""}</td><td class="small">${x.source === "import" ? "From sheet" : "Entry"}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No inward yet.</td></tr>';
+    const lastUse = use.slice(0, 15).map((x) => `<tr><td>${dt(x.use_date)}</td><td class="num">${num3(x.qty)}</td><td class="small">${esc(x.remarks || x.source)}</td></tr>`).join("") || '<tr><td colspan="3" class="muted">No consumption yet.</td></tr>';
+    const remarks = rem.map((x) => `<tr><td>${dt(x.remark_date)}</td><td style="white-space:pre-wrap">${esc(x.remark)}</td></tr>`).join("") || '<tr><td colspan="2" class="muted">No remarks.</td></tr>';
+    const card = (label, value, sub) => `<div class="card"><div class="card-body"><div class="card-label">${label}</div><div class="card-value">${value}</div><div class="sub">${sub || ""}</div></div></div>`;
+    return pageHeader(`${s.sku_code} · ${s.item_name}`, `${s.category || ""} · ${s.uom || ""}`, `<a class="btn" href="#imsin?sku=${encodeURIComponent(s.sku_code)}">Inward</a> <a class="btn-ghost" href="#ims">IMS Inventory</a>`) + `
+      <div class="cards-row">
+        ${card("Max level", num3(st.max_level), `${s.season} x ${num3(s.lead_time)} days x ${num3(s.safety_factor)}`)}
+        ${card("Total available", num3(st.available), `${num3(st.total_inward)} in + ${num3(s.opening_qty)} opening - ${num3(st.total_used)} used`)}
+        ${card("Available %", st.available_pct == null ? "—" : num3(st.available_pct) + "%", st.zone || "No max level")}
+        ${card("Full kitting", num3(st.full_kit), `Need for the plan: ${num3(st.kit_need)}`)}
+      </div>
+      ${panel("Settings", form)}
+      ${panel("Daily stock, last 30 days", `<div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Movement</th><th class="num">Closing stock</th><th>Buffer</th></tr></thead><tbody>${trend}</tbody></table></div>`)}
+      ${panel("Latest inward", `<div class="table-wrap"><table><thead><tr><th>When</th><th class="num">Quantity</th><th>Unit</th><th>From</th></tr></thead><tbody>${lastIn}</tbody></table></div>`)}
+      ${panel("Latest consumption", `<div class="table-wrap"><table><thead><tr><th>Date</th><th class="num">Quantity</th><th>Note</th></tr></thead><tbody>${lastUse}</tbody></table></div>`)}
+      ${panel("Remarks", `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Remark</th></tr></thead><tbody>${remarks}</tbody></table></div>`)}`;
+  };
+  FORMS["f-imssku"] = async (f) => {
+    const v = collect(f);
+    if (!v.sku_code) throw new Error("Write the SKU code.");
+    v.opening_qty = v.opening_qty || 0;
+    v.updated_at = new Date().toISOString();
+    if (f.dataset.new === "1") {
+      const max = must(await sb.from("ims_sku").select("sort_order").order("sort_order", { ascending: false }).limit(1));
+      v.sort_order = ((max[0] && max[0].sort_order) || 0) + 1;
+      must(await sb.from("ims_sku").insert(v));
+    } else {
+      must(await sb.from("ims_sku").update(v).eq("sku_code", v.sku_code));
+    }
+    toast("SKU saved", "success");
+    location.hash = "#imssku/" + encodeURIComponent(v.sku_code);
+    if (f.dataset.new !== "1") await route();
+    return "skip-route";
+  };
+
+  // Inward entry (replaces the Google Form)
+  VIEWS.imsin = async (_id, params) => {
+    const pre = params.get("sku") || "";
+    const [skus, recent] = await Promise.all([
+      all(() => sb.from("ims_sku").select("sku_code, item_name, uom").eq("is_active", true).order("sku_code")),
+      sb.from("ims_inward").select("entered_at, sku_code, item_name, qty, unit, source").order("id", { ascending: false }).limit(40),
+    ]);
+    const list = must(skus);
+    const p = list.find((x) => x.sku_code === pre);
+    const form = `<form id="f-imsin" class="form-grid">
+      <div class="field" style="grid-column:1/-1"><label>SKU CODE</label><select name="sku_code" required>${opts(list, "sku_code", (x) => `${x.sku_code} — ${x.item_name}`, pre, "Choose the SKU")}</select></div>
+      <div class="field"><label>INWARD QUANTITY</label><input name="qty" type="number" step="any" min="0.001" required /></div>
+      <div class="field"><label>UNIT</label><input name="unit" value="${esc(p ? p.uom || "" : "")}" /></div>
+      <div class="form-actions"><button class="btn">Submit</button></div></form>`;
+    const rows = must(recent).map((x) => `<tr><td>${dtm(x.entered_at)}</td><td class="mono"><a href="#imssku/${encodeURIComponent(x.sku_code)}">${esc(x.sku_code)}</a></td><td>${esc(x.item_name)}</td><td class="num">${num3(x.qty)}</td><td>${esc(x.unit) || ""}</td></tr>`).join("");
+    return pageHeader("Inward entry", "The same as the inward Google Form: SKU, quantity and unit. The time is saved automatically.") +
+      panel("New inward", form) + panel("Latest inward entries", `<div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>SKU Code</th><th>Item Name</th><th class="num">Inward Quantity</th><th>Unit</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  };
+  document.addEventListener("change", async (e) => {
+    const f = e.target.form;
+    if (!f || f.id !== "f-imsin" || e.target.name !== "sku_code") return;
+    const { data } = await sb.from("ims_sku").select("uom").eq("sku_code", e.target.value).single();
+    if (data) f.unit.value = data.uom || "";
+  });
+  FORMS["f-imsin"] = async (f) => {
+    const v = collect(f);
+    if (!v.sku_code) throw new Error("Choose the SKU.");
+    const sku = must(await sb.from("ims_sku").select("item_name").eq("sku_code", v.sku_code).single());
+    must(await sb.from("ims_inward").insert({ sku_code: v.sku_code, item_name: sku.item_name, qty: v.qty, unit: v.unit, source: "form" }));
+    toast(`Inward saved: ${v.sku_code} ${num3(v.qty)} ${v.unit || ""}`, "success");
+    const keep = f.unit.value;
+    f.qty.value = "";
+    f.unit.value = keep;
+    await route();
+    return "skip-route";
+  };
+
+  // Production entry: quantity per model; the parts it used come off stock through the BOM
+  VIEWS.imsprod = async () => {
+    const [models, recent] = await Promise.all([
+      all(() => sb.from("ims_model").select("*").order("col_order")),
+      sb.from("ims_production").select("prod_date, qty, remarks, model:model_id(size, brand, variant)").order("id", { ascending: false }).limit(40),
+    ]);
+    const ms = must(models);
+    const rows = ms.map((m) => `<tr data-text="${esc(m.size + " " + m.brand + " " + m.variant)}"><td>${esc(m.size)}</td><td>${esc(m.brand)}</td><td>${esc(m.variant)}</td><td><input type="number" min="0" step="1" data-model="${m.id}" /></td></tr>`).join("");
+    const form = `<form id="f-imsprod">
+      <div class="inline-form"><div class="field"><label>Production date</label><input name="prod_date" type="date" value="${today()}" required /></div>
+        <div class="field" style="min-width:260px"><label>Find a model</label><input class="live-filter" data-target="prod-table" placeholder="Brand or model" /></div>
+        <div class="field" style="min-width:260px"><label>Note (optional)</label><input name="remarks" /></div></div>
+      <div class="table-wrap" style="margin-top:12px"><table id="prod-table"><thead><tr><th>Size</th><th>Brand</th><th>Model</th><th>Quantity made</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="form-actions"><button class="btn">Save production</button></div></form>`;
+    const hist = must(recent).map((x) => `<tr><td>${dt(x.prod_date)}</td><td>${esc(x.model ? imsModelName(x.model) : "")}</td><td class="num">${num3(x.qty)}</td><td>${esc(x.remarks) || ""}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No production entered yet.</td></tr>';
+    return pageHeader("Production entry", "Write how many fans of each model were made. Every part they use comes off stock (quantity x BOM), like the Production tab.") +
+      panel("Production of the day", form) + panel("Latest production", `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Model</th><th class="num">Quantity</th><th>Note</th></tr></thead><tbody>${hist}</tbody></table></div>`);
+  };
+  FORMS["f-imsprod"] = async (f) => {
+    const rows = [...f.querySelectorAll("input[data-model]")].filter((i) => Number(i.value) > 0).map((i) => ({ model_id: Number(i.dataset.model), qty: Number(i.value) }));
+    if (!rows.length) throw new Error("Write the quantity made for at least one model.");
+    const r = must(await sb.rpc("ims_record_production", { p_date: f.prod_date.value, p_rows: rows, p_remarks: f.remarks.value.trim() || null }));
+    toast(`Production saved for ${r.models} model(s). Parts used are taken off stock.`, "success");
+  };
+
+  // Full Kitting (the FULLKITTING sheet)
+  VIEWS.fullkit = async (_id, params) => {
+    const shortOnly = params.get("short") === "1";
+    const [st, models, plan, rems] = await Promise.all([
+      all(() => sb.from("ims_status").select("sku_code, item_name, max_level, available, kit_need, full_kit, material_owner, l1_vendor, l2_vendor, l3_vendor, l4_vendor, sort_order").order("sort_order")),
+      all(() => sb.from("ims_model").select("*").order("col_order")),
+      all(() => sb.from("ims_plan").select("model_id, planned_qty")),
+      all(() => sb.from("ims_remark").select("sku_code, remark_date, remark").order("remark_date", { ascending: false })),
+    ]);
+    const pq = {};
+    for (const p of must(plan)) pq[p.model_id] = Number(p.planned_qty);
+    const last = {};
+    for (const r of must(rems)) if (!last[r.sku_code]) last[r.sku_code] = r;
+    const ms = must(models);
+    const totalPlanned = ms.reduce((s, m) => s + (pq[m.id] || 0), 0);
+    const planRows = ms.map((m) => `<tr data-text="${esc(m.size + " " + m.brand + " " + m.variant)}"><td>${esc(m.size)}</td><td>${esc(m.brand)}</td><td>${esc(m.variant)}</td><td><input type="number" min="0" step="1" data-model="${m.id}" value="${pq[m.id] || ""}" /></td></tr>`).join("");
+    const planPanel = `<section class="panel"><div class="panel-header"><h3>Planned quantity per model (total ${num3(totalPlanned)})</h3></div><div class="panel-body">
+      <div class="inline-form"><div class="field" style="min-width:260px"><label>Find a model</label><input class="live-filter" data-target="plan-table" placeholder="Brand or model" /></div></div>
+      <details ${totalPlanned ? "" : "open"} style="margin-top:10px"><summary>Show / hide the models (${ms.length})</summary>
+      <div class="table-wrap" style="margin-top:8px"><table id="plan-table"><thead><tr><th>Size</th><th>Brand</th><th>Model</th><th>Planned quantity</th></tr></thead><tbody>${planRows}</tbody></table></div></details>
+      <div class="form-actions"><button class="btn" data-act="ims-plan-save" data-done="Plan saved. Full kitting is updated.">Save plan</button></div></div></section>`;
+    let rows = must(st);
+    if (shortOnly) rows = rows.filter((r) => Number(r.full_kit) < 0);
+    const shortCount = must(st).filter((r) => Number(r.full_kit) < 0).length;
+    const body = rows.map((r) => {
+      const lr = last[r.sku_code];
+      const fk = Number(r.full_kit);
+      return `<tr data-text="${esc([r.sku_code, r.item_name, r.material_owner, r.l1_vendor, r.l2_vendor, r.l3_vendor, r.l4_vendor].join(" "))}">
+        <td class="num">${num3(r.max_level)}</td><td>${esc(r.l1_vendor) || ""}</td><td>${esc(r.l2_vendor) || ""}</td><td>${esc(r.l3_vendor) || ""}</td><td>${esc(r.l4_vendor) || ""}</td>
+        <td><a href="#imssku/${encodeURIComponent(r.sku_code)}">${esc(r.item_name)}</a></td><td class="num">${num3(r.available)}</td><td class="num">${num3(r.kit_need)}</td>
+        <td class="num ${fk < 0 ? "fk-short" : "fk-ok"}"><strong>${num3(r.full_kit)}</strong></td><td>${esc(r.material_owner) || ""}</td>
+        <td class="small" style="white-space:pre-wrap;min-width:220px">${lr ? `<strong>${dt(lr.remark_date)}</strong> ${esc(lr.remark)}` : ""}</td>
+        <td><input name="remark" type="text" placeholder="New remark" style="min-width:200px" /></td>
+        <td><button class="btn-ghost" data-act="ims-remark" data-id="${esc(r.sku_code)}" data-done="Remark saved">Save</button></td></tr>`;
+    }).join("") || '<tr><td colspan="13" class="muted">Nothing to show.</td></tr>';
+    const filter = `<div class="inline-form">
+        <div class="field" style="min-width:280px"><label>Search (item, owner, vendor)</label><input class="live-filter" data-target="fk-table" placeholder="Type to search" /></div>
+        <div class="form-actions"><a class="btn-ghost" href="#fullkit${shortOnly ? "" : "?short=1"}">${shortOnly ? "Show all items" : `Show only short items (${shortCount})`}</a></div></div>
+        <p class="muted small" style="margin:8px 0">Showing <strong id="fk-table-count">${rows.length}</strong> items. Full kitting = inventory - consumption for the plan. Negative = short.</p>`;
+    return pageHeader("Full Kitting", "Plan how many fans of each model to make. Every part shows inventory, what the plan needs, and what is short.") + planPanel +
+      panel("Full kitting by item", `${filter}<div class="table-wrap ims-wrap"><table id="fk-table"><thead><tr><th class="num">Max level</th><th>L1 Vendor</th><th>L2 Vendor</th><th>L3 Vendor</th><th>L4 Vendor</th><th>Item Name</th><th class="num">Inventory</th><th class="num">Consumption</th><th class="num">Full-Kitting</th><th>Responsibility</th><th>Latest remark</th><th>New remark</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`);
+  };
+
+  // BOM by model, and linking BOM parts to SKUs
+  VIEWS.imsbom = async (_id, params) => {
+    const model = params.get("model") || "";
+    const [models, parts, skus] = await Promise.all([
+      all(() => sb.from("ims_model").select("*").order("col_order")),
+      all(() => sb.from("ims_bom_part").select("id, part_name, detail, unit, sku_code").order("row_order")),
+      all(() => sb.from("ims_sku").select("sku_code, item_name").order("item_name")),
+    ]);
+    const ms = must(models);
+    const pick = `<form id="f-bommodel" class="inline-form"><div class="field" style="min-width:420px"><label>Model</label><select name="model"><option value="">Choose a model</option>${opts(ms, "id", (m) => `${m.size} · ${imsModelName(m)}`, model)}</select></div></form>`;
+    let bomPanel = "";
+    if (model) {
+      const lines = must(await all(() => sb.from("ims_bom").select("qty_per, part:part_id(part_name, detail, unit, sku_code)").eq("model_id", model)));
+      lines.sort((a, b) => a.part.part_name.localeCompare(b.part.part_name));
+      bomPanel = panel(`${lines.length} parts per fan`, `<div class="table-wrap"><table><thead><tr><th>Part</th><th>Details</th><th>Unit</th><th>SKU</th><th class="num">Quantity per fan</th></tr></thead><tbody>${lines.map((l) => `<tr><td>${esc(l.part.part_name)}</td><td>${esc(l.part.detail) || ""}</td><td>${esc(l.part.unit) || ""}</td><td class="mono">${l.part.sku_code ? `<a href="#imssku/${encodeURIComponent(l.part.sku_code)}">${esc(l.part.sku_code)}</a>` : badge("Not linked", "red")}</td><td class="num">${num3(l.qty_per)}</td></tr>`).join("")}</tbody></table></div>`);
+    }
+    const unl = must(parts).filter((p) => !p.sku_code);
+    const sk = must(skus);
+    const unlinked = unl.map((p) => `<tr><td>${esc(p.part_name)}</td><td>${esc(p.detail) || ""}</td><td><select name="sku">${opts(sk, "sku_code", (x) => `${x.item_name} (${x.sku_code})`, "", "Choose the SKU")}</select></td><td><button class="btn-ghost" data-act="ims-map" data-id="${p.id}" data-done="Part linked to the SKU">Link</button></td></tr>`).join("") || '<tr><td colspan="4" class="muted">Every BOM part is linked to an SKU.</td></tr>';
+    return pageHeader("BOM by model", "The parts and quantities for one fan, like the BOM tab. Parts must be linked to an SKU to count in stock.") +
+      panel("Which model?", pick) + bomPanel + panel(`BOM parts not linked to an SKU (${unl.length})`, `<div class="table-wrap"><table><thead><tr><th>Part</th><th>Details</th><th>SKU</th><th></th></tr></thead><tbody>${unlinked}</tbody></table></div>`);
+  };
+  FORMS["f-bommodel"] = async () => "skip-route";
+  document.addEventListener("change", (e) => {
+    const f = e.target.form;
+    if (f && f.id === "f-bommodel") location.hash = "#imsbom?model=" + encodeURIComponent(f.model.value);
+  });
+
   // ---------- row actions ----------
   const ACTIONS = {
     // 2. Accept quantity
@@ -1463,6 +1740,21 @@
     // Sample data for practice
     "demo-load": async () => must(await sb.rpc("load_demo_data")),
     "demo-delete": async () => must(await sb.rpc("delete_demo_data")),
+    // IMS and Full Kitting
+    "ims-remark": async (id, el) => {
+      const text = el.closest("tr").querySelector('[name="remark"]').value.trim();
+      if (!text) throw new Error("Write the remark first.");
+      must(await sb.from("ims_remark").insert({ sku_code: id, remark: text }));
+    },
+    "ims-plan-save": async (_id, el) => {
+      const rows = [...el.closest("section").querySelectorAll("input[data-model]")].map((i) => ({ model_id: Number(i.dataset.model), planned_qty: Number(i.value) || 0, updated_at: new Date().toISOString() }));
+      for (let i = 0; i < rows.length; i += 500) must(await sb.from("ims_plan").upsert(rows.slice(i, i + 500), { onConflict: "model_id" }));
+    },
+    "ims-map": async (id, el) => {
+      const sku = el.closest("tr").querySelector('[name="sku"]').value;
+      if (!sku) throw new Error("Choose the SKU.");
+      must(await sb.from("ims_bom_part").update({ sku_code: sku }).eq("id", id));
+    },
   };
 
   document.addEventListener("click", async (e) => {
