@@ -27,7 +27,7 @@ The service-role key bypasses RLS. Use it only on the server (webhook and attemp
 
 1. Create four plans under Subscriptions → Plans:
    - Monthly: ₹100 (Study Plan) and ₹300 (Premium Plan). Put their IDs in `RAZORPAY_PLAN_STUDY_100` and `RAZORPAY_PLAN_PREMIUM_300`.
-   - Yearly (period `yearly`, interval 1): ₹999 (Study Plan) and ₹2,999 (Premium Plan). Put their IDs in `RAZORPAY_PLAN_STUDY_100_YEARLY` and `RAZORPAY_PLAN_PREMIUM_300_YEARLY`.
+   - Yearly (period `yearly`, interval 1): ₹799 (Study Plan) and ₹2,499 (Premium Plan). Put their IDs in `RAZORPAY_PLAN_STUDY_100_YEARLY` and `RAZORPAY_PLAN_PREMIUM_300_YEARLY`.
    Yearly Premium grants 60 mock-test credits per annual cycle, and monthly Premium grants 5.
 2. Add a webhook under Account & Settings → Webhooks:
    - URL: `{NEXT_PUBLIC_SITE_URL}/api/webhooks/razorpay`

@@ -69,9 +69,9 @@ export function canReadNotes(tier: PlanTier, access: Access): boolean {
 export function tierLabel(tier: PlanTier, billing: BillingInterval = "monthly"): string {
   switch (tier) {
     case "study_100":
-      return billing === "yearly" ? "Study Plan (₹999/year)" : "Study Plan (₹100/month)";
+      return billing === "yearly" ? "Study Plan (₹799/year)" : "Study Plan (₹100/month)";
     case "premium_300":
-      return billing === "yearly" ? "Premium Plan (₹2,999/year)" : "Premium Plan (₹300/month)";
+      return billing === "yearly" ? "Premium Plan (₹2,499/year)" : "Premium Plan (₹300/month)";
     default:
       return "Free";
   }

@@ -8,8 +8,8 @@ export const BILLING_INTERVALS: BillingInterval[] = ["monthly", "yearly"];
 
 /** Price per billing cycle in INR. */
 export const TIER_PRICE_INR: Record<PaidTier, Record<BillingInterval, number>> = {
-  study_100: { monthly: 100, yearly: 999 },
-  premium_300: { monthly: 300, yearly: 2999 },
+  study_100: { monthly: 100, yearly: 799 },
+  premium_300: { monthly: 300, yearly: 2499 },
 };
 
 /** Mock-test credits granted at the start of each paid cycle (5 a month, 60 a year). */
