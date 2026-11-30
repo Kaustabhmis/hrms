@@ -1,0 +1,137 @@
+{
+  "slug": "cbse-class-12-physics-sample",
+  "examName": "CBSE",
+  "title": "CBSE Class 12 Physics — Sample Test 1",
+  "description": "15 MCQs from Electric Charges and Fields, Electrostatic Potential and Capacitance, and Current Electricity. Free sample, no negative marking.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": true,
+  "topicLinks": {
+    "Electric Charges and Fields": "/exams/school-boards/cbse/physics/electric-charges-and-fields",
+    "Electrostatic Potential and Capacitance": "/exams/school-boards/cbse/physics/electrostatic-potential-and-capacitance",
+    "Current Electricity": "/exams/school-boards/cbse/physics/current-electricity"
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Electric Charges and Fields",
+      "question": "Two equal positive charges q are placed 2 m apart. The electric field at the midpoint between them is",
+      "options": ["Zero", "kq N/C directed towards one charge", "2kq N/C", "kq/4 N/C"],
+      "correctIndex": 0,
+      "explanation": "Each charge is 1 m from the midpoint and produces a field of magnitude $kq/1^2 = kq$. The two fields are equal in magnitude and opposite in direction, so they cancel. The net field at the midpoint is zero."
+    },
+    {
+      "id": "q2",
+      "topic": "Electric Charges and Fields",
+      "question": "The force between two charges of 1 μC each, placed 1 m apart in air, is",
+      "options": ["9 × 10⁻³ N", "9 × 10⁹ N", "9 N", "9 × 10⁻⁶ N"],
+      "correctIndex": 0,
+      "explanation": "$F = kq_1q_2/r^2 = 9\\times10^{9}\\times(10^{-6})^2/1^2 = 9\\times10^{-3}$ N. The force is repulsive because both charges are positive."
+    },
+    {
+      "id": "q3",
+      "topic": "Electric Charges and Fields",
+      "question": "The electric flux through a closed surface that encloses a net charge of 8.85 × 10⁻¹² C is",
+      "options": ["1 N m²/C", "8.85 N m²/C", "0", "8.85 × 10⁻¹² N m²/C"],
+      "correctIndex": 0,
+      "explanation": "By Gauss's law, $\\Phi = q/\\varepsilon_0 = 8.85\\times10^{-12}/8.854\\times10^{-12} \\approx 1$ N m²/C."
+    },
+    {
+      "id": "q4",
+      "topic": "Electric Charges and Fields",
+      "question": "The electric field of a short dipole at a point on its axis varies with distance r as",
+      "options": ["1/r", "1/r²", "1/r³", "1/r⁴"],
+      "correctIndex": 2,
+      "explanation": "On the axis, $E = 2kp/r^3$. The field of a dipole falls off faster than that of a point charge, which goes as $1/r^2$."
+    },
+    {
+      "id": "q5",
+      "topic": "Electric Charges and Fields",
+      "question": "A charge q is placed in a uniform electric field E. The force on the charge is",
+      "options": ["qE", "q/E", "E/q", "qE²"],
+      "correctIndex": 0,
+      "explanation": "The force on a charge in an electric field is $\\vec{F} = q\\vec{E}$, so its magnitude is $qE$."
+    },
+    {
+      "id": "q6",
+      "topic": "Electrostatic Potential and Capacitance",
+      "question": "The potential at a point 0.1 m from a point charge of 4 nC is",
+      "options": ["36 V", "360 V", "3600 V", "0.36 V"],
+      "correctIndex": 1,
+      "explanation": "$V = kq/r = 9\\times10^{9}\\times4\\times10^{-9}/0.1 = 36/0.1 = 360$ V."
+    },
+    {
+      "id": "q7",
+      "topic": "Electrostatic Potential and Capacitance",
+      "question": "The work done in moving a charge between two points on the same equipotential surface is",
+      "options": ["Zero", "qV", "qEd", "Infinite"],
+      "correctIndex": 0,
+      "explanation": "Work done equals $q\\,\\Delta V$. Both points are at the same potential, so $\\Delta V = 0$ and the work done is zero."
+    },
+    {
+      "id": "q8",
+      "topic": "Electrostatic Potential and Capacitance",
+      "question": "The capacitance of a parallel plate capacitor is doubled if the separation between the plates is",
+      "options": ["Doubled", "Halved", "Quadrupled", "Left unchanged"],
+      "correctIndex": 1,
+      "explanation": "$C = \\varepsilon_0 A/d \\propto 1/d$. Halving $d$ doubles $C$."
+    },
+    {
+      "id": "q9",
+      "topic": "Electrostatic Potential and Capacitance",
+      "question": "A 2 μF capacitor is charged to 10 V. The energy stored in it is",
+      "options": ["1 × 10⁻⁴ J", "2 × 10⁻⁴ J", "1 × 10⁻³ J", "2 × 10⁻⁵ J"],
+      "correctIndex": 0,
+      "explanation": "$U = \\tfrac{1}{2}CV^2 = \\tfrac{1}{2}\\times2\\times10^{-6}\\times100 = 1\\times10^{-4}$ J."
+    },
+    {
+      "id": "q10",
+      "topic": "Electrostatic Potential and Capacitance",
+      "question": "Two 4 μF capacitors are connected in series. The equivalent capacitance is",
+      "options": ["8 μF", "2 μF", "4 μF", "1 μF"],
+      "correctIndex": 1,
+      "explanation": "$1/C = 1/4 + 1/4 = 1/2$, so $C = 2\\ \\mu\\text{F}$."
+    },
+    {
+      "id": "q11",
+      "topic": "Current Electricity",
+      "question": "A current of 0.5 A flows through a resistor of 20 Ω. The potential difference across it is",
+      "options": ["40 V", "10 V", "0.025 V", "20 V"],
+      "correctIndex": 1,
+      "explanation": "$V = IR = 0.5\\times20 = 10$ V."
+    },
+    {
+      "id": "q12",
+      "topic": "Current Electricity",
+      "question": "The resistance of a wire is R. If its length is doubled and its radius is kept the same, the new resistance is",
+      "options": ["R/2", "2R", "4R", "R"],
+      "correctIndex": 1,
+      "explanation": "$R = \\rho L/A$ with $A$ fixed, so $R \\propto L$. Doubling the length doubles the resistance."
+    },
+    {
+      "id": "q13",
+      "topic": "Current Electricity",
+      "question": "A 60 W bulb works on a 120 V supply. The current it draws is",
+      "options": ["0.5 A", "2 A", "7200 A", "60 A"],
+      "correctIndex": 0,
+      "explanation": "$P = VI$, so $I = P/V = 60/120 = 0.5$ A."
+    },
+    {
+      "id": "q14",
+      "topic": "Current Electricity",
+      "question": "Kirchhoff's junction rule is a consequence of conservation of",
+      "options": ["Energy", "Charge", "Momentum", "Mass"],
+      "correctIndex": 1,
+      "explanation": "In a steady state charge does not accumulate at a junction, so the total current in equals the total current out. This is conservation of charge."
+    },
+    {
+      "id": "q15",
+      "topic": "Current Electricity",
+      "question": "The resistivity of a metal conductor generally",
+      "options": ["Increases with temperature", "Decreases with temperature", "Remains constant at all temperatures", "Becomes zero at room temperature"],
+      "correctIndex": 0,
+      "explanation": "In metals, resistivity increases with temperature because the lattice vibrations scatter electrons more strongly."
+    }
+  ]
+}

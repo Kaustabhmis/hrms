@@ -1,0 +1,137 @@
+{
+  "slug": "neet-ug-physics-chemistry-biology-mini",
+  "examName": "NEET UG",
+  "title": "NEET UG Mini Mock — Physics, Chemistry & Biology",
+  "description": "15 MCQs across Physics, Chemistry and Biology with NTA-style marking: +4 for each correct answer and −1 for each wrong answer.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 4,
+  "negativeMarks": 1,
+  "isSample": false,
+  "topicLinks": {
+    "Electrostatics": "/exams/school-boards/cbse/physics/electric-charges-and-fields",
+    "Electric Potential and Capacitance": "/exams/school-boards/cbse/physics/electrostatic-potential-and-capacitance",
+    "Current Electricity": "/exams/school-boards/cbse/physics/current-electricity"
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Electrostatics",
+      "question": "Two point charges repel each other with a force of 9 N. If the charge on each is doubled, keeping the distance the same, the new force is",
+      "options": ["18 N", "36 N", "4.5 N", "9 N"],
+      "correctIndex": 1,
+      "explanation": "$F \\propto q_1q_2$. Doubling both charges multiplies the product by $2\\times2 = 4$, so the force becomes $4\\times9 = 36$ N."
+    },
+    {
+      "id": "q2",
+      "topic": "Electrostatics",
+      "question": "The electric field at a point inside a hollow charged conducting sphere is",
+      "options": ["Zero", "kQ/R²", "kQ/r²", "Infinite"],
+      "correctIndex": 0,
+      "explanation": "Inside a charged conductor in electrostatic equilibrium the field is zero. The charge sits on the outer surface, and by Gauss's law no charge is enclosed inside."
+    },
+    {
+      "id": "q3",
+      "topic": "Current Electricity",
+      "question": "A 5 Ω resistor is connected across a 10 V supply. The power dissipated in it is",
+      "options": ["50 W", "20 W", "2 W", "5 W"],
+      "correctIndex": 1,
+      "explanation": "$P = V^2/R = 10^2/5 = 20$ W."
+    },
+    {
+      "id": "q4",
+      "topic": "Current Electricity",
+      "question": "The SI unit of resistivity is",
+      "options": ["Ohm", "Ohm metre", "Ohm per metre", "Siemens"],
+      "correctIndex": 1,
+      "explanation": "From $R = \\rho L/A$, $\\rho = RA/L$, so its unit is ohm × m² / m = ohm metre."
+    },
+    {
+      "id": "q5",
+      "topic": "Current Electricity",
+      "question": "The equivalent resistance of 2 Ω and 3 Ω connected in series is",
+      "options": ["1.2 Ω", "5 Ω", "6 Ω", "0.83 Ω"],
+      "correctIndex": 1,
+      "explanation": "Resistances in series add: $2 + 3 = 5\\ \\Omega$."
+    },
+    {
+      "id": "q6",
+      "topic": "Mole Concept",
+      "question": "The number of moles present in 36 g of water (molar mass 18 g mol⁻¹) is",
+      "options": ["0.5", "1", "2", "4"],
+      "correctIndex": 2,
+      "explanation": "Moles $= \\text{mass}/\\text{molar mass} = 36/18 = 2$ mol."
+    },
+    {
+      "id": "q7",
+      "topic": "Mole Concept",
+      "question": "The value of Avogadro's constant is",
+      "options": ["6.022 × 10²³ mol⁻¹", "6.626 × 10⁻³⁴ J s", "3 × 10⁸ m s⁻¹", "1.6 × 10⁻¹⁹ C"],
+      "correctIndex": 0,
+      "explanation": "Avogadro's constant $N_A = 6.022\\times10^{23}$ mol⁻¹. It is the number of entities in one mole. The other values are Planck's constant, the speed of light and the elementary charge."
+    },
+    {
+      "id": "q8",
+      "topic": "Chemical Bonding",
+      "question": "The shape of a methane (CH₄) molecule is",
+      "options": ["Linear", "Trigonal planar", "Tetrahedral", "Octahedral"],
+      "correctIndex": 2,
+      "explanation": "Carbon in CH₄ is $sp^3$ hybridised with four bonding pairs. These point to the corners of a regular tetrahedron, with bond angles of about 109.5°."
+    },
+    {
+      "id": "q9",
+      "topic": "Chemical Bonding",
+      "question": "The number of sigma (σ) bonds in ethyne (C₂H₂) is",
+      "options": ["2", "3", "4", "5"],
+      "correctIndex": 1,
+      "explanation": "Ethyne has two C–H sigma bonds and one C–C sigma bond, giving 3 sigma bonds. Its triple bond contributes two pi bonds in addition."
+    },
+    {
+      "id": "q10",
+      "topic": "Chemical Bonding",
+      "question": "Which molecule has a bond angle of about 104.5°?",
+      "options": ["NH₃", "H₂O", "CO₂", "CH₄"],
+      "correctIndex": 1,
+      "explanation": "Water is bent with two lone pairs on oxygen, which compresses the H–O–H angle to about 104.5°. CO₂ is linear (180°), CH₄ is 109.5° and NH₃ is about 107°."
+    },
+    {
+      "id": "q11",
+      "topic": "Cell Biology",
+      "question": "The organelle known as the powerhouse of the cell is",
+      "options": ["Ribosome", "Golgi body", "Mitochondrion", "Lysosome"],
+      "correctIndex": 2,
+      "explanation": "Mitochondria produce most of the cell's ATP through aerobic respiration, which is why they are called the powerhouse of the cell."
+    },
+    {
+      "id": "q12",
+      "topic": "Cell Biology",
+      "question": "Protein synthesis takes place on",
+      "options": ["Ribosomes", "Nucleus", "Lysosomes", "Peroxisomes"],
+      "correctIndex": 0,
+      "explanation": "Ribosomes are the sites of translation, where amino acids are joined into polypeptide chains according to the mRNA template."
+    },
+    {
+      "id": "q13",
+      "topic": "Human Physiology",
+      "question": "The hormone that lowers blood glucose level is",
+      "options": ["Glucagon", "Insulin", "Thyroxine", "Adrenaline"],
+      "correctIndex": 1,
+      "explanation": "Insulin, secreted by the beta cells of the islets of Langerhans, lowers blood glucose by promoting its uptake and storage. Glucagon does the opposite."
+    },
+    {
+      "id": "q14",
+      "topic": "Human Physiology",
+      "question": "The site of gaseous exchange in human lungs is",
+      "options": ["Bronchioles", "Trachea", "Alveoli", "Larynx"],
+      "correctIndex": 2,
+      "explanation": "Oxygen and carbon dioxide diffuse across the thin walls of the alveoli, which have a large surface area and a rich capillary network."
+    },
+    {
+      "id": "q15",
+      "topic": "Cell Biology",
+      "question": "The plant cell wall is mainly composed of",
+      "options": ["Chitin", "Cellulose", "Peptidoglycan", "Glycogen"],
+      "correctIndex": 1,
+      "explanation": "Plant cell walls are made of cellulose, a polymer of glucose. Chitin is found in fungal walls and exoskeletons, and peptidoglycan in bacterial walls."
+    }
+  ]
+}

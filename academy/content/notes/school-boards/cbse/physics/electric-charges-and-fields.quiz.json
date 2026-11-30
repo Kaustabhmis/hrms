@@ -1,0 +1,87 @@
+[
+  {
+    "id": "q1",
+    "topic": "Coulomb's Law",
+    "question": "The electrostatic force between two point charges is F. If the distance between them is doubled, the force becomes",
+    "options": ["F/2", "F/4", "2F", "4F"],
+    "correctIndex": 1,
+    "explanation": "Coulomb's law gives $F \\propto 1/r^2$. Doubling $r$ gives $F' = F/(2)^2 = F/4$."
+  },
+  {
+    "id": "q2",
+    "topic": "Quantisation of Charge",
+    "question": "Which of the following can NOT be the charge on a body?",
+    "options": ["3.2 × 10⁻¹⁹ C", "4.8 × 10⁻¹⁹ C", "1.0 × 10⁻¹⁹ C", "8.0 × 10⁻¹⁹ C"],
+    "correctIndex": 2,
+    "explanation": "Charge is quantised: $q = ne$ with $e = 1.6 \\times 10^{-19}$ C. The values $3.2$, $4.8$ and $8.0$ (×10⁻¹⁹ C) are $2e$, $3e$ and $5e$. The value $1.0 \\times 10^{-19}$ C is not an integer multiple of $e$."
+  },
+  {
+    "id": "q3",
+    "topic": "Electric Field",
+    "question": "The electric field due to an infinite plane sheet of charge with surface density σ is",
+    "options": ["σ/ε₀", "σ/(2ε₀)", "σ/(4πε₀)", "2σ/ε₀"],
+    "correctIndex": 1,
+    "explanation": "Using Gauss's law with a cylindrical Gaussian surface through the sheet, $2EA = \\sigma A/\\varepsilon_0$, so $E = \\sigma/(2\\varepsilon_0)$. The field is independent of distance from the sheet."
+  },
+  {
+    "id": "q4",
+    "topic": "Electric Field",
+    "question": "The electric field inside a conductor in electrostatic equilibrium is",
+    "options": ["Zero", "Uniform and non-zero", "Equal to the surface field", "Infinite"],
+    "correctIndex": 0,
+    "explanation": "In equilibrium, free charges inside a conductor rearrange until the field inside is zero. Any net charge sits on the outer surface."
+  },
+  {
+    "id": "q5",
+    "topic": "Electric Dipole",
+    "question": "The magnitude of the equatorial electric field of a short dipole of moment p at distance r is kp/r³. Its direction is",
+    "options": ["Along the dipole moment", "Opposite to the dipole moment", "Perpendicular to the dipole moment", "Zero"],
+    "correctIndex": 1,
+    "explanation": "At an equatorial point, the field of a dipole points opposite to the dipole moment $\\vec{p}$. On the axis, the field points along $\\vec{p}$ and is twice as strong, with magnitude $2kp/r^3$."
+  },
+  {
+    "id": "q6",
+    "topic": "Electric Dipole",
+    "question": "A dipole is placed parallel to a uniform electric field. The torque on it is",
+    "options": ["Maximum, pE", "Zero", "pE/2", "2pE"],
+    "correctIndex": 1,
+    "explanation": "Torque is $\\tau = pE\\sin\\theta$. For a parallel orientation, $\\theta = 0^\\circ$ so $\\sin\\theta = 0$ and the torque is zero. The dipole is in stable equilibrium."
+  },
+  {
+    "id": "q7",
+    "topic": "Gauss's Law",
+    "question": "A charge +Q lies inside a closed surface. The total electric flux through the surface is",
+    "options": ["Q/ε₀", "Q/(4πε₀)", "ε₀Q", "Q/(2ε₀)"],
+    "correctIndex": 0,
+    "explanation": "By Gauss's law, $\\Phi = q_{\\text{enc}}/\\varepsilon_0 = Q/\\varepsilon_0$. The result holds for any shape of closed surface that encloses the charge."
+  },
+  {
+    "id": "q8",
+    "topic": "Electric Field",
+    "question": "An electron is placed in a uniform electric field. The force on it is",
+    "options": ["In the direction of the field", "Opposite to the field", "Perpendicular to the field", "Zero"],
+    "correctIndex": 1,
+    "explanation": "The electron has negative charge, so $\\vec{F} = q\\vec{E}$ with $q < 0$. The force is opposite to the direction of $\\vec{E}$."
+  },
+  {
+    "id": "q9",
+    "topic": "Electric Field",
+    "question": "Which statement about electric field lines is correct?",
+    "options": [
+      "Field lines can cross each other",
+      "Field lines start on positive charges and end on negative charges, and never cross",
+      "Field lines of a point charge form closed loops",
+      "Field lines are parallel to equipotential surfaces"
+    ],
+    "correctIndex": 1,
+    "explanation": "Field lines begin on positive charges and end on negative charges. If two lines crossed, the field would have two directions at that point, which is impossible. Field lines are perpendicular to equipotential surfaces."
+  },
+  {
+    "id": "q10",
+    "topic": "Coulomb's Law",
+    "question": "The value of Coulomb's constant k in SI units is approximately",
+    "options": ["9 × 10⁹ N m² C⁻²", "9 × 10⁻⁹ N m² C⁻²", "8.85 × 10⁻¹² N m² C⁻²", "6.67 × 10⁻¹¹ N m² kg⁻²"],
+    "correctIndex": 0,
+    "explanation": "$k = \\dfrac{1}{4\\pi\\varepsilon_0} \\approx 9 \\times 10^9\\ \\text{N m}^2\\,\\text{C}^{-2}$. The value 8.85 × 10⁻¹² is ε₀, not k, and 6.67 × 10⁻¹¹ is the gravitational constant G."
+  }
+]

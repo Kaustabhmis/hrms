@@ -1,0 +1,82 @@
+[
+  {
+    "id": "q1",
+    "topic": "Electrostatic Potential",
+    "question": "The potential at a distance r from a point charge is V. If the distance is halved, the potential becomes",
+    "options": ["V/2", "2V", "4V", "V/4"],
+    "correctIndex": 1,
+    "explanation": "The potential of a point charge is $V = kq/r$, so $V \\propto 1/r$. Halving $r$ doubles $V$."
+  },
+  {
+    "id": "q2",
+    "topic": "Equipotential Surfaces",
+    "question": "The work done in moving a charge along an equipotential surface is",
+    "options": ["Zero", "qV", "qEd", "Infinite"],
+    "correctIndex": 0,
+    "explanation": "Work done is $W = q\\,\\Delta V$. On an equipotential surface $\\Delta V = 0$, so $W = 0$. Equipotential surfaces are always perpendicular to the field lines."
+  },
+  {
+    "id": "q3",
+    "topic": "Capacitance",
+    "question": "The SI unit of capacitance is",
+    "options": ["Coulomb per volt (farad)", "Volt per metre", "Joule per coulomb", "Newton per coulomb"],
+    "correctIndex": 0,
+    "explanation": "$C = Q/V$. One farad is one coulomb per volt. Volt per metre is the unit of electric field strength, joule per coulomb is the volt, and newton per coulomb is also a unit of field."
+  },
+  {
+    "id": "q4",
+    "topic": "Parallel Plate Capacitor",
+    "question": "Which change increases the capacitance of a parallel plate capacitor?",
+    "options": ["Increasing the plate separation", "Decreasing the plate area", "Inserting a dielectric of K > 1 between the plates", "Removing the dielectric"],
+    "correctIndex": 2,
+    "explanation": "$C = K\\varepsilon_0 A/d$. Increasing $d$ or decreasing $A$ reduces $C$. Inserting a dielectric with $K > 1$ multiplies $C$ by $K$."
+  },
+  {
+    "id": "q5",
+    "topic": "Energy Stored",
+    "question": "The voltage across a fixed capacitor is doubled. The energy stored in it becomes",
+    "options": ["Twice", "Four times", "Half", "Unchanged"],
+    "correctIndex": 1,
+    "explanation": "$U = \\tfrac{1}{2}CV^2$. For fixed $C$, $U \\propto V^2$. Doubling $V$ makes $U$ four times as large."
+  },
+  {
+    "id": "q6",
+    "topic": "Series Combination",
+    "question": "Two capacitors of 2 μF each are connected in series. The equivalent capacitance is",
+    "options": ["4 μF", "1 μF", "2 μF", "0.5 μF"],
+    "correctIndex": 1,
+    "explanation": "$1/C = 1/2 + 1/2 = 1$, so $C = 1\\ \\mu\\text{F}$. Capacitors in series give a smaller total than the smallest one."
+  },
+  {
+    "id": "q7",
+    "topic": "Parallel Combination",
+    "question": "A 2 μF and a 3 μF capacitor are connected in parallel. The equivalent capacitance is",
+    "options": ["1.2 μF", "5 μF", "6 μF", "0.2 μF"],
+    "correctIndex": 1,
+    "explanation": "In parallel, capacitances add: $C = 2 + 3 = 5\\ \\mu\\text{F}$."
+  },
+  {
+    "id": "q8",
+    "topic": "Electrostatic Potential",
+    "question": "A uniform electric field of 500 V m⁻¹ acts over a distance of 2 cm along its direction. The potential difference is",
+    "options": ["25 V", "10 V", "0.4 V", "1000 V"],
+    "correctIndex": 1,
+    "explanation": "In a uniform field, $\\Delta V = Ed = 500 \\times 0.02 = 10$ V. Convert 2 cm to 0.02 m before multiplying."
+  },
+  {
+    "id": "q9",
+    "topic": "Dielectrics",
+    "question": "The dielectric constant of vacuum is",
+    "options": ["0", "1", "ε₀", "8.85"],
+    "correctIndex": 1,
+    "explanation": "The dielectric constant $K$ is defined relative to vacuum. Vacuum has $K = 1$, and every other medium has $K \\geq 1$."
+  },
+  {
+    "id": "q10",
+    "topic": "Electrostatic Potential",
+    "question": "Work done by the electric field when a charge is moved between two points at potentials V₁ and V₂ is",
+    "options": ["q(V₁ − V₂)", "Zero if V₁ ≠ V₂", "qE", "kq²"],
+    "correctIndex": 0,
+    "explanation": "The work done by the field is $W = q(V_1 - V_2)$, which is the negative of the work done against the field. Option B is wrong: the work is zero only when $V_1 = V_2$."
+  }
+]

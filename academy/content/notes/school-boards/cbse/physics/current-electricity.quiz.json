@@ -1,0 +1,82 @@
+[
+  {
+    "id": "q1",
+    "topic": "Ohm's Law",
+    "question": "A conductor carries 0.5 A when the potential difference across it is 10 V. What is its resistance?",
+    "options": ["5 Ω", "20 Ω", "0.05 Ω", "10 Ω"],
+    "correctIndex": 1,
+    "explanation": "From $V = IR$, $R = V/I = 10/0.5 = 20\\ \\Omega$."
+  },
+  {
+    "id": "q2",
+    "topic": "Resistance",
+    "question": "If the length of a uniform wire is doubled while its material and area stay the same, its resistance",
+    "options": ["Doubles", "Halves", "Stays the same", "Becomes four times"],
+    "correctIndex": 0,
+    "explanation": "$R = \\rho L/A$. With $\\rho$ and $A$ fixed, $R \\propto L$. Doubling $L$ doubles $R$."
+  },
+  {
+    "id": "q3",
+    "topic": "Drift Velocity",
+    "question": "The drift speed of electrons in a metal wire carrying ordinary currents is of the order of",
+    "options": ["10⁸ m/s", "About 0.1 mm/s", "3 × 10⁸ m/s", "1 km/s"],
+    "correctIndex": 1,
+    "explanation": "Drift speeds are of order $10^{-4}$ m/s, about 0.1 mm/s. The current is established almost instantly because the electric field propagates at nearly the speed of light."
+  },
+  {
+    "id": "q4",
+    "topic": "Drift Velocity",
+    "question": "For the same current, if the cross-sectional area of a wire is doubled, the drift velocity of electrons",
+    "options": ["Doubles", "Halves", "Remains unchanged", "Becomes four times"],
+    "correctIndex": 1,
+    "explanation": "$v_d = I/(neA)$. For fixed $I$, $n$ and $e$, $v_d \\propto 1/A$. Doubling $A$ halves $v_d$."
+  },
+  {
+    "id": "q5",
+    "topic": "Resistivity",
+    "question": "The resistivity of a metallic conductor with increasing temperature",
+    "options": ["Increases", "Decreases", "Remains constant", "First increases and then decreases"],
+    "correctIndex": 0,
+    "explanation": "In metals, lattice ions vibrate more strongly at higher temperature and scatter electrons more. Resistivity therefore increases with temperature."
+  },
+  {
+    "id": "q6",
+    "topic": "Internal Resistance",
+    "question": "A cell of EMF 6 V and internal resistance 0.5 Ω delivers a current of 2 A. The terminal voltage is",
+    "options": ["6 V", "5 V", "4 V", "12 V"],
+    "correctIndex": 1,
+    "explanation": "$V = \\mathcal{E} - Ir = 6 - 2 \\times 0.5 = 5$ V. The internal resistance causes a drop of 1 V."
+  },
+  {
+    "id": "q7",
+    "topic": "Electrical Power",
+    "question": "A 100 W bulb is designed for 220 V. Its resistance when working normally is",
+    "options": ["2.2 Ω", "484 Ω", "22000 Ω", "100 Ω"],
+    "correctIndex": 1,
+    "explanation": "$P = V^2/R$, so $R = V^2/P = 220^2/100 = 484\\ \\Omega$."
+  },
+  {
+    "id": "q8",
+    "topic": "Kirchhoff's Laws",
+    "question": "Kirchhoff's current law at a junction is based on the conservation of",
+    "options": ["Energy", "Charge", "Momentum", "Mass"],
+    "correctIndex": 1,
+    "explanation": "Charge cannot accumulate at a junction in steady state, so the current entering equals the current leaving. The loop rule (voltage law) follows from conservation of energy."
+  },
+  {
+    "id": "q9",
+    "topic": "Wheatstone Bridge",
+    "question": "A Wheatstone bridge is balanced when",
+    "options": ["P/Q = R/S", "P + Q = R + S", "P × R = Q × S", "P/R = Q/S"],
+    "correctIndex": 0,
+    "explanation": "The bridge is balanced when $P/Q = R/S$. The galvanometer then shows no deflection, because the two junctions are at the same potential."
+  },
+  {
+    "id": "q10",
+    "topic": "Electrical Power",
+    "question": "One kilowatt-hour of electrical energy is equal to",
+    "options": ["3.6 × 10⁶ J", "3.6 × 10³ J", "1000 J", "3600 J"],
+    "correctIndex": 0,
+    "explanation": "$1\\ \\text{kWh} = 1000\\ \\text{W} \\times 3600\\ \\text{s} = 3.6 \\times 10^{6}$ J."
+  }
+]

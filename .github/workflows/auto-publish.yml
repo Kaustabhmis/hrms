@@ -1,0 +1,70 @@
+name: BISCS Academy auto-publish
+
+# Every 6 hours, generate the next 3 pending items from the curriculum queue,
+# validate and build the academy, and push to main.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: academy-auto-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: academy/package-lock.json
+
+      - name: Install dependencies
+        working-directory: academy
+        run: npm ci
+
+      - name: Generate the next 3 pending items and publish
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            You are the BISCS Academy content publisher. Follow /CLAUDE.md exactly. The app lives in academy/.
+
+            TASK
+            1. Open academy/scripts/curriculum-queue.json. Select the first 3 items, in priority order (lowest priority number first, then file order), whose status is "pending".
+            2. For each selected item, create the content at its outputPath:
+               - kind "notes": an MDX chapter at content/notes/[category]/[exam]/[subject]/[chapter].mdx with frontmatter title, exam, subject, chapterNumber, access ("free" for chapters 1-2, "study_100" for chapter 3 and later), and lastUpdated (today's date, YYYY-MM-DD, quoted). Body sections in this order: "## Crisp Revision Notes", "## Key Formulas" (KaTeX in $...$ or $$...$$; use \ce{...} for chemistry), "## Solved Examples" (exactly 5), and "## Practice" with one sentence pointing to the quiz. Also write the sibling file [chapter].quiz.json containing exactly 10 questions, each with id, topic, question, options (4 strings), correctIndex (0-3), and explanation.
+               - kind "mock-test": a JSON file at content/mock-tests/[exam]/[testSlug].json with slug (equal to the file name), examName, title, description, durationMinutes, marksPerQuestion, negativeMarks (must be 0, 0.25, 0.33 or 1, as the item says), isSample false, topicLinks (only for topics that have a published notes chapter; otherwise omit), and exactly questionCount questions. Every question needs id, topic, question, options (4 strings), correctIndex (0-3), and explanation.
+            3. Use Indian English, rupee amounts in ₹, and the latest NCERT, NTA, UPSC or ICAI syllabus. Every fact must be correct. Do not invent numbers in solved examples or answer keys. Verify each calculation.
+            4. Run: cd academy && npm ci && npm run build. The build runs the content validator first. Fix every error. Do not disable checks.
+            5. Only if the build passes: set each completed item's status to "published" in scripts/curriculum-queue.json. For an item you could not complete, set status to "failed" and add a "failureReason" string. Commit with the message "Publish 3 academy items from curriculum queue" and push to main.
+            6. If the build fails and you cannot fix it, do not push. Set the failed items to "failed", commit only the queue file with the message "Mark curriculum items failed", and push to main.
+
+            RULES
+            - Never edit app source code (src/), supabase/, or CLAUDE.md in this run. Only content files and the queue.
+            - Never include secrets, API keys, or personal data.
+            - Do not add any model name to commit messages or content.
+          claude_args: "--max-turns 120"
+
+      - name: Verify build on main after publish
+        working-directory: academy
+        run: |
+          npm ci
+          npm run build
