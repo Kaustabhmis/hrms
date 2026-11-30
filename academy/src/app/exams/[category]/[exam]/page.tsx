@@ -10,7 +10,8 @@ interface Params {
   exam: string;
 }
 
-export function generateMetadata({ params }: { params: Params }): Metadata {
+export async function generateMetadata({ params: paramsP }: { params: Promise<Params> }): Promise<Metadata> {
+  const params = await paramsP;
   const exam = getExam(params.category, params.exam);
   if (!exam) return { title: "Exam not found" };
   return {
@@ -19,7 +20,8 @@ export function generateMetadata({ params }: { params: Params }): Metadata {
   };
 }
 
-export default function ExamPage({ params }: { params: Params }) {
+export default async function ExamPage({ params: paramsP }: { params: Promise<Params> }) {
+  const params = await paramsP;
   const category = getCategory(params.category);
   const exam = getExam(params.category, params.exam);
   if (!category || !exam) notFound();

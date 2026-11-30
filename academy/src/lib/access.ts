@@ -26,7 +26,7 @@ const ANONYMOUS: Entitlement = {
 
 /** Reads the signed-in user's plan. Uses the user's own session, so RLS limits the result to their row. */
 export async function getEntitlement(): Promise<Entitlement> {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

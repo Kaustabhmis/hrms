@@ -7,8 +7,9 @@ import { SUBMIT_GRACE_SECONDS } from "@/lib/attempts";
 export const dynamic = "force-dynamic";
 
 /** Autosaves the candidate's answers. Accepted only while the attempt is open. */
-export async function POST(request: Request, { params }: { params: { attemptId: string } }) {
-  const supabase = createSupabaseServerClient();
+export async function POST(request: Request, { params }: { params: Promise<{ attemptId: string }> }) {
+  const { attemptId } = await params;
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -17,7 +18,7 @@ export async function POST(request: Request, { params }: { params: { attemptId: 
   const { data: attempt } = await supabase
     .from("test_attempts")
     .select("id, test_slug, status, expires_at, answers_json")
-    .eq("id", params.attemptId)
+    .eq("id", attemptId)
     .maybeSingle();
   if (!attempt) return NextResponse.json({ error: "not_found" }, { status: 404 });
   if (attempt.status !== "in_progress") return NextResponse.json({ error: "already_submitted" }, { status: 409 });

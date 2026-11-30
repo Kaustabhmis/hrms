@@ -22,7 +22,8 @@ interface Params {
   chapter: string;
 }
 
-export function generateMetadata({ params }: { params: Params }): Metadata {
+export async function generateMetadata({ params: paramsP }: { params: Promise<Params> }): Promise<Metadata> {
+  const params = await paramsP;
   const found = getChapter(params.category, params.exam, params.subject, params.chapter);
   if (!found) return { title: "Chapter not found" };
   return {
@@ -31,7 +32,8 @@ export function generateMetadata({ params }: { params: Params }): Metadata {
   };
 }
 
-export default async function ChapterPage({ params }: { params: Params }) {
+export default async function ChapterPage({ params: paramsP }: { params: Promise<Params> }) {
+  const params = await paramsP;
   const category = getCategory(params.category);
   const exam = getExam(params.category, params.exam);
   const subject = exam ? subjectSlugs(exam).find((s) => s.slug === params.subject) : undefined;

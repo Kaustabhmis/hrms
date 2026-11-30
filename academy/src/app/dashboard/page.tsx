@@ -6,13 +6,14 @@ import { getEntitlement, tierLabel } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PREMIUM_MOCK_CREDITS } from "@/lib/razorpay";
 import { EXAMS } from "@/data/exams";
+import { requestTimeMs } from "@/lib/clock";
 import { findMockTestBySlug } from "@/lib/mock-tests";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage({ searchParams }: { searchParams: { payment?: string } }) {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -29,7 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   ]);
 
   const completed = (attempts ?? []).filter((a) => a.status === "completed");
-  const open = (attempts ?? []).filter((a) => a.status === "in_progress" && Date.parse(a.expires_at) > Date.now());
+  const open = (attempts ?? []).filter((a) => a.status === "in_progress" && Date.parse(a.expires_at) > requestTimeMs());
   const targetName = EXAMS.find((e) => e.slug === profile?.target_exam)?.name;
   const isPremium = ent.tier === "premium_300";
   const creditPct = Math.round((ent.mockTestsRemaining / PREMIUM_MOCK_CREDITS) * 100);

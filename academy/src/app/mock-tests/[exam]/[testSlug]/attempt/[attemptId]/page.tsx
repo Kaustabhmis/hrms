@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { finalizeAttempt } from "@/lib/attempts";
 import { emptyAnswers, sanitizeAnswers, toPublicQuestions, type AnswerMap } from "@/lib/exam-engine";
 import { MockTestRunner } from "@/components/MockTestRunner";
+import { requestTimeMs } from "@/lib/clock";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Mock test in progress", robots: { index: false, follow: false } };
@@ -15,8 +16,9 @@ interface Params {
   attemptId: string;
 }
 
-export default async function AttemptPage({ params }: { params: Params }) {
-  const supabase = createSupabaseServerClient();
+export default async function AttemptPage({ params: paramsP }: { params: Promise<Params> }) {
+  const params = await paramsP;
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -37,7 +39,7 @@ export default async function AttemptPage({ params }: { params: Params }) {
   if (test.slug !== params.testSlug) notFound();
 
   // Timer ran out while the candidate was away: score what was saved and show the report.
-  if (Date.now() >= Date.parse(attempt.expires_at)) {
+  if (requestTimeMs() >= Date.parse(attempt.expires_at)) {
     await finalizeAttempt(attempt.id, user.id);
     redirect(`/dashboard/report-card/${attempt.id}`);
   }

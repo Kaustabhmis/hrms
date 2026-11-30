@@ -14,14 +14,16 @@ interface Params {
   subject: string;
 }
 
-export function generateMetadata({ params }: { params: Params }): Metadata {
+export async function generateMetadata({ params: paramsP }: { params: Promise<Params> }): Promise<Metadata> {
+  const params = await paramsP;
   const exam = getExam(params.category, params.exam);
   const subject = exam ? subjectSlugs(exam).find((s) => s.slug === params.subject) : undefined;
   if (!exam || !subject) return { title: "Subject not found" };
   return { title: `${subject.name} — ${exam.name}` };
 }
 
-export default async function SubjectPage({ params }: { params: Params }) {
+export default async function SubjectPage({ params: paramsP }: { params: Promise<Params> }) {
+  const params = await paramsP;
   const category = getCategory(params.category);
   const exam = getExam(params.category, params.exam);
   const subject = exam ? subjectSlugs(exam).find((s) => s.slug === params.subject) : undefined;

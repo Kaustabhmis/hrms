@@ -8,6 +8,7 @@ import { emptyAnswers, formatDuration, sanitizeAnswers, scoreAttempt, type Answe
 import { getExamBySlug, markingLabel } from "@/data/exams";
 import { MathText } from "@/components/MathText";
 import { PrintButton } from "@/components/PrintButton";
+import { requestTimeMs } from "@/lib/clock";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Report Card", robots: { index: false, follow: false } };
@@ -18,8 +19,9 @@ interface Params {
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-export default async function ReportCardPage({ params }: { params: Params }) {
-  const supabase = createSupabaseServerClient();
+export default async function ReportCardPage({ params: paramsP }: { params: Promise<Params> }) {
+  const params = await paramsP;
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -30,7 +32,7 @@ export default async function ReportCardPage({ params }: { params: Params }) {
 
   const test = findMockTestBySlug(attempt.test_slug);
   if (attempt.status !== "completed") {
-    if (test && Date.parse(attempt.expires_at) > Date.now()) {
+    if (test && Date.parse(attempt.expires_at) > requestTimeMs()) {
       redirect(`/mock-tests/${test.exam}/${test.slug}/attempt/${attempt.id}`);
     }
     redirect("/dashboard");

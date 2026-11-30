@@ -5,7 +5,7 @@ import { createRazorpaySubscription, isPaidTier, planIdFor } from "@/lib/razorpa
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

@@ -1,0 +1,17 @@
+# Netlify build settings for BISCS Academy.
+# Set the site's "Base directory" to `academy` in Netlify, then this file is used.
+# Netlify's Next.js runtime is detected automatically, so no publish directory is set here.
+
+[build]
+  command = "npm run build"
+
+[build.environment]
+  # Next.js 16 needs Node 20.9 or newer.
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

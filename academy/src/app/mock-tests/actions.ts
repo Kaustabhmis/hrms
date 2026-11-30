@@ -15,7 +15,7 @@ export async function startMockTest(formData: FormData): Promise<void> {
   const backTo = `/mock-tests/${exam}/${testSlug}`;
   if (!test) redirect("/mock-tests");
 
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

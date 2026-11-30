@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BookOpen, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -13,7 +13,6 @@ const NAV = [
 ];
 
 export function SiteHeader() {
-  const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -26,12 +25,10 @@ export function SiteHeader() {
       const { data } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session?.user)));
       unsubscribe = () => data.subscription.unsubscribe();
     } catch {
-      setSignedIn(false);
+      // Supabase not configured: stay in the signed-out state (signedIn remains null).
     }
     return () => unsubscribe?.();
   }, []);
-
-  useEffect(() => setOpen(false), [pathname]);
 
   async function signOut() {
     try {
@@ -96,7 +93,7 @@ export function SiteHeader() {
 
       {open && (
         <div className="border-t border-slate-200 bg-white px-4 pb-4 pt-2 md:hidden">
-          <nav className="flex flex-col gap-1" aria-label="Mobile">
+          <nav className="flex flex-col gap-1" aria-label="Mobile" onClick={() => setOpen(false)}>
             {NAV.map((item) => (
               <Link key={item.href} href={item.href} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100">
                 {item.label}

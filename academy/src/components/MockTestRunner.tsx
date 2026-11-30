@@ -46,7 +46,7 @@ export function MockTestRunner(props: RunnerProps) {
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<AnswerMap>(initialAnswers);
+  const [answers, setAnswers] = useState<AnswerMap>(() => markVisited(initialAnswers, questions[0]?.id));
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<null | "manual" | "auto">(null);
@@ -79,16 +79,6 @@ export function MockTestRunner(props: RunnerProps) {
     }, 1000);
     return () => window.clearInterval(id);
   }, [questions]);
-
-  // Visiting a question marks it visited (grey -> red until answered).
-  useEffect(() => {
-    const q = questions[index];
-    if (!q) return;
-    setAnswers((prev) => {
-      if (prev[q.id]?.visited) return prev;
-      return { ...prev, [q.id]: { ...{ selected: null, marked: false, timeSec: 0 }, ...prev[q.id], visited: true } };
-    });
-  }, [index, questions]);
 
   // Warn before accidental navigation while the attempt is open.
   useEffect(() => {
@@ -165,7 +155,10 @@ export function MockTestRunner(props: RunnerProps) {
   }
 
   function goTo(next: number) {
-    setIndex(Math.min(Math.max(next, 0), total - 1));
+    const target = Math.min(Math.max(next, 0), total - 1);
+    setIndex(target);
+    // Visiting a question marks it visited (grey -> red until answered).
+    setAnswers((prev) => markVisited(prev, questions[target]?.id));
   }
 
   async function saveAndNext() {
@@ -366,6 +359,12 @@ export function MockTestRunner(props: RunnerProps) {
       )}
     </div>
   );
+}
+
+function markVisited(map: AnswerMap, questionId: string | undefined): AnswerMap {
+  if (!questionId || map[questionId]?.visited) return map;
+  const current = map[questionId] ?? { selected: null, marked: false, timeSec: 0 };
+  return { ...map, [questionId]: { ...current, visited: true } };
 }
 
 const STATUS_TEXT: Record<QuestionStatus, string> = {

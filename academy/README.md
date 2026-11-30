@@ -49,6 +49,17 @@ The exam registry is in `src/data/exams.ts`.
 
 Add the repository secret `ANTHROPIC_API_KEY` before enabling it.
 
+## Deploy to Netlify
+
+1. In Netlify, **Add new site → Import an existing project**, and select this repository.
+2. Set **Base directory** to `academy`. Build command and Node version come from `netlify.toml`.
+3. Under **Site configuration → Environment variables**, add every variable from `.env.example`. Use the live Razorpay keys and plan IDs for production.
+4. Set `NEXT_PUBLIC_SITE_URL` to the Netlify URL (for example `https://your-site.netlify.app`), then redeploy.
+5. In **Supabase → Authentication → URL Configuration**, set the Site URL to the Netlify URL, and add `https://your-site.netlify.app/auth/callback` to the redirect URLs. Without this, magic links and email confirmations fail.
+6. In Razorpay, point the webhook at `https://your-site.netlify.app/api/webhooks/razorpay`.
+
+The auto-publisher pushes to `main`, so each run triggers a Netlify deploy. A failed build leaves the previous deploy live.
+
 ## Structure
 
 ```

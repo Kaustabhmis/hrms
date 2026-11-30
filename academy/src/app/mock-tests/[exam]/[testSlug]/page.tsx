@@ -9,6 +9,7 @@ import { startMockTest } from "../../actions";
 import { markingLabel } from "@/data/exams";
 import { PREMIUM_MOCK_CREDITS } from "@/lib/razorpay";
 import { SUBMIT_GRACE_SECONDS } from "@/lib/attempts";
+import { requestTimeMs } from "@/lib/clock";
 
 export const dynamic = "force-dynamic";
 
@@ -24,16 +25,19 @@ const ERROR_TEXT: Record<string, string> = {
   not_authenticated: "Please log in to start a test.",
 };
 
-export function generateMetadata({ params }: { params: Params }): Metadata {
+export async function generateMetadata({ params: paramsP }: { params: Promise<Params> }): Promise<Metadata> {
+  const params = await paramsP;
   const test = getMockTest(params.exam, params.testSlug);
   return test ? { title: `${test.title} — ${test.examName}` } : { title: "Mock test not found" };
 }
 
-export default async function MockTestStartPage({ params, searchParams }: { params: Params; searchParams: { error?: string } }) {
+export default async function MockTestStartPage({ params: paramsP, searchParams: searchParamsP }: { params: Promise<Params>; searchParams: Promise<{ error?: string }> }) {
+  const params = await paramsP;
+  const searchParams = await searchParamsP;
   const test = getMockTest(params.exam, params.testSlug);
   if (!test) notFound();
 
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -51,7 +55,7 @@ export default async function MockTestStartPage({ params, searchParams }: { para
       .eq("test_slug", test.slug)
       .order("started_at", { ascending: false });
     priorAttempts = attempts?.length ?? 0;
-    const open = attempts?.find((a) => a.status === "in_progress" && Date.parse(a.expires_at) > Date.now());
+    const open = attempts?.find((a) => a.status === "in_progress" && Date.parse(a.expires_at) > requestTimeMs());
     openAttemptId = open?.id ?? null;
   }
 

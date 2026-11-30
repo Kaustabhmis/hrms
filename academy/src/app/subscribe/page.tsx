@@ -23,7 +23,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: { 
   const plan = searchParams.plan;
   if (!isPaidTier(plan)) redirect("/#pricing");
 
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
