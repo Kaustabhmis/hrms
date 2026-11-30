@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronRight, Search } from "lucide-react";
 import { CATEGORIES, EXAMS, markingLabel, slugify, type Exam } from "@/data/exams";
+import { TiltCard } from "@/components/TiltCard";
 
 type TabValue = "all" | (typeof CATEGORIES)[number]["slug"];
 
@@ -50,9 +51,10 @@ function buildHits(query: string): SearchHit[] {
 function ExamCard({ exam }: { exam: Exam }) {
   const category = CATEGORIES.find((c) => c.slug === exam.category);
   return (
+    <TiltCard className="h-full">
     <Link
       href={`/exams/${exam.category}/${exam.slug}`}
-      className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+      className="glass-card group flex h-full flex-col rounded-2xl p-5 text-left"
     >
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-700">{exam.name}</h3>
@@ -66,6 +68,7 @@ function ExamCard({ exam }: { exam: Exam }) {
         {category && <span className="hidden rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-700 sm:inline">{category.name}</span>}
       </div>
     </Link>
+    </TiltCard>
   );
 }
 

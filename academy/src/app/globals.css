@@ -4,8 +4,11 @@
 
 :root {
   color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f5f7fb;
+  --foreground: #0b1020;
+  --brand-500: #6366f1;
+  --brand-600: #4f46e5;
+  --accent-400: #fbbf24;
 }
 
 html,
@@ -16,6 +19,140 @@ body {
 
 body {
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* Atmosphere: soft aurora and a faint technical grid behind the hero */
+.bg-aurora {
+  background:
+    radial-gradient(60% 50% at 15% 10%, rgba(99, 102, 241, 0.22), transparent 70%),
+    radial-gradient(45% 45% at 85% 20%, rgba(251, 191, 36, 0.18), transparent 70%),
+    radial-gradient(55% 55% at 50% 100%, rgba(168, 85, 247, 0.14), transparent 70%),
+    linear-gradient(180deg, #f8faff 0%, #f5f7fb 100%);
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+}
+
+/* Glass surfaces */
+.glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.55));
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 24px 48px -24px rgba(15, 23, 42, 0.25),
+    0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.glass-card {
+  background: linear-gradient(160deg, #ffffff 0%, #f8faff 100%);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow:
+    0 1px 0 #ffffff inset,
+    0 18px 36px -18px rgba(15, 23, 42, 0.28),
+    0 2px 4px rgba(15, 23, 42, 0.05);
+  transition: box-shadow 300ms ease, border-color 300ms ease;
+}
+.glass-card:hover {
+  border-color: rgba(129, 140, 248, 0.7);
+  box-shadow:
+    0 1px 0 #ffffff inset,
+    0 30px 60px -20px rgba(79, 70, 229, 0.35),
+    0 2px 4px rgba(15, 23, 42, 0.05);
+}
+
+/* Buttons with depth */
+.btn-premium {
+  background: linear-gradient(180deg, #6d6ff5 0%, #4f46e5 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 10px 24px -8px rgba(79, 70, 229, 0.6),
+    0 2px 0 #3730a3;
+  transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
+}
+.btn-premium:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+.btn-premium:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 4px 10px -4px rgba(79, 70, 229, 0.6);
+}
+
+.text-gradient {
+  background: linear-gradient(120deg, #0b1020 0%, #4f46e5 55%, #a855f7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 3D scene */
+.scene {
+  perspective: 1400px;
+  perspective-origin: 50% 40%;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.float-slow {
+  animation: float-slow 7s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+.spin-ring {
+  animation: spin-ring 18s linear infinite;
+}
+.pulse-glow {
+  animation: pulse-glow 5s ease-in-out infinite;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateX(4deg) rotateY(-6deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotateX(2deg) rotateY(4deg);
+  }
+}
+
+@keyframes spin-ring {
+  from {
+    transform: rotateX(72deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(72deg) rotateZ(360deg);
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+/* Tilt glare follows the pointer */
+.tilt-glare {
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.5), transparent 55%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+.tilt-host:hover .tilt-glare {
+  opacity: 1;
 }
 
 /* KaTeX display math scrolls on narrow screens instead of overflowing the page */
@@ -23,6 +160,17 @@ body {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.25rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-slow,
+  .spin-ring,
+  .pulse-glow {
+    animation: none !important;
+  }
+  .tilt-host {
+    transform: none !important;
+  }
 }
 
 /* Printable Report Card */

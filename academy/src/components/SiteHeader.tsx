@@ -41,10 +41,10 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <header className="no-print glass sticky top-0 z-40 rounded-none border-x-0 border-t-0">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 font-extrabold tracking-tight text-slate-900">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+          <span className="btn-premium inline-flex h-8 w-8 items-center justify-center rounded-lg text-white">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
           </span>
           BISCS <span className="text-indigo-600">Academy</span>

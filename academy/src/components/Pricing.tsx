@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, Crown } from "lucide-react";
+import { TiltCard } from "@/components/TiltCard";
 import { TIER_PRICE_INR, PREMIUM_MOCK_CREDITS, type BillingInterval, type PaidTier } from "@/lib/razorpay";
 
 const SAVING_PCT = (tier: PaidTier) => {
@@ -98,7 +99,8 @@ function PriceCard(props: {
 }) {
   const { name, price, period, tagline, features, cta, href, highlighted } = props;
   return (
-    <div className={`relative flex flex-col rounded-2xl p-8 ${highlighted ? "border-2 border-indigo-600 bg-slate-900 text-white shadow-2xl lg:-my-4" : "border border-slate-200 bg-white text-slate-900 shadow-sm"}`}>
+    <TiltCard className="h-full">
+    <div className={`relative flex h-full flex-col rounded-2xl p-8 ${highlighted ? "bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white ring-1 ring-amber-300/50 shadow-[0_40px_90px_-30px_rgba(79,70,229,0.7)] lg:-my-4" : "glass-card text-slate-900"}`}>
       {highlighted && (
         <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-slate-900">
           <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Most complete
@@ -122,5 +124,6 @@ function PriceCard(props: {
         {cta}
       </Link>
     </div>
+    </TiltCard>
   );
 }
