@@ -33,7 +33,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   const open = (attempts ?? []).filter((a) => a.status === "in_progress" && Date.parse(a.expires_at) > requestTimeMs());
   const targetName = EXAMS.find((e) => e.slug === profile?.target_exam)?.name;
   const isPremium = ent.tier === "premium_300";
-  const creditPct = Math.round((ent.mockTestsRemaining / PREMIUM_MOCK_CREDITS) * 100);
+  const quota = ent.mockTestsQuota || PREMIUM_MOCK_CREDITS.monthly;
+  const periodWord = ent.billing === "yearly" ? "this year" : "this month";
+  const creditPct = Math.round((ent.mockTestsRemaining / quota) * 100);
   const processing = searchParams.payment === "processing" && ent.tier === "free";
 
   return (
@@ -58,7 +60,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
           <h2 id="plan-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-500">Subscription</h2>
           <p className="mt-2 flex items-center gap-2 text-xl font-bold text-slate-900">
             {isPremium && <Crown className="h-5 w-5 text-amber-500" aria-hidden="true" />}
-            {tierLabel(ent.tier)}
+            {tierLabel(ent.tier, ent.billing)}
           </p>
           <p className="mt-1 text-sm text-slate-600">
             {ent.tier === "free"
@@ -81,10 +83,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
           {isPremium ? (
             <>
               <p className="mt-2 text-3xl font-extrabold text-slate-900">
-                {ent.mockTestsRemaining} / {PREMIUM_MOCK_CREDITS}{" "}
-                <span className="text-lg font-semibold text-slate-600">tests left this month</span>
+                {ent.mockTestsRemaining} / {quota}{" "}
+                <span className="text-lg font-semibold text-slate-600">tests left {periodWord}</span>
               </p>
-              <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={PREMIUM_MOCK_CREDITS} aria-valuenow={ent.mockTestsRemaining} aria-label="Mock-test credits remaining">
+              <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={quota} aria-valuenow={ent.mockTestsRemaining} aria-label="Mock-test credits remaining">
                 <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-amber-400 transition-all" style={{ width: `${creditPct}%` }} />
               </div>
               <Link href="/mock-tests" className="mt-5 inline-flex text-sm font-semibold text-indigo-600 hover:underline">Browse mock tests →</Link>
@@ -92,7 +94,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
           ) : (
             <>
               <p className="mt-2 text-lg font-semibold text-slate-900">Mock tests are a Premium feature</p>
-              <p className="mt-1 text-sm text-slate-600">Premium includes {PREMIUM_MOCK_CREDITS} full-length timed mock tests every month, with instant Report Cards.</p>
+              <p className="mt-1 text-sm text-slate-600">Premium includes {PREMIUM_MOCK_CREDITS.monthly} full-length timed mock tests every month, or {PREMIUM_MOCK_CREDITS.yearly} across the year on annual billing, with instant Report Cards.</p>
               <Link href="/subscribe?plan=premium_300" className="mt-5 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Go Premium — ₹300/month</Link>
             </>
           )}

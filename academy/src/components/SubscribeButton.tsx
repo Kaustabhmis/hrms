@@ -32,7 +32,7 @@ function loadCheckout(): Promise<void> {
   });
 }
 
-export function SubscribeButton({ tier, email, name }: { tier: Tier; email: string; name: string }) {
+export function SubscribeButton({ tier, billing, email, name }: { tier: Tier; billing: "monthly" | "yearly"; email: string; name: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function SubscribeButton({ tier, email, name }: { tier: Tier; email: stri
       const response = await fetch("/api/razorpay/create-subscription", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tier }),
+        body: JSON.stringify({ tier, billing }),
       });
       const payload = (await response.json().catch(() => ({}))) as { subscriptionId?: string; keyId?: string; error?: string };
       if (!response.ok || !payload.subscriptionId || !payload.keyId) {
@@ -58,7 +58,7 @@ export function SubscribeButton({ tier, email, name }: { tier: Tier; email: stri
         key: payload.keyId,
         subscription_id: payload.subscriptionId,
         name: "BISCS Academy",
-        description: tier === "premium_300" ? "Premium Plan — ₹300/month" : "Study Plan — ₹100/month",
+        description: `${tier === "premium_300" ? "Premium Plan" : "Study Plan"} — ${billing === "yearly" ? "yearly" : "monthly"}`,
         prefill: { name, email },
         theme: { color: "#4f46e5" },
         handler: () => {

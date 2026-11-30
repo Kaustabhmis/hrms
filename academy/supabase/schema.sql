@@ -30,8 +30,15 @@ create table if not exists public.subscriptions (
                            check (status in ('active', 'past_due', 'cancelled')),
   current_period_start     timestamptz,
   current_period_end       timestamptz,
-  mock_tests_remaining     integer not null default 0 check (mock_tests_remaining >= 0)
+  billing_interval         text not null default 'monthly'
+                           check (billing_interval in ('monthly', 'yearly')),
+  mock_tests_remaining     integer not null default 0 check (mock_tests_remaining >= 0),
+  mock_tests_quota         integer not null default 0 check (mock_tests_quota >= 0)
 );
+
+-- Upgrades for databases created before annual plans existed.
+alter table public.subscriptions add column if not exists billing_interval text not null default 'monthly';
+alter table public.subscriptions add column if not exists mock_tests_quota integer not null default 0;
 
 create index if not exists subscriptions_razorpay_idx on public.subscriptions (razorpay_subscription_id);
 

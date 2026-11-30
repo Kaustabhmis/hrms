@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Access } from "@/lib/content";
+import type { BillingInterval } from "@/lib/razorpay";
 
 export type PlanTier = "free" | "study_100" | "premium_300";
 
@@ -9,6 +10,8 @@ export interface Entitlement {
   /** The tier that is actually in force. A non-active subscription counts as Free. */
   tier: PlanTier;
   rawTier: PlanTier;
+  billing: BillingInterval;
+  mockTestsQuota: number;
   status: "active" | "past_due" | "cancelled" | null;
   mockTestsRemaining: number;
   periodEnd: string | null;
@@ -19,6 +22,8 @@ const ANONYMOUS: Entitlement = {
   email: null,
   tier: "free",
   rawTier: "free",
+  billing: "monthly",
+  mockTestsQuota: 0,
   status: null,
   mockTestsRemaining: 0,
   periodEnd: null,
@@ -34,7 +39,7 @@ export async function getEntitlement(): Promise<Entitlement> {
 
   const { data: sub } = await supabase
     .from("subscriptions")
-    .select("plan_tier, status, mock_tests_remaining, current_period_end")
+    .select("plan_tier, status, mock_tests_remaining, mock_tests_quota, billing_interval, current_period_end")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -47,6 +52,8 @@ export async function getEntitlement(): Promise<Entitlement> {
     email: user.email ?? null,
     tier,
     rawTier,
+    billing: (sub?.billing_interval === "yearly" ? "yearly" : "monthly") as BillingInterval,
+    mockTestsQuota: sub?.mock_tests_quota ?? 0,
     status,
     mockTestsRemaining: sub?.mock_tests_remaining ?? 0,
     periodEnd: sub?.current_period_end ?? null,
@@ -59,12 +66,12 @@ export function canReadNotes(tier: PlanTier, access: Access): boolean {
   return tier === "study_100" || tier === "premium_300";
 }
 
-export function tierLabel(tier: PlanTier): string {
+export function tierLabel(tier: PlanTier, billing: BillingInterval = "monthly"): string {
   switch (tier) {
     case "study_100":
-      return "Study Plan (₹100/month)";
+      return billing === "yearly" ? "Study Plan (₹999/year)" : "Study Plan (₹100/month)";
     case "premium_300":
-      return "Premium Plan (₹300/month)";
+      return billing === "yearly" ? "Premium Plan (₹2,999/year)" : "Premium Plan (₹300/month)";
     default:
       return "Free";
   }

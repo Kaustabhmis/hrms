@@ -7,7 +7,6 @@ import { getEntitlement, tierLabel } from "@/lib/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { startMockTest } from "../../actions";
 import { markingLabel } from "@/data/exams";
-import { PREMIUM_MOCK_CREDITS } from "@/lib/razorpay";
 import { SUBMIT_GRACE_SECONDS } from "@/lib/attempts";
 import { requestTimeMs } from "@/lib/clock";
 
@@ -20,7 +19,7 @@ interface Params {
 
 const ERROR_TEXT: Record<string, string> = {
   premium_required: "This test is part of the Premium Plan.",
-  no_credits: "You have used all 5 mock tests for this billing cycle. Credits reset when your next payment is confirmed.",
+  no_credits: "You have used all the mock-test credits for this billing cycle. They refill when your next payment is confirmed.",
   start_failed: "We could not start the test. Please try again.",
   not_authenticated: "Please log in to start a test.",
 };
@@ -126,7 +125,7 @@ export default async function MockTestStartPage({ params: paramsP, searchParams:
             <p className="text-sm text-slate-600">
               {freeSampleAvailable
                 ? "This is your free sample test. It does not use a credit."
-                : `Mock-test credits left this cycle: ${ent.mockTestsRemaining} of ${PREMIUM_MOCK_CREDITS}.`}
+                : `Mock-test credits left this cycle: ${ent.mockTestsRemaining} of ${ent.mockTestsQuota}.`}
             </p>
             <button type="submit" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-3 text-base font-semibold text-white shadow hover:bg-emerald-700 sm:w-auto">
               Start Test
@@ -135,7 +134,7 @@ export default async function MockTestStartPage({ params: paramsP, searchParams:
         ) : ent.tier === "premium_300" ? (
           <div className="rounded-xl bg-amber-50 p-6 ring-1 ring-amber-200">
             <p className="font-semibold text-amber-900">No mock-test credits left this cycle</p>
-            <p className="mt-1 text-sm text-amber-800">You have used all {PREMIUM_MOCK_CREDITS} tests in this billing cycle. Your credits renew with your next confirmed payment.</p>
+            <p className="mt-1 text-sm text-amber-800">You have used all {ent.mockTestsQuota} tests in this billing cycle. Your credits renew with your next confirmed payment.</p>
             <Link href="/dashboard" className="mt-4 inline-flex text-sm font-semibold text-amber-900 underline">View your dashboard</Link>
           </div>
         ) : (

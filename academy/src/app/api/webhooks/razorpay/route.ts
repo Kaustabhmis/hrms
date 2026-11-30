@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { PREMIUM_MOCK_CREDITS, tierForPlanId, verifyWebhookSignature } from "@/lib/razorpay";
+import { mockCreditsFor, planFromId, verifyWebhookSignature } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ const toIso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000)
 
 /**
  * Razorpay subscription webhook. The raw body is verified against X-Razorpay-Signature
- * before anything is trusted. The plan is taken from the plan id, not from notes.
+ * before anything is trusted. The tier and billing interval come from the plan id, not from notes.
  */
 export async function POST(request: Request) {
   const rawBody = await request.text();
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true, ignored: "no subscription entity" });
   }
 
-  const tier = tierForPlanId(sub.plan_id);
+  const plan = planFromId(sub.plan_id);
   const userId = sub.notes?.user_id;
   if (!userId && event.event !== "subscription.halted" && event.event !== "subscription.cancelled") {
     return NextResponse.json({ received: true, ignored: "no user reference" });
@@ -57,18 +57,20 @@ export async function POST(request: Request) {
   try {
     switch (event.event) {
       case "subscription.charged": {
-        if (!tier || !userId) return NextResponse.json({ received: true, ignored: "unknown plan" });
-        // New billing cycle: premium gets a fresh set of mock-test credits, Study Plan gets none.
-        const credits = tier === "premium_300" ? PREMIUM_MOCK_CREDITS : 0;
+        if (!plan || !userId) return NextResponse.json({ received: true, ignored: "unknown plan" });
+        // New billing cycle: refill the mock-test quota (60 a year on annual Premium, 5 a month, 0 on Study Plan).
+        const quota = mockCreditsFor(plan.tier, plan.billing);
         const { error } = await admin.from("subscriptions").upsert(
           {
             user_id: userId,
-            plan_tier: tier,
+            plan_tier: plan.tier,
+            billing_interval: plan.billing,
             razorpay_subscription_id: sub.id,
             status: "active",
             current_period_start: periodStart,
             current_period_end: periodEnd,
-            mock_tests_remaining: credits,
+            mock_tests_quota: quota,
+            mock_tests_remaining: quota,
           },
           { onConflict: "user_id" },
         );
@@ -77,11 +79,12 @@ export async function POST(request: Request) {
       }
 
       case "subscription.activated": {
-        if (!tier || !userId) return NextResponse.json({ received: true, ignored: "unknown plan" });
+        if (!plan || !userId) return NextResponse.json({ received: true, ignored: "unknown plan" });
         const { error } = await admin.from("subscriptions").upsert(
           {
             user_id: userId,
-            plan_tier: tier,
+            plan_tier: plan.tier,
+            billing_interval: plan.billing,
             razorpay_subscription_id: sub.id,
             status: "active",
             current_period_start: periodStart,
@@ -123,4 +126,3 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ received: true });
 }
-
