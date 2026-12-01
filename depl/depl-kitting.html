@@ -57,11 +57,101 @@
 </style>
 </head>
 <body>
+<!--DESK-START-->
+<style>
+  /* ERPNext-style desk: sidebar workspaces, white navbar with search, indicator pills */
+  :root { --primary:#2490ef; --primary-dark:#1a6fc7; --primary-soft:#e8f2fd; --bg:#f4f5f6; --text:#1f272e; --muted:#6c7680; --border:#e2e6e9; }
+  body { background:var(--bg); color:var(--text); }
+  .top { gap:12px; padding:8px 16px; height:56px; box-shadow:0 1px 0 var(--border); }
+  .top .title { font-size:16px; font-weight:700; flex:none; white-space:nowrap; }
+  .desk-menu { border:1px solid var(--border); background:#fff; border-radius:8px; width:40px; height:40px; font-size:18px; cursor:pointer; flex:none; }
+  .desk-brand img { height:30px; display:block; }
+  .desk-search { position:relative; flex:1; min-width:0; max-width:520px; margin-left:auto; }
+  .desk-search input { width:100%; min-height:38px; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); font:inherit; font-size:14px; }
+  .desk-search .list { position:absolute; left:0; right:0; top:100%; margin-top:4px; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.12); z-index:40; max-height:420px; overflow:auto; }
+  .desk-search .list a { display:block; padding:9px 12px; border-bottom:1px solid var(--border); color:var(--text); text-decoration:none; font-size:14px; }
+  .desk-search .list a:hover { background:var(--primary-soft); } .desk-search .list .grp { font-size:11px; text-transform:uppercase; color:var(--muted); padding:8px 12px 4px; }
+  .desk-user { width:34px; height:34px; border-radius:50%; background:var(--primary-soft); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-weight:800; flex:none; }
+  @media (max-width:640px) { .top .title { display:none; } }
+  .desk-side { position:fixed; top:0; bottom:0; left:0; width:236px; background:#fff; border-right:1px solid var(--border); padding:14px 10px; overflow:auto; z-index:60; transform:translateX(-102%); transition:transform .18s; }
+  .desk-side .brand { display:flex; align-items:center; gap:8px; padding:4px 8px 12px; font-weight:800; } .desk-side .brand img { height:28px; }
+  .desk-side .grp { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:14px 10px 4px; }
+  .desk-side a, .desk-side button.lnk { display:flex; gap:10px; align-items:center; width:100%; padding:8px 10px; border-radius:8px; color:var(--text); text-decoration:none; font:inherit; font-size:14px; min-height:40px; border:0; background:none; cursor:pointer; text-align:left; }
+  .desk-side a:hover, .desk-side button.lnk:hover { background:var(--bg); } .desk-side a.on { background:var(--primary-soft); color:var(--primary-dark); font-weight:700; }
+  .desk-side .ext { margin-left:auto; color:var(--muted); font-size:12px; }
+  .desk-veil { display:none; position:fixed; inset:0; background:rgba(15,20,32,.35); z-index:55; }
+  body.side-open .desk-side { transform:none; } body.side-open .desk-veil { display:block; }
+  @media (min-width:992px) { .desk-side { transform:none; } body { padding-left:236px; } .desk-menu, .desk-brand { display:none; } .desk-veil { display:none !important; } }
+  .chip { border-radius:999px; font-weight:600; }
+  .chip::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor; margin-right:6px; vertical-align:1px; }
+  .tabs { top:56px; }
+  .card { border-radius:10px; box-shadow:0 1px 2px rgba(0,0,0,.03); }
+  .btn { border-radius:8px; } h1 { letter-spacing:-.01em; }
+</style>
+<aside class="desk-side" id="deskSide" aria-label="Workspaces"></aside><div class="desk-veil" id="deskVeil"></div>
+<script>
+// Shared desk: sidebar from adm.modules + permissions, top search across items, parties and document numbers.
+window.deskInit = async function (sb, me, current) {
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const can = (m) => me && (me.role === "DIRECTOR" || me.role === "ADMIN" || (me.role === "STAFF" && me.permissions_json[m] && me.permissions_json[m].view === true));
+  const side = document.getElementById("deskSide");
+  const mods = ((await sb.schema("adm").from("modules").select("*").order("sort_order")).data || []).filter((m) => m.is_live && m.url && can(m.module_key));
+  const home = mods.find((m) => m.module_key === "kit");
+  const work = mods.filter((m) => ["kit", "gate", "kraya", "core"].includes(m.module_key)).sort((a, b) => (a.module_key === "kit" ? -1 : b.module_key === "kit" ? 1 : a.sort_order - b.sort_order));
+  const other = mods.filter((m) => !["kit", "gate", "kraya", "core"].includes(m.module_key));
+  const link = (m) => { const ext = /^https:/.test(m.url); return `<a href="${esc(m.url)}" class="${m.module_key === current ? "on" : ""}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${esc(m.icon || "▪️")}</span><span>${esc(m.module_key === "kraya" ? "Buying (Kraya)" : m.module_key === "kit" ? "Kitting 360 · Home" : m.display_name)}</span>${ext ? '<span class="ext">↗</span>' : ""}</a>`; };
+  side.innerHTML = `<div class="brand"><img src="vendor/depl-logo.png" alt="" />DEPL ERP</div>
+    <div class="grp">Workspaces</div>${work.map(link).join("")}
+    ${other.length ? `<div class="grp">More</div>${other.map(link).join("")}` : ""}
+    <div class="grp">You</div><div class="small muted" style="padding:0 10px 6px">${esc(me.full_name || me.email)} · ${esc(me.role)}</div>
+    <a href="depl-portal.html#apps"><span>🧭</span><span>All apps</span></a><button class="lnk" id="deskOut" type="button"><span>🚪</span><span>Sign out</span></button>`;
+  document.getElementById("deskOut").onclick = async () => { await sb.auth.signOut(); location.href = "depl-portal.html"; };
+  const brand = document.querySelector(".desk-brand"); if (brand && home) brand.href = home.url;
+  const menu = document.getElementById("deskMenu"); if (menu) menu.onclick = () => document.body.classList.toggle("side-open");
+  document.getElementById("deskVeil").onclick = () => document.body.classList.remove("side-open");
+  const u = document.getElementById("deskUser"); if (u) { u.textContent = (me.full_name || me.email).slice(0, 1).toUpperCase(); u.title = me.email; }
+
+  // Search ("awesome bar")
+  const q = document.getElementById("deskQ"), box = document.getElementById("deskRes"); if (!q) return;
+  const DOCS = [
+    { re: /^PO\b/i, mod: "kraya", schema: "kraya", table: "po", col: "po_no", url: (r) => "depl-kraya.html#po=" + r.id },
+    { re: /^GRN\b/i, mod: "kraya", schema: "kraya", table: "grn", col: "grn_no", url: (r) => "depl-kraya.html#grn=" + r.id },
+    { re: /^IND\b/i, mod: "kraya", schema: "kraya", table: "indents", col: "indent_no", url: () => "depl-kraya.html#indents" },
+    { re: /^G(IN|OUT)\b/i, mod: "gate", schema: "gate", table: "passes", col: "pass_no", url: (r) => "depl-gate.html#pass=" + r.id },
+    { re: /^STE\b/i, mod: "kit", schema: "kit", table: "stock_entries", col: "entry_no", url: (r) => "depl-kitting.html#ste=" + r.id },
+    { re: /^SRC\b/i, mod: "kit", schema: "kit", table: "stock_counts", col: "count_no", url: (r) => "depl-kitting.html#count=" + r.id }];
+  let t;
+  const run = async () => {
+    const s = q.value.trim(); if (s.length < 2) { box.hidden = true; return; }
+    const pat = "%" + s.replace(/[%_,()]/g, " ") + "%"; const out = [];
+    const doc = DOCS.find((d) => d.re.test(s));
+    if (doc && can(doc.mod)) { const r = await sb.schema(doc.schema).from(doc.table).select("id, " + doc.col).ilike(doc.col, pat).limit(8);
+      (r.data || []).forEach((x) => out.push({ grp: "Documents", label: x[doc.col], url: doc.url(x) })); }
+    else {
+      const it = await sb.schema("core").from("items").select("id, code, name").or(`name.ilike.${pat},code.ilike.${pat}`).limit(8);
+      (it.data || []).forEach((x) => out.push({ grp: "Items", label: `${x.name} · ${x.code}`, url: (can("kit") ? "depl-kitting.html#item=" : "depl-masters.html#item=") + x.id }));
+      const pa = await sb.schema("core").from("parties").select("id, name, gstin").or(`name.ilike.${pat},gstin.ilike.${pat}`).limit(6);
+      (pa.data || []).forEach((x) => out.push({ grp: "Parties", label: `${x.name}${x.gstin ? " · " + x.gstin : ""}`, url: "depl-masters.html#party=" + x.id }));
+    }
+    let last = ""; box.innerHTML = out.map((o) => { const g = o.grp !== last ? `<div class="grp">${o.grp}</div>` : ""; last = o.grp; return g + `<a href="${o.url}">${esc(o.label)}</a>`; }).join("")
+      || '<div class="grp">Nothing found. Try an item name, code, party, GSTIN or a number like PO/DEPL/…</div>';
+    box.hidden = false;
+  };
+  q.oninput = () => { clearTimeout(t); t = setTimeout(run, 250); };
+  q.onkeydown = (e) => { if (e.key === "Escape") { box.hidden = true; q.blur(); } if (e.key === "Enter") { const a = box.querySelector("a"); if (a) location.href = a.href; } };
+  document.addEventListener("click", (e) => { if (!e.target.closest(".desk-search")) box.hidden = true; });
+  box.addEventListener("click", () => { box.hidden = true; q.value = ""; });
+  document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "k") { e.preventDefault(); q.focus(); } });
+};
+</script>
+<!--DESK-END-->
+
 <div id="banner">New version available <button type="button" id="reload">Reload</button></div>
-<div class="top"><a href="depl-portal.html" class="btn ghost small">← Portal</a><img src="vendor/depl-logo.png" alt="DEPL" /><div class="title">Kitting <span>360</span></div></div>
+<div class="top"><button class="desk-menu" id="deskMenu" type="button" aria-label="Menu">☰</button><a class="desk-brand" href="depl-kitting.html"><img src="vendor/depl-logo.png" alt="DEPL" /></a><div class="title">Kitting 360</div><div class="desk-search"><input type="search" id="deskQ" placeholder="Search items, parties or PO/GRN numbers (Ctrl+K)" autocomplete="off" /><div class="list" id="deskRes" hidden></div></div><div class="desk-user" id="deskUser">·</div></div>
 <nav class="tabs" id="tabs">
-  <a href="#home" data-t="home">📊 Dashboard</a><a href="#kit" data-t="kit">✅ Full Kitting</a><a href="#make" data-t="make">🤔 Should I make this?</a>
-  <a href="#bom" data-t="bom">🧩 BOM</a><a href="#stock" data-t="stock">📦 Live Inventory</a><a href="#ledger" data-t="ledger">📒 Stock ledger</a><a href="#import" data-t="import">⬆️ Import BOM</a>
+  <a href="#home" data-t="home">🏠 Home</a><a href="#kit" data-t="kit">✅ Full Kitting</a><a href="#make" data-t="make">🤔 Should I make this?</a><a href="#bal" data-t="bal">📦 Stock balance</a>
+  <a href="#ste" data-t="ste">🔁 Stock entry</a><a href="#count" data-t="count">🧮 Stock count</a><a href="#proj" data-t="proj">📈 Projected</a><a href="#ledger" data-t="ledger">📒 Stock ledger</a>
+  <a href="#bom" data-t="bom">🧩 BOM</a><a href="#stock" data-t="stock">🗂️ IMS stock</a><a href="#import" data-t="import">⬆️ Import BOM</a>
 </nav>
 <div id="app" class="wrap"><p class="muted">Loading…</p></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
@@ -71,7 +161,7 @@
 <script>
 (function () {
   "use strict";
-  const BUILD_ID = "2026-12-01.4";
+  const BUILD_ID = "2026-12-01.5";
   const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
   // Public anon key: safe in the browser, access is decided by row-level security on the server.
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
@@ -119,27 +209,6 @@
   const fanType = (n) => (/\bwall\b/i.test(n) ? "Wall" : /\bped/i.test(n) ? "Pedestal" : /\btable\b/i.test(n) ? "Table" : "Other");
   const fanOptions = (list, sel) => ["Wall", "Pedestal", "Table", "Other"].map((t) => { const g = list.filter((f) => fanType(f.fg_name) === t);
     return g.length ? `<optgroup label="${t}">${g.map((f) => `<option value="${f.fg_item_id}" ${f.fg_item_id === sel ? "selected" : ""}>${esc(f.fg_name)} · ${esc(f.fg_code)}</option>`).join("")}</optgroup>` : ""; }).join("");
-
-  // ---------- Dashboard ----------
-  async function viewHome() { const H = location.hash;
-    const [b, s] = await Promise.all([buildable(), stock()]);
-    const used = s.filter((x) => x.bom_usage && x.bom_usage !== "Not used");
-    const linked = used.filter((x) => x.zone !== "Not linked");
-    const act = linked.filter((x) => x.zone === "Out" || x.zone === "Below 33%").sort((a, c) => (a.available_pct ?? -1e9) - (c.available_pct ?? -1e9));
-    const pct = used.length ? Math.round(linked.length / used.length * 100) : 0;
-    if (location.hash !== H) return; app.innerHTML = `<h1>Kitting 360</h1><p class="muted small">Inventory, BOM and full-kit check for every fan. Stock comes live from the IMS ledger (MAX ERP → IMS) through the item links.</p>
-      <div class="stats">
-        <div class="stat"><b>${b.length}</b><span>fans with a BOM</span></div>
-        <div class="stat"><b>${linked.length}/${used.length}</b><span>BOM parts linked to IMS stock</span></div>
-        <div class="stat"><b>${act.length}</b><span>linked parts out or below 33%</span></div>
-        <div class="stat"><b>${b.filter((f) => f.parts_not_linked === 0).length}</b><span>fans fully linked</span></div>
-      </div>
-      <div class="card" style="margin-top:12px"><b>Linking progress: ${pct}%</b><div class="bar" style="margin:8px 0"><div style="width:${pct}%"></div></div>
-        <p class="small muted">Full kitting is only exact for fans whose parts are all linked. Link the rest in <a href="depl-masters.html#links">Masters → Link codes</a>.</p></div>
-      <h2>Act now: linked parts out or below 33% of max level</h2>
-      <div class="card">${act.slice(0, 15).map((x) => `<div class="line"><div class="main"><div class="nm">${esc(x.name)}</div><div class="sub mono">${esc(x.code)} · IMS ${esc((x.ims_codes || []).join(", "))}</div></div>
-        <div class="fig">${fmt(x.available)} ${esc(x.uom || "")}<br>${zone(x.zone)}</div></div>`).join("") || '<p class="muted">None of the linked parts are low.</p>'}</div>`;
-  }
 
   // ---------- Full Kitting ----------
   async function viewKit(fgId, qty) { const H = location.hash;
@@ -294,31 +363,275 @@
     };
   }
 
-  // ---------- ERP stock ledger (append-only; GRN in, cancellations out) ----------
+  // ---------- Stock ledger (ERPNext "Stock Ledger"): per item and warehouse, date-ordered, no row cap ----------
   async function viewLedger(itemId) { const H = location.hash;
-    const onHand = must(await kit().from("v_on_hand").select("*").order("name"));
-    const sel = itemId || (onHand[0] && onHand[0].item_id);
+    const [onHand, w] = await Promise.all([all(() => kit().from("v_on_hand").select("*").order("name")), realWhs()]);
+    const sel = itemId || sessionStorage.getItem("li") || (onHand[0] && onHand[0].item_id);
+    const wsel = sessionStorage.getItem("lw") || "";
     const from = sessionStorage.getItem("lf") || new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-    const to = sessionStorage.getItem("lt") || new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
-    if (location.hash !== H) return; app.innerHTML = `<h1>Stock ledger</h1><p class="muted small">ERP stock, moved only by approved GRNs (in) and their cancellations (out). Every line says which document moved it. Nothing here can be edited.</p>
-      ${onHand.length ? `<div class="card"><label for="it">Item</label><select id="it">${onHand.map((o) => `<option value="${o.item_id}" ${o.item_id === sel ? "selected" : ""}>${esc(o.name)} · ${esc(o.code)} · on hand ${fmt(o.on_hand)}</option>`).join("")}</select>
-        <div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="lf">From</label><input type="date" id="lf" value="${from}" /></div><div><label for="lt">To</label><input type="date" id="lt" value="${to}" /></div></div></div><div id="led"></div>`
-        : '<div class="card muted">No stock movements yet. Stock appears here when Stores approves a GRN in Kraya.</div>'}`;
+    const to = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    if (location.hash !== H) return;
+    app.innerHTML = `<h1>Stock ledger</h1><p class="muted small">Every stock move, oldest first, with the document that made it. Nothing here can be edited; a mistake is undone by cancelling its document.</p>
+      ${onHand.length ? `<div class="card"><label for="it">Item</label><select id="it">${onHand.map((o) => `<option value="${o.item_id}" ${o.item_id === sel ? "selected" : ""}>${esc(o.name)} · ${esc(o.code)} · ${fmt(o.on_hand)}</option>`).join("")}</select>
+        <div class="grid2" style="grid-template-columns:1fr 1fr 1fr"><div><label for="lw">Warehouse</label><select id="lw"><option value="">All</option>${w.map((x) => `<option value="${x.id}" ${x.id === wsel ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+          <div><label for="lf">From</label><input type="date" id="lf" value="${from}" /></div><div><label for="lt">To</label><input type="date" id="lt" value="${to}" /></div></div></div><div id="led"></div>`
+        : '<div class="card muted">No stock movements yet. Stock appears here after a GRN, stock entry or stock count is submitted.</div>'}`;
     if (!onHand.length) return;
     const draw = async () => {
-      const id = document.getElementById("it").value, f = document.getElementById("lf").value, t = document.getElementById("lt").value;
-      try { sessionStorage.setItem("lf", f); sessionStorage.setItem("lt", t); } catch (_) {}
-      const before = await all(() => kit().from("stock_ledger").select("qty").eq("item_id", id).lt("txn_date", f));
-      const rows = await all(() => kit().from("stock_ledger").select("*").eq("item_id", id).gte("txn_date", f).lte("txn_date", t).order("txn_date").order("id"));
+      const id = document.getElementById("it").value, wh = document.getElementById("lw").value, f = document.getElementById("lf").value, t = document.getElementById("lt").value;
+      try { sessionStorage.setItem("li", id); sessionStorage.setItem("lw", wh); sessionStorage.setItem("lf", f); } catch (_) {}
+      const flt = (q) => (wh ? q.eq("warehouse_id", wh) : q);
+      const before = await all(() => flt(kit().from("stock_ledger").select("qty").eq("item_id", id).lt("txn_date", f)));
+      const rows = await all(() => flt(kit().from("stock_ledger").select("*").eq("item_id", id).gte("txn_date", f).lte("txn_date", t)).order("txn_date").order("id"));
+      const ws = await whs(); const wn = (x) => (ws.find((y) => y.id === x) || {}).name || "";
       const open = before.reduce((a, r) => a + Number(r.qty), 0);
       const inn = rows.filter((r) => r.qty > 0).reduce((a, r) => a + Number(r.qty), 0), out = rows.filter((r) => r.qty < 0).reduce((a, r) => a - Number(r.qty), 0);
+      const SRC = { GRN: "GRN approved", GRN_CANCEL: "GRN cancelled", STE: "Stock entry", STE_CANCEL: "Stock entry cancelled", SRC: "Stock count", SRC_CANCEL: "Stock count cancelled" };
       let run = open;
       document.getElementById("led").innerHTML = `<div class="stats"><div class="stat"><b>${fmt(open)}</b><span>opening</span></div><div class="stat"><b>${fmt(inn)}</b><span>in</span></div><div class="stat"><b>${fmt(out)}</b><span>out</span></div><div class="stat"><b>${fmt(open + inn - out)}</b><span>closing</span></div></div>
-        <div class="card" style="margin-top:12px">${rows.map((r) => { run += Number(r.qty); return `<div class="line"><div class="main"><div class="nm">${esc(r.note || r.src_type)}</div><div class="sub">${esc(r.txn_date)} · ${esc(r.src_type === "GRN" ? "GRN approved" : r.src_type === "GRN_CANCEL" ? "GRN cancelled" : r.src_type)}${r.rate != null ? " · ₹" + fmt(r.rate) : ""}</div></div>
+        <div class="card" style="margin-top:12px">${rows.map((r) => { run += Number(r.qty); return `<div class="line"><div class="main"><div class="nm">${esc(r.note || r.src_type)}</div><div class="sub">${esc(r.txn_date)} · ${esc(SRC[r.src_type] || r.src_type)} · ${esc(wn(r.warehouse_id))}${r.rate != null ? " · ₹" + fmt(r.rate) : ""}</div></div>
           <div class="fig"><b style="color:${r.qty > 0 ? "var(--ok)" : "var(--bad)"}">${r.qty > 0 ? "+" : ""}${fmt(r.qty)}</b><br><span class="small muted">balance ${fmt(run)}</span></div></div>`; }).join("") || '<p class="muted">No movements in these dates.</p>'}</div>`;
     };
-    ["it", "lf", "lt"].forEach((x) => (document.getElementById(x).onchange = draw));
+    ["it", "lw", "lf", "lt"].forEach((x) => (document.getElementById(x).onchange = draw));
     draw();
+  }
+
+
+  // ===================== Kitting 360 · stock (ERPNext Stock module pattern) =====================
+  const PURPOSE = { MATERIAL_TRANSFER: "Material Transfer", MATERIAL_ISSUE: "Material Issue", MATERIAL_RECEIPT: "Material Receipt (no PO)" };
+  const DOC_TONE = { DRAFT: "warn", SUBMITTED: "ok", CANCELLED: "gray" };
+  const DOC_WORDS = { DRAFT: "Draft", SUBMITTED: "Submitted", CANCELLED: "Cancelled" };
+  const money = (v) => (v == null ? "—" : "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 }));
+  const whs = () => load("whs", async () => must(await kit().from("warehouses").select("*").order("sort_order")));
+  const realWhs = async () => (await whs()).filter((w) => !w.is_group && w.is_active);
+  const whName = async (id) => ((await whs()).find((w) => w.id === id) || {}).name || "—";
+  const like = (q) => `%${q.replace(/[%_,()]/g, " ")}%`;
+  const searchItems = async (q) => must(await core().from("items").select("id, code, name, uom, item_class").eq("is_active", true).or(`name.ilike.${like(q)},code.ilike.${like(q)}`).order("name").limit(10));
+  const itemLabel = (i) => `<b>${esc(i.name)}</b><div class="small muted mono">${esc(i.code)} · ${esc(i.uom || "unit?")}</div>`;
+  function typeahead(host, { placeholder, search, label, onPick }) {
+    host.innerHTML = `<div class="ta" style="position:relative"><input type="search" placeholder="${esc(placeholder)}" autocomplete="off" /><div class="tal" hidden style="position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--border);border-radius:10px;z-index:10;max-height:280px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.08)"></div></div>`;
+    const inp = host.querySelector("input"), list = host.querySelector(".tal"); let t;
+    inp.oninput = () => { clearTimeout(t); const q = inp.value.trim(); if (q.length < 2) { list.hidden = true; return; }
+      t = setTimeout(async () => { const rows = await search(q); list.innerHTML = rows.map((r, i) => `<button type="button" data-i="${i}" style="display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--border);background:#fff;font:inherit;cursor:pointer">${label(r)}</button>`).join("") || '<div class="small muted" style="padding:10px">Nothing found in the master list.</div>';
+        list.hidden = false; list.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { list.hidden = true; inp.value = ""; onPick(rows[Number(b.dataset.i)]); })); }, 250); };
+  }
+  function askReason(title, html, chips, tone) {
+    return new Promise((resolve) => {
+      const box = document.getElementById("modal-box");
+      box.innerHTML = `<h1 style="font-size:20px">${esc(title)}</h1>${html || ""}<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${chips.map((c) => `<button type="button" class="btn ghost small" data-r="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+        <label for="m-r">Reason (at least 5 letters)</label><input type="text" id="m-r" maxlength="200" /><div class="acts"><button class="btn ghost" id="m-no">Cancel</button><button class="btn" id="m-yes" style="${tone === "danger" ? "background:var(--bad)" : ""}">Confirm</button></div>`;
+      const w = document.getElementById("modal"); w.style.display = "flex";
+      const inp = document.getElementById("m-r"), yes = document.getElementById("m-yes"); const chk = () => (yes.disabled = inp.value.trim().length < 5); chk(); inp.oninput = chk;
+      box.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { inp.value = b.dataset.r; chk(); }));
+      const done = (v) => { w.style.display = "none"; resolve(v); }; document.getElementById("m-no").onclick = () => done(null); yes.onclick = () => done(inp.value.trim());
+    });
+  }
+  const tryRead = async (q) => { const r = await q; return r.error ? null : r.data; };
+
+  // ---------- Home: the opening dashboard ----------
+  async function viewHome() { const H = location.hash;
+    const [b, s, bins] = await Promise.all([buildable(), stock(), all(() => kit().from("v_bin").select("*"))]);
+    const trucks = can("gate", "view") || can("kraya", "view") ? await tryRead(sb.schema("gate").from("passes").select("id", { count: "exact" }).eq("status", "OPEN").eq("direction", "IN").eq("purpose", "PURCHASE")) : null;
+    const pos = can("kraya", "view") ? await tryRead(sb.schema("kraya").from("po").select("id, status").in("status", ["SUBMITTED", "APPROVED", "RELEASED"])) : null;
+    const mrs = can("kraya", "view") ? await tryRead(sb.schema("kraya").from("indents").select("id").eq("status", "OPEN")) : null;
+    const used = s.filter((x) => x.bom_usage && x.bom_usage !== "Not used"), linked = used.filter((x) => x.zone !== "Not linked");
+    const act = linked.filter((x) => x.zone === "Out" || x.zone === "Below 33%").sort((a, c) => (a.available_pct ?? -1e9) - (c.available_pct ?? -1e9));
+    const value = bins.reduce((a, r) => a + Number(r.stock_value || 0), 0), skus = new Set(bins.filter((r) => Number(r.actual_qty) > 0).map((r) => r.item_id)).size;
+    const card = (n, label, href, tone) => `<a href="${href}" class="stat" style="text-decoration:none;color:inherit;${tone ? "border-left:4px solid var(--" + tone + ")" : ""}"><b>${n}</b><span>${label}</span></a>`;
+    if (location.hash !== H) return;
+    app.innerHTML = `<h1>Kitting 360</h1><p class="muted small">Production and material inventory. ERP stock (stores) plus IMS stock until the opening count is posted.</p>
+      <div class="stats">${card(money(value), `ERP stock value · ${skus} items in stores`, "#bal")}${card(act.length, "BOM parts out or below 33% (IMS)", "#stock", act.length ? "bad" : "")}
+        ${trucks ? card(trucks.length, "trucks at gate waiting for GRN", "depl-kraya.html#grns", trucks.length ? "warn" : "") : ""}${pos ? card(pos.length, "POs not yet received", "depl-kraya.html#pos") : ""}
+        ${mrs ? card(mrs.length, "open material requests", "depl-kraya.html#indents") : ""}${card(b.filter((f) => f.parts_not_linked === 0).length + "/" + b.length, "fans with every part linked", "#make")}</div>
+      <h2>Shortcuts</h2><div style="display:flex;flex-wrap:wrap;gap:8px">${can("kit", "add") ? '<a class="btn small" href="#ste=new">+ Stock entry</a>' : ""}${can("kit", "admin") ? '<a class="btn ghost small" href="#count=new">+ Stock count</a>' : ""}
+        <a class="btn ghost small" href="#kit">Full kit check</a><a class="btn ghost small" href="#bal">Stock balance</a><a class="btn ghost small" href="#proj">Projected qty</a><a class="btn ghost small" href="#ledger">Stock ledger</a></div>
+      ${bins.length ? "" : `<div class="note" style="margin-top:14px"><b>No ERP stock yet.</b> Stores starts holding stock when Kraya approves a GRN or when the opening count is submitted (${can("kit", "admin") ? '<a href="#count=new">start the opening count</a>' : "needs Kitting 360 admin"}). Until then the red list below comes from IMS.</div>`}
+      <h2>Act now: linked parts out or below 33% of max level (IMS)</h2>
+      <div class="card">${act.slice(0, 12).map((x) => `<div class="line"><div class="main"><div class="nm"><a href="#item=${x.item_id}" style="color:inherit">${esc(x.name)}</a></div><div class="sub mono">${esc(x.code)} · IMS ${esc((x.ims_codes || []).join(", "))}</div></div>
+        <div class="fig">${fmt(x.available)} ${esc(x.uom || "")}<br>${zone(x.zone)}</div></div>`).join("") || '<p class="muted">None of the linked parts are low.</p>'}</div>
+      <p class="small muted">Linking progress: ${linked.length}/${used.length} BOM parts linked to IMS (<a href="depl-masters.html#links">link more</a>).</p>`;
+  }
+
+  // ---------- Item stock page (search lands here) ----------
+  async function viewItem(id) { const H = location.hash;
+    const it = must(await core().from("items").select("*").eq("id", id).single());
+    const [bins, proj, st] = await Promise.all([all(() => kit().from("v_bin").select("*").eq("item_id", id)), tryRead(kit().from("v_projected").select("*").eq("item_id", id).maybeSingle()), tryRead(kit().from("v_stock").select("*").eq("item_id", id).maybeSingle())]);
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><span class="chip">${esc(it.item_class)}</span>${it.is_active ? "" : '<span class="chip gray">Off</span>'}<h1>${esc(it.name)}</h1><p class="mono muted">${esc(it.code)} · ${esc(it.uom || "unit?")}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost small" href="#ledger=${id}">Stock ledger</a><a class="btn ghost small" href="depl-masters.html#item=${id}">Item master</a></div></div>
+      <div class="stats">${[["Actual (ERP)", proj ? proj.actual_qty : 0], ["Ordered (PO)", proj ? proj.ordered_qty : 0], ["Requested (MR)", proj ? proj.requested_qty : 0], ["Projected", proj ? proj.projected_qty : 0]].map(([l, v]) => `<div class="stat"><b>${fmt(v)}</b><span>${l}</span></div>`).join("")}</div>
+      <h2>By warehouse (ERP)</h2><div class="card">${bins.filter((x) => Number(x.actual_qty) !== 0).map((x) => `<div class="line"><div class="main"><div class="nm">${esc(x.wh_name)}</div><div class="sub">last move ${esc(x.last_move)}</div></div><div class="fig"><b>${fmt(x.actual_qty)}</b> ${esc(it.uom || "")}<br><span class="small muted">${money(x.stock_value)}</span></div></div>`).join("") || '<p class="muted">No ERP stock in any warehouse.</p>'}</div>
+      <h2>IMS (old sheet system)</h2><div class="card">${st && st.ims_codes ? `${fmt(st.available)} ${esc(it.uom || "")} · ${zone(st.zone)} · IMS ${esc(st.ims_codes.join(", "))}` : '<span class="muted">Not linked to an IMS code.</span>'}</div>`;
+  }
+
+  // ---------- Stock balance (ERPNext "Stock Balance") ----------
+  let balWh = "", balQ = "";
+  async function viewBalance() { const H = location.hash;
+    const [rows, w] = await Promise.all([all(() => kit().from("v_bin").select("*").order("name")), realWhs()]);
+    const q = balQ.toLowerCase(); const shown = rows.filter((r) => Number(r.actual_qty) !== 0 && (!balWh || r.warehouse_id === balWh) && (!q || (r.code + " " + r.name).toLowerCase().includes(q)));
+    const tot = shown.reduce((a, r) => a + Number(r.stock_value || 0), 0);
+    if (location.hash !== H) return;
+    app.innerHTML = `<h1>Stock balance</h1><p class="muted small">What each store holds right now, from the stock ledger.</p>
+      <div class="card"><div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="bw">Warehouse</label><select id="bw"><option value="">All warehouses</option>${w.map((x) => `<option value="${x.id}" ${x.id === balWh ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+        <div><label for="bq">Search</label><input type="search" id="bq" value="${esc(balQ)}" placeholder="Item name or code" /></div></div><p class="small" style="margin-top:10px">${shown.length} lines · value <b>${money(tot)}</b></p></div>
+      <div class="card">${shown.slice(0, 400).map((r) => `<div class="line"><div class="main"><div class="nm"><a href="#item=${r.item_id}" style="color:inherit">${esc(r.name)}</a></div><div class="sub"><span class="mono">${esc(r.code)}</span> · ${esc(r.wh_name)}</div></div><div class="fig"><b>${fmt(r.actual_qty)}</b> ${esc(r.uom || "")}<br><span class="small muted">${money(r.stock_value)}</span></div></div>`).join("") || '<p class="muted">Nothing in stock here.</p>'}</div>`;
+    document.getElementById("bw").onchange = (e) => { balWh = e.target.value; viewBalance(); };
+    const bq = document.getElementById("bq"); bq.oninput = () => { balQ = bq.value; const p = bq.selectionStart; viewBalance().then(() => { const n = document.getElementById("bq"); n.focus(); n.setSelectionRange(p, p); }); };
+  }
+
+  // ---------- Projected qty (ERPNext "Stock Projected Qty") ----------
+  async function viewProjected() { const H = location.hash;
+    const rows = await all(() => kit().from("v_projected").select("*").order("name"));
+    if (location.hash !== H) return;
+    app.innerHTML = `<h1>Projected quantity</h1><p class="muted small">Projected = actual in stores + ordered on approved/released POs + open material requests − reserved for work orders (work orders come next).</p>
+      <div class="card">${rows.map((r) => `<div class="line"><div class="main"><div class="nm"><a href="#item=${r.item_id}" style="color:inherit">${esc(r.name)}</a></div><div class="sub mono">${esc(r.code)}</div>
+        <div class="small">actual ${fmt(r.actual_qty)} · ordered ${fmt(r.ordered_qty)} · requested ${fmt(r.requested_qty)} · reserved ${fmt(r.reserved_qty)}</div></div><div class="fig"><b>${fmt(r.projected_qty)}</b> ${esc(r.uom || "")}<br><span class="small muted">projected</span></div></div>`).join("") || '<p class="muted">No item has stock, orders or requests yet.</p>'}</div>`;
+  }
+
+  // ---------- Stock entry (ERPNext "Stock Entry") ----------
+  async function viewEntries() { const H = location.hash;
+    const rows = must(await kit().from("v_stock_entries").select("*").order("created_on", { ascending: false }).limit(200));
+    if (location.hash !== H) return;
+    app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Stock entries</h1>${can("kit", "add") ? '<a class="btn small" href="#ste=new">+ New</a>' : ""}</div>
+      <p class="muted small">Move stock between stores (to WIP, to rejected, to FG) or issue it out. Material from suppliers comes in through Gate and GRN, not here.</p>
+      ${rows.map((e) => `<a class="rowlink" href="#ste=${e.id}"><div class="card"><div style="display:flex;gap:10px"><div style="flex:1"><b class="mono">${esc(e.entry_no)}</b><div class="small muted">${esc(PURPOSE[e.purpose])} · ${esc(e.posting_date)} · ${e.lines} line${e.lines == 1 ? "" : "s"}${e.remarks ? " · " + esc(e.remarks) : ""}</div></div><span class="chip ${DOC_TONE[e.status]}">${DOC_WORDS[e.status]}</span></div></div></a>`).join("") || '<div class="card muted">No stock entries yet.</div>'}`;
+  }
+
+  async function editEntry(id) { const H = location.hash;
+    if (!can("kit", "add")) { app.innerHTML = '<div class="note lock">🔒 You need Kitting 360 “add” to make stock entries.</div>'; return; }
+    const w = await realWhs(); let e = { purpose: "MATERIAL_TRANSFER", posting_date: new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10), remarks: "" }, lines = [];
+    if (id !== "new") { e = must(await kit().from("stock_entries").select("*").eq("id", id).single()); if (e.status !== "DRAFT") { location.hash = "ste=" + id; return; }
+      const ls = must(await kit().from("stock_entry_lines").select("*").eq("entry_id", id).order("line_no")); const its = ls.length ? must(await core().from("items").select("id, code, name, uom").in("id", ls.map((l) => l.item_id))) : [];
+      lines = ls.map((l) => Object.assign({}, its.find((i) => i.id === l.item_id), { item_id: l.item_id, qty: l.qty, from_wh: l.from_wh, to_wh: l.to_wh, rate: l.rate })); }
+    const main = (w.find((x) => x.code === "MAIN") || {}).id;
+    const st = { purpose: e.purpose, lines, from: lines[0] ? lines[0].from_wh : main, to: lines[0] ? lines[0].to_wh : "" };
+    const opt = (sel) => w.map((x) => `<option value="${x.id}" ${x.id === sel ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+    if (location.hash !== H) return;
+    app.innerHTML = `<a class="btn ghost small" href="#ste">← Stock entries</a><h1>${id === "new" ? "New stock entry" : "Edit " + esc(e.entry_no)}</h1>
+      <div class="card"><label for="pur">Purpose</label><select id="pur">${Object.entries(PURPOSE).filter(([k]) => k !== "MATERIAL_RECEIPT" || can("kit", "admin")).map(([k, v]) => `<option value="${k}" ${k === st.purpose ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+        <div class="grid2" style="grid-template-columns:1fr 1fr"><div id="fw"><label for="fromw">From warehouse</label><select id="fromw"><option value="">Choose</option>${opt(st.from)}</select></div>
+          <div id="tw"><label for="tow">To warehouse</label><select id="tow"><option value="">Choose</option>${opt(st.to)}</select></div></div>
+        <div class="grid2" style="grid-template-columns:1fr 2fr"><div><label for="pd">Posting date</label><input type="date" id="pd" value="${esc(e.posting_date)}" /></div><div><label for="rm">Remarks <span id="rmreq" class="small muted"></span></label><input type="text" id="rm" maxlength="200" value="${esc(e.remarks || "")}" /></div></div></div>
+      <h2>Items</h2><div class="card"><div id="ita"></div><div id="lines"></div></div>
+      <div class="sticky"><div class="inner"><button class="btn ghost full" id="save">Save draft</button><button class="btn full" id="sub">Save and submit</button></div></div>`;
+    const showWh = () => { st.purpose = document.getElementById("pur").value; document.getElementById("fw").style.display = st.purpose === "MATERIAL_RECEIPT" ? "none" : ""; document.getElementById("tw").style.display = st.purpose === "MATERIAL_ISSUE" ? "none" : "";
+      document.getElementById("rmreq").textContent = st.purpose === "MATERIAL_RECEIPT" ? "(required: why is stock coming in without a GRN?)" : ""; draw(); };
+    async function draw() {
+      const from = document.getElementById("fromw").value;
+      const bal = from && st.lines.length ? must(await kit().from("v_bin").select("item_id, actual_qty").eq("warehouse_id", from).in("item_id", st.lines.map((l) => l.item_id))) : [];
+      document.getElementById("lines").innerHTML = st.lines.map((l, i) => { const b = bal.find((x) => x.item_id === l.item_id);
+        return `<div class="line"><div class="main">${itemLabel(l)}${st.purpose !== "MATERIAL_RECEIPT" ? `<div class="small">in from-store: <b>${fmt(b ? b.actual_qty : 0)}</b></div>` : ""}</div>
+          <div style="display:flex;gap:6px;align-items:center"><input type="number" min="0" step="any" inputmode="decimal" data-q="${i}" value="${l.qty || ""}" placeholder="Qty" style="width:100px" />${st.purpose === "MATERIAL_RECEIPT" ? `<input type="number" min="0" step="any" data-r="${i}" value="${l.rate || ""}" placeholder="Rate" style="width:90px" />` : ""}<button type="button" class="btn ghost small" data-x="${i}">✕</button></div></div>`; }).join("") || '<p class="muted small" style="margin-top:8px">No items yet.</p>';
+      document.querySelectorAll("[data-q]").forEach((x) => (x.oninput = () => (st.lines[Number(x.dataset.q)].qty = Number(x.value))));
+      document.querySelectorAll("[data-r]").forEach((x) => (x.oninput = () => (st.lines[Number(x.dataset.r)].rate = x.value === "" ? null : Number(x.value))));
+      document.querySelectorAll("[data-x]").forEach((x) => (x.onclick = () => { st.lines.splice(Number(x.dataset.x), 1); draw(); }));
+    }
+    document.getElementById("pur").onchange = showWh; document.getElementById("fromw").onchange = draw;
+    const ta = () => typeahead(document.getElementById("ita"), { placeholder: "Add an item: type name or code", search: searchItems, label: itemLabel,
+      onPick: (i) => { if (st.lines.some((l) => l.item_id === i.id)) return toast("That item is already on the entry.", true); st.lines.push(Object.assign({}, i, { item_id: i.id, qty: null })); draw(); } });
+    ta(); showWh();
+    const doSave = async (submit) => {
+      const from = document.getElementById("fromw").value, to = document.getElementById("tow").value;
+      if (!st.lines.length) return toast("Add at least one item.", true);
+      if (st.lines.some((l) => !(l.qty > 0))) return toast("Type a quantity on every line.", true);
+      if (st.purpose !== "MATERIAL_RECEIPT" && !from) return toast("Choose the warehouse it comes from.", true);
+      if (st.purpose !== "MATERIAL_ISSUE" && !to) return toast("Choose the warehouse it goes to.", true);
+      if (st.purpose === "MATERIAL_TRANSFER" && from === to) return toast("From and to must be different warehouses.", true);
+      const r = await kit().rpc("save_stock_entry", { p_id: id === "new" ? null : id, p: { purpose: st.purpose, posting_date: document.getElementById("pd").value, remarks: document.getElementById("rm").value },
+        p_lines: st.lines.map((l) => ({ item_id: l.item_id, qty: l.qty, from_wh: from || null, to_wh: to || null, rate: l.rate == null ? null : l.rate })) });
+      if (r.error) return toast(r.error.message, true);
+      if (submit) {
+        if (!(await modal({ title: `Submit ${r.data.entry_no}?`, html: `<p>This <b>moves stock now</b>: ${esc(PURPOSE[st.purpose])}${from ? " from " + esc(await whName(from)) : ""}${to ? " to " + esc(await whName(to)) : ""}.</p>`, confirmText: "Yes, submit" }))) { location.hash = "ste=" + r.data.id; return; }
+        const s = await kit().rpc("submit_stock_entry", { p_id: r.data.id }); if (s.error) { toast(s.error.message, true); location.hash = "ste=" + r.data.id; return; }
+      }
+      cache = {}; toast(submit ? "Submitted. Stock moved." : "Saved " + r.data.entry_no); location.hash = "ste=" + r.data.id;
+    };
+    const b1 = document.getElementById("save"), b2 = document.getElementById("sub"); b1.onclick = () => runOnce(b1, () => doSave(false)); b2.onclick = () => runOnce(b2, () => doSave(true));
+  }
+
+  async function viewEntry(id) { const H = location.hash;
+    const e = must(await kit().from("stock_entries").select("*").eq("id", id).single());
+    const ls = must(await kit().from("stock_entry_lines").select("*").eq("entry_id", id).order("line_no"));
+    const its = ls.length ? must(await core().from("items").select("id, code, name, uom").in("id", ls.map((l) => l.item_id))) : []; const w = await whs();
+    const wn = (x) => (w.find((y) => y.id === x) || {}).name || "—";
+    if (location.hash !== H) return;
+    app.innerHTML = `<a class="btn ghost small" href="#ste">← Stock entries</a><div class="card" style="margin-top:12px"><span class="chip ${DOC_TONE[e.status]}">${DOC_WORDS[e.status]}</span><span class="chip">${esc(PURPOSE[e.purpose])}</span>
+        <h1 class="mono">${esc(e.entry_no)}</h1><p class="small muted">${esc(e.posting_date)}${e.remarks ? " · " + esc(e.remarks) : ""} · made ${esc(fmtDate(e.created_on))}${e.submitted_at ? " · submitted " + esc(fmtDate(e.submitted_at)) : ""}</p>
+        ${e.status === "CANCELLED" ? `<div class="note">Cancelled ${esc(fmtDate(e.cancelled_at))}: ${esc(e.cancel_reason)}. Its stock moves were reversed.</div>` : ""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${e.status === "DRAFT" && can("kit", "add") ? `<a class="btn ghost" href="#ste-edit=${id}">Edit</a><button class="btn" id="sub">Submit (move stock)</button>` : ""}${e.status !== "CANCELLED" && can("kit", "edit") ? '<button class="btn ghost" id="cx" style="color:var(--bad)">Cancel</button>' : ""}</div></div>
+      <h2>Items</h2><div class="card">${ls.map((l) => { const i = its.find((x) => x.id === l.item_id) || {}; return `<div class="line"><div class="main">${itemLabel(i)}<div class="small">${l.from_wh ? esc(wn(l.from_wh)) : "outside"} → ${l.to_wh ? esc(wn(l.to_wh)) : "issued out"}</div></div><div class="fig"><b>${fmt(l.qty)}</b> ${esc(i.uom || "")}</div></div>`; }).join("")}</div>`;
+    const s = document.getElementById("sub"); if (s) s.onclick = () => runOnce(s, async () => { if (!(await modal({ title: `Submit ${e.entry_no}?`, html: "<p>This <b>moves stock now</b>.</p>", confirmText: "Yes, submit" }))) return;
+      const r = await kit().rpc("submit_stock_entry", { p_id: id }); if (r.error) return toast(r.error.message, true); cache = {}; toast("Submitted. Stock moved."); viewEntry(id); });
+    const c = document.getElementById("cx"); if (c) c.onclick = () => runOnce(c, async () => { const why = await askReason(`Cancel ${e.entry_no}?`, e.status === "SUBMITTED" ? "<p>This <b>reverses its stock moves</b>. Refused if that stock was already used.</p>" : "", ["Wrong warehouse", "Wrong quantity", "Entered twice by mistake"], "danger");
+      if (!why) return; const r = await kit().rpc("cancel_stock_entry", { p_id: id, p_reason: why }); if (r.error) return toast(r.error.message, true); cache = {}; toast("Cancelled"); viewEntry(id); });
+  }
+
+  // ---------- Stock count (ERPNext "Stock Reconciliation") ----------
+  async function viewCounts() { const H = location.hash;
+    const rows = must(await kit().from("v_stock_counts").select("*").order("created_on", { ascending: false }).limit(100));
+    if (location.hash !== H) return;
+    app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Stock counts</h1>${can("kit", "admin") ? '<a class="btn small" href="#count=new">+ New count</a>' : ""}</div>
+      <p class="muted small">The <b>opening count</b> of a store starts ERP stock there (switch-over from IMS). A <b>recount</b> corrects a store to what is physically found. The ledger moves by the difference.</p>
+      ${rows.map((c) => `<a class="rowlink" href="#count=${c.id}"><div class="card"><div style="display:flex;gap:10px"><div style="flex:1"><b class="mono">${esc(c.count_no)}</b><div class="small muted">${c.purpose === "OPENING" ? "Opening count" : "Recount"} · ${esc(c.wh_name)} · ${esc(c.count_date)} · ${c.lines} items</div></div><span class="chip ${DOC_TONE[c.status]}">${DOC_WORDS[c.status]}</span></div></div></a>`).join("") || '<div class="card muted">No counts yet.</div>'}`;
+  }
+
+  async function editCount(id) { const H = location.hash;
+    if (!can("kit", "admin")) { app.innerHTML = '<div class="note lock">🔒 A stock count needs Kitting 360 “admin”.</div>'; return; }
+    const w = await realWhs(); let c = { purpose: "OPENING", warehouse_id: (w.find((x) => x.code === "MAIN") || {}).id, count_date: new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10), remarks: "" }, lines = [];
+    if (id !== "new") { c = must(await kit().from("stock_counts").select("*").eq("id", id).single()); if (c.status !== "DRAFT") { location.hash = "count=" + id; return; }
+      const ls = must(await kit().from("stock_count_lines").select("*").eq("count_id", id)); const its = ls.length ? must(await core().from("items").select("id, code, name, uom").in("id", ls.map((l) => l.item_id))) : [];
+      lines = ls.map((l) => Object.assign({}, its.find((i) => i.id === l.item_id), { item_id: l.item_id, counted_qty: l.counted_qty, rate: l.rate })); }
+    const st = { lines };
+    if (location.hash !== H) return;
+    app.innerHTML = `<a class="btn ghost small" href="#count">← Stock counts</a><h1>${id === "new" ? "New stock count" : "Edit " + esc(c.count_no)}</h1>
+      <div class="card"><div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="cp">Kind</label><select id="cp"><option value="OPENING" ${c.purpose === "OPENING" ? "selected" : ""}>Opening count (start ERP stock)</option><option value="RECOUNT" ${c.purpose === "RECOUNT" ? "selected" : ""}>Recount (correct to physical)</option></select></div>
+        <div><label for="cw">Warehouse</label><select id="cw">${w.map((x) => `<option value="${x.id}" ${x.id === c.warehouse_id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+        <div><label for="cd">Count date</label><input type="date" id="cd" value="${esc(c.count_date)}" /></div><div><label for="cr">Remarks</label><input type="text" id="cr" maxlength="200" value="${esc(c.remarks || "")}" /></div></div></div>
+      <h2>Counted items</h2><div class="card"><div id="ita"></div><div id="lines"></div><p class="small muted" style="margin-top:8px">Type what is physically there. Rate = value per unit for stock that is added (opening). Leave it empty to use the last purchase rate.</p></div>
+      <div class="sticky"><div class="inner"><button class="btn ghost full" id="save">Save draft</button><button class="btn full" id="sub">Save and submit</button></div></div>`;
+    async function draw() {
+      const wh = document.getElementById("cw").value;
+      const bal = st.lines.length ? must(await kit().from("v_bin").select("item_id, actual_qty").eq("warehouse_id", wh).in("item_id", st.lines.map((l) => l.item_id))) : [];
+      document.getElementById("lines").innerHTML = st.lines.map((l, i) => { const b = bal.find((x) => x.item_id === l.item_id), sys = b ? Number(b.actual_qty) : 0, diff = l.counted_qty == null ? null : l.counted_qty - sys;
+        return `<div class="line"><div class="main">${itemLabel(l)}<div class="small">system now <b>${fmt(sys)}</b>${diff == null ? "" : ` · change <b style="color:${diff < 0 ? "var(--bad)" : "var(--ok)"}">${diff > 0 ? "+" : ""}${fmt(diff)}</b>`}</div></div>
+          <div style="display:flex;gap:6px;align-items:center"><input type="number" min="0" step="any" inputmode="decimal" data-q="${i}" value="${l.counted_qty == null ? "" : l.counted_qty}" placeholder="Counted" style="width:100px" /><input type="number" min="0" step="any" data-r="${i}" value="${l.rate == null ? "" : l.rate}" placeholder="Rate" style="width:84px" /><button type="button" class="btn ghost small" data-x="${i}">✕</button></div></div>`; }).join("") || '<p class="muted small" style="margin-top:8px">No items yet.</p>';
+      document.querySelectorAll("[data-q]").forEach((x) => (x.onchange = () => { st.lines[Number(x.dataset.q)].counted_qty = x.value === "" ? null : Number(x.value); draw(); }));
+      document.querySelectorAll("[data-r]").forEach((x) => (x.oninput = () => (st.lines[Number(x.dataset.r)].rate = x.value === "" ? null : Number(x.value))));
+      document.querySelectorAll("[data-x]").forEach((x) => (x.onclick = () => { st.lines.splice(Number(x.dataset.x), 1); draw(); }));
+    }
+    document.getElementById("cw").onchange = draw;
+    typeahead(document.getElementById("ita"), { placeholder: "Add an item: type name or code", search: searchItems, label: itemLabel,
+      onPick: (i) => { if (st.lines.some((l) => l.item_id === i.id)) return toast("That item is already counted.", true); st.lines.push(Object.assign({}, i, { item_id: i.id, counted_qty: null, rate: null })); draw(); } });
+    draw();
+    const doSave = async (submit) => {
+      if (!st.lines.length) return toast("Add at least one counted item.", true);
+      if (st.lines.some((l) => l.counted_qty == null || l.counted_qty < 0)) return toast("Type the counted quantity on every line (0 is allowed).", true);
+      const r = await kit().rpc("save_stock_count", { p_id: id === "new" ? null : id, p: { purpose: document.getElementById("cp").value, warehouse_id: document.getElementById("cw").value, count_date: document.getElementById("cd").value, remarks: document.getElementById("cr").value },
+        p_lines: st.lines.map((l) => ({ item_id: l.item_id, counted_qty: l.counted_qty, rate: l.rate })) });
+      if (r.error) return toast(r.error.message, true);
+      if (submit) {
+        if (!(await modal({ title: `Submit ${r.data.count_no}?`, html: `<p>Stock in <b>${esc(await whName(document.getElementById("cw").value))}</b> will be set to the counted figures for ${st.lines.length} item${st.lines.length > 1 ? "s" : ""}. The ledger moves by the difference.</p>`, confirmText: "Yes, submit count" }))) { location.hash = "count=" + r.data.id; return; }
+        const s = await kit().rpc("submit_stock_count", { p_id: r.data.id }); if (s.error) { toast(s.error.message, true); location.hash = "count=" + r.data.id; return; }
+      }
+      cache = {}; toast(submit ? "Count submitted. Stock set." : "Saved " + r.data.count_no); location.hash = "count=" + r.data.id;
+    };
+    const b1 = document.getElementById("save"), b2 = document.getElementById("sub"); b1.onclick = () => runOnce(b1, () => doSave(false)); b2.onclick = () => runOnce(b2, () => doSave(true));
+  }
+
+  async function viewCount(id) { const H = location.hash;
+    const c = must(await kit().from("v_stock_counts").select("*").eq("id", id).single());
+    const ls = must(await kit().from("stock_count_lines").select("*").eq("count_id", id));
+    const its = ls.length ? must(await core().from("items").select("id, code, name, uom").in("id", ls.map((l) => l.item_id))) : [];
+    if (location.hash !== H) return;
+    app.innerHTML = `<a class="btn ghost small" href="#count">← Stock counts</a><div class="card" style="margin-top:12px"><span class="chip ${DOC_TONE[c.status]}">${DOC_WORDS[c.status]}</span><span class="chip">${c.purpose === "OPENING" ? "Opening count" : "Recount"}</span>
+        <h1 class="mono">${esc(c.count_no)}</h1><p class="small muted">${esc(c.wh_name)} · ${esc(c.count_date)}${c.remarks ? " · " + esc(c.remarks) : ""}</p>
+        ${c.status === "CANCELLED" ? `<div class="note">Cancelled ${esc(fmtDate(c.cancelled_at))}: ${esc(c.cancel_reason)}. Its stock change was reversed.</div>` : ""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${c.status === "DRAFT" && can("kit", "admin") ? `<a class="btn ghost" href="#count-edit=${id}">Edit</a><button class="btn" id="sub">Submit count</button>` : ""}${c.status !== "CANCELLED" && can("kit", "admin") ? '<button class="btn ghost" id="cx" style="color:var(--bad)">Cancel</button>' : ""}</div></div>
+      <h2>Items</h2><div class="card">${ls.map((l) => { const i = its.find((x) => x.id === l.item_id) || {}; return `<div class="line"><div class="main">${itemLabel(i)}${l.system_qty != null ? `<div class="small">system was ${fmt(l.system_qty)} · change ${fmt(l.counted_qty - l.system_qty)}</div>` : ""}</div><div class="fig"><b>${fmt(l.counted_qty)}</b> ${esc(i.uom || "")}${l.rate != null ? `<br><span class="small muted">₹${fmt(l.rate)}</span>` : ""}</div></div>`; }).join("")}</div>`;
+    const s = document.getElementById("sub"); if (s) s.onclick = () => runOnce(s, async () => { if (!(await modal({ title: `Submit ${c.count_no}?`, html: "<p>Stock will be set to the counted figures.</p>", confirmText: "Yes, submit count" }))) return;
+      const r = await kit().rpc("submit_stock_count", { p_id: id }); if (r.error) return toast(r.error.message, true); cache = {}; toast("Count submitted. Stock set."); viewCount(id); });
+    const x = document.getElementById("cx"); if (x) x.onclick = () => runOnce(x, async () => { const why = await askReason(`Cancel ${c.count_no}?`, c.status === "SUBMITTED" ? "<p>This <b>reverses the stock change</b>. Refused if that stock was already used.</p>" : "", ["Counted the wrong store", "Counting mistake", "Entered twice by mistake"], "danger");
+      if (!why) return; const r = await kit().rpc("cancel_stock_count", { p_id: id, p_reason: why }); if (r.error) return toast(r.error.message, true); cache = {}; toast("Cancelled"); viewCount(id); });
   }
 
   // ---------- router ----------
@@ -327,7 +640,8 @@
     const [path, qs] = h.split("&");
     const [k, v] = path.split("=");
     const q = qs && qs.startsWith("q=") ? Number(qs.slice(2)) : null;
-    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.t === k));
+    const tabOf = { item: "bal", "ste-edit": "ste", "count-edit": "count" }[k] || k;
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.t === tabOf));
     app.innerHTML = '<p class="muted">Loading…</p>';
     try {
       if (k === "kit") await viewKit(v, q);
@@ -335,6 +649,13 @@
       else if (k === "bom") await viewBom(v);
       else if (k === "stock") await viewStock();
       else if (k === "ledger") await viewLedger(v);
+      else if (k === "item") await viewItem(v);
+      else if (k === "bal") await viewBalance();
+      else if (k === "proj") await viewProjected();
+      else if (k === "ste") await (!v ? viewEntries() : v === "new" ? editEntry("new") : viewEntry(v));
+      else if (k === "ste-edit") await editEntry(v);
+      else if (k === "count") await (!v ? viewCounts() : v === "new" ? editCount("new") : viewCount(v));
+      else if (k === "count-edit") await editCount(v);
       else if (k === "import") await viewImport();
       else await viewHome();
     } catch (e) { app.innerHTML = `<div class="err">Could not load: ${esc(e.message || e)}</div>`; }
@@ -345,12 +666,12 @@
     if (!data.session) { app.innerHTML = '<div class="card"><h1>Please sign in</h1><a class="btn" href="depl-portal.html">Go to sign in</a></div>'; return; }
     me = (await sb.schema("adm").from("users").select("*").eq("user_id", data.session.user.id).maybeSingle()).data;
     if (!me || !me.is_active || !can("kit", "view")) { app.innerHTML = '<div class="card"><h1>No access</h1><p>You do not have permission to open Kitting 360.</p><a class="btn" href="depl-portal.html">Back to the portal</a></div>'; return; }
-    window.addEventListener("hashchange", route);
+    window.deskInit(sb, me, "kit"); window.addEventListener("hashchange", route);
     route();
   })();
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.href = "depl-portal.html"; });
 })();
 </script>
-<p class="foot">Build 2026-12-01.4</p>
+<p class="foot">Build 2026-12-01.5</p>
 </body>
 </html>
