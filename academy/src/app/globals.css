@@ -162,7 +162,64 @@ body {
   padding: 0.25rem 0;
 }
 
+/* Glass for dark surfaces */
+.glass-dark {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+}
+
+.text-gradient-light {
+  background: linear-gradient(120deg, #c7d2fe 0%, #fde68a 55%, #f9a8d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Intro: the brand appears letter by letter, then the rest of the hero fades in */
+.brand-reveal span {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(14px);
+  transform: translateY(22px);
+  animation: letter-in 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+.fade-in-late {
+  opacity: 0;
+  animation: fade-up 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 2.8s forwards;
+}
+
+@keyframes letter-in {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .brand-reveal span,
+  .fade-in-late {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
   .float-slow,
   .spin-ring,
   .pulse-glow {
