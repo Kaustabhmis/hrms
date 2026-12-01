@@ -72,7 +72,7 @@
 <script>
 (function () {
   "use strict";
-  const BUILD_ID = "2026-12-01.2";
+  const BUILD_ID = "2026-12-01.4";
   const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
   // Public anon key: safe in the browser, access is decided by row-level security on the server.
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
@@ -140,12 +140,12 @@
   const lockNote = (why) => `<div class="note lock">🔒 ${esc(why)}</div>`;
 
   // ---------- Company ----------
-  async function viewCompany() {
+  async function viewCompany() { const H = location.hash;
     const c = must(await core().from("company_profile").select("*").eq("id", 1).single());
     const ro = !can("core", "admin");
     const f = (k, label, extra) => `<div><label for="c-${k}">${label}</label><input type="text" id="c-${k}" value="${esc(c[k] || "")}" ${ro ? "disabled" : ""} ${extra || ""} /></div>`;
     const gaps = ["bank_name", "bank_account_no", "bank_ifsc", "cin", "phone", "email"].filter((k) => !c[k]);
-    app.innerHTML = `<h1>Company profile</h1><p class="muted small">One place for letterhead, GSTIN and bank details. Every printed document reads from here.</p>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Company profile</h1><p class="muted small">One place for letterhead, GSTIN and bank details. Every printed document reads from here.</p>
       ${ro ? lockNote("Only someone with Masters “admin” can change the company profile.") : ""}
       ${gaps.length ? `<div class="note">Not filled in yet: ${gaps.map((g) => g.replace(/_/g, " ")).join(", ")}.</div>` : ""}
       <div class="card"><div class="grid2">
@@ -173,7 +173,7 @@
 
   // ---------- Items ----------
   let itemFilter = "all", itemSearch = "";
-  async function viewItems() {
+  async function viewItems() { const H = location.hash;
     const [list, al] = await Promise.all([items(), aliases()]);
     const linkCount = {}; al.forEach((a) => { (linkCount[a.item_id] = linkCount[a.item_id] || { IMS: 0, EXPERT: 0 })[a.system]++; });
     const counts = { all: list.length, gaps: 0 }; list.forEach((i) => { counts[i.item_class] = (counts[i.item_class] || 0) + 1; if (!i.uom) counts.gaps++; });
@@ -181,7 +181,7 @@
     const shown = list.filter((i) => (itemFilter === "all" || (itemFilter === "gaps" ? !i.uom : i.item_class === itemFilter))
       && (!q || (i.code + " " + i.name + " " + (i.brand || "")).toLowerCase().includes(q)));
     const F = [["all", "All"], ["FG", "Finished fans"], ["RM", "Raw"], ["BOP", "Bought-out"], ["WIP", "Sub-assy"], ["PACKING", "Packing"], ["CONSUMABLE", "Consumable"], ["gaps", "No unit"]];
-    app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Items</h1>${can("core", "add") ? '<a class="btn small" href="#item=new">+ New item</a>' : ""}</div>
+    if (location.hash !== H) return; app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Items</h1>${can("core", "add") ? '<a class="btn small" href="#item=new">+ New item</a>' : ""}</div>
       <p class="muted small">Master code = 11 digits. First 2 digits: 11 raw · 12 bought-out · 13 sub-assembly · 14 packing · 15 consumable · 16 finished fan.</p>
       <input type="search" id="q" placeholder="Search code, name or brand" value="${esc(itemSearch)}" style="margin:8px 0" />
       <div class="filters">${F.map(([k, w]) => `<button data-f="${k}" class="${itemFilter === k ? "on" : ""}">${w} (${counts[k] || 0})</button>`).join("")}</div>
@@ -197,14 +197,14 @@
     app.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => (location.hash = "item=" + b.dataset.i)));
   }
 
-  async function viewItem(id) {
+  async function viewItem(id) { const H = location.hash;
     const [list, al, us] = await Promise.all([items(), aliases(), uoms()]);
     const isNew = id === "new";
     const it = isNew ? { code: "", name: "", uom: "NOS", hsn: "", std_weight_kg: null, is_active: true } : list.find((x) => x.id === id);
     if (!it) { location.hash = "items"; return; }
     const ro = isNew ? !can("core", "add") : !can("core", "edit");
     const links = al.filter((a) => a.item_id === it.id);
-    app.innerHTML = `<a class="btn ghost small" href="#items">← Items</a>
+    if (location.hash !== H) return; app.innerHTML = `<a class="btn ghost small" href="#items">← Items</a>
       <div class="card" style="margin-top:12px">
         ${isNew ? "<h1>New item</h1>" : `<div><span class="chip">${esc(CLASS_WORDS[it.item_class])}</span>${it.is_active ? '<span class="chip ok">On</span>' : '<span class="chip gray">Off</span>'}${it.src === "MASTER_BOM" ? `<span class="chip gray">From ${esc(it.src_ref)}</span>` : ""}</div><h1>${esc(it.name)}</h1><p class="mono muted">${esc(it.code)}</p>`}
         ${ro ? lockNote(isNew ? "You need Masters “add” to create items." : "You need Masters “edit” to change items.") : ""}
@@ -268,14 +268,14 @@
   }
 
   // ---------- Link codes (queue) ----------
-  async function viewLinks() {
+  async function viewLinks() { const H = location.hash;
     const [list, al] = await Promise.all([items(), aliases()]);
     const ims = new Set(al.filter((a) => a.system === "IMS").map((a) => a.item_id));
     const todo = list.filter((i) => i.is_active && i.item_class !== "FG" && i.bom_usage !== "Not used" && !ims.has(i.id))
       .sort((a, b) => (a.bom_usage === "Common" ? 0 : 1) - (b.bom_usage === "Common" ? 0 : 1) || a.name.localeCompare(b.name));
     const used = list.filter((i) => i.item_class !== "FG" && i.bom_usage !== "Not used");
     const done = used.length - todo.length;
-    app.innerHTML = `<h1>Link codes</h1>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Link codes</h1>
       <p class="muted small">Your IMS sheet and Expert use different codes and names for the same parts. Link each master item to its IMS code so Kitting 360 can show its stock. Nothing is linked by guessing: you confirm every link.</p>
       <div class="card"><div class="stat"><b>${done} / ${used.length}</b><span class="muted small">BOM items linked to IMS</span></div>
         <div style="height:10px;background:#eef0f4;border-radius:6px;overflow:hidden"><div style="height:100%;width:${used.length ? Math.round(done / used.length * 100) : 0}%;background:var(--ok)"></div></div></div>
@@ -288,14 +288,14 @@
 
   // ---------- Parties ----------
   let partyFilter = "all", partySearch = "";
-  async function viewParties() {
+  async function viewParties() { const H = location.hash;
     const list = await parties();
     const tests = { all: () => true, vendor: (p) => p.is_vendor, customer: (p) => p.is_customer, both: (p) => p.is_vendor && p.is_customer, nogst: (p) => !p.gstin, check: (p) => !!p.gstin_as_imported };
     const counts = {}; Object.keys(tests).forEach((k) => (counts[k] = list.filter(tests[k]).length));
     const q = partySearch.toLowerCase();
     const shown = list.filter((p) => tests[partyFilter](p) && (!q || (p.name + " " + (p.gstin || "") + " " + p.code).toLowerCase().includes(q)));
     const F = [["all", "All"], ["vendor", "Suppliers"], ["customer", "Customers"], ["both", "Both"], ["nogst", "No GSTIN"], ["check", "GSTIN to fix"]];
-    app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Parties</h1>${can("core", "add") ? '<a class="btn small" href="#party=new">+ New party</a>' : ""}</div>
+    if (location.hash !== H) return; app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Parties</h1>${can("core", "add") ? '<a class="btn small" href="#party=new">+ New party</a>' : ""}</div>
       <p class="muted small">One GSTIN = one party, whether we buy from them, sell to them or both.</p>
       <input type="search" id="q" placeholder="Search name, GSTIN or code" value="${esc(partySearch)}" style="margin:8px 0" />
       <div class="filters">${F.map(([k, w]) => `<button data-f="${k}" class="${partyFilter === k ? "on" : ""}">${w} (${counts[k]})</button>`).join("")}</div>
@@ -310,7 +310,7 @@
     app.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => (location.hash = "party=" + b.dataset.p)));
   }
 
-  async function viewParty(id) {
+  async function viewParty(id) { const H = location.hash;
     const list = await parties();
     const isNew = id === "new";
     const p = isNew ? { name: "", gstin: "", is_vendor: true, is_active: true } : list.find((x) => x.id === id);
@@ -320,7 +320,7 @@
     if (!isNew) al = must(await core().from("party_aliases").select("*").eq("party_id", p.id).eq("system", "EXPERT"));
     const t = (k, label, extra) => `<div><label for="p-${k}">${label}</label><input type="text" id="p-${k}" value="${esc(p[k] == null ? "" : p[k])}" ${ro ? "disabled" : ""} ${extra || ""} /></div>`;
     const roles = [["is_vendor", "Supplier"], ["is_customer", "Customer"], ["is_jobber", "Job worker"], ["is_transporter", "Transporter"], ["is_broker", "Broker"]];
-    app.innerHTML = `<a class="btn ghost small" href="#parties">← Parties</a>
+    if (location.hash !== H) return; app.innerHTML = `<a class="btn ghost small" href="#parties">← Parties</a>
       <div class="card" style="margin-top:12px">${isNew ? "<h1>New party</h1>" : `<h1>${esc(p.name)}</h1><p class="mono muted">${esc(p.code)}${p.pan ? " · PAN " + esc(p.pan) : ""}${p.state_code ? " · State " + esc(p.state_code) : ""}</p>`}
         ${ro ? lockNote("You need Masters “" + (isNew ? "add" : "edit") + "” to change parties.") : ""}
         ${p.gstin_as_imported ? `<div class="note">Expert had GSTIN <b>${esc(p.gstin_as_imported)}</b>, which is not valid. Type the correct one.</div>` : ""}
@@ -353,20 +353,20 @@
   }
 
   // ---------- Machines ----------
-  async function viewMachines() {
+  async function viewMachines() { const H = location.hash;
     const list = must(await core().from("machines").select("*").order("code"));
-    app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Machines, dies and moulds</h1>${can("core", "add") ? '<a class="btn small" href="#machine=new">+ New</a>' : ""}</div>
+    if (location.hash !== H) return; app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Machines, dies and moulds</h1>${can("core", "add") ? '<a class="btn small" href="#machine=new">+ New</a>' : ""}</div>
       <p class="muted small">Die-casting dies, injection moulds, winding machines, presses and lab rigs across the plants.</p>
       ${list.map((m) => `<button class="row" data-m="${m.id}"><div class="main"><div class="nm">${esc(m.name)}</div><div class="sub"><span class="mono">${esc(m.code)}</span> · ${esc(KINDS[m.kind])} · ${esc(m.plant_unit)}</div>${m.is_active ? "" : '<span class="chip gray">Off</span>'}</div></button>`).join("")
         || '<div class="card muted">No machines yet. Add the first one with “+ New”.</div>'}`;
     app.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => (location.hash = "machine=" + b.dataset.m)));
   }
-  async function viewMachine(id) {
+  async function viewMachine(id) { const H = location.hash;
     const isNew = id === "new";
     const m = isNew ? { code: "", name: "", kind: "MOULD", plant_unit: "Injection Molding", is_active: true } : must(await core().from("machines").select("*").eq("id", id).single());
     const ro = isNew ? !can("core", "add") : !can("core", "edit");
     const t = (k, label, extra) => `<div><label for="m-${k}">${label}</label><input type="text" id="m-${k}" value="${esc(m[k] == null ? "" : m[k])}" ${ro ? "disabled" : ""} ${extra || ""} /></div>`;
-    app.innerHTML = `<a class="btn ghost small" href="#machines">← Machines</a><div class="card" style="margin-top:12px"><h1>${isNew ? "New machine / die / mould" : esc(m.name)}</h1>
+    if (location.hash !== H) return; app.innerHTML = `<a class="btn ghost small" href="#machines">← Machines</a><div class="card" style="margin-top:12px"><h1>${isNew ? "New machine / die / mould" : esc(m.name)}</h1>
       ${ro ? lockNote("You need Masters permission to change machines.") : ""}
       <div class="grid2"><div><label for="m-code">Code</label><input type="text" id="m-code" value="${esc(m.code)}" maxlength="20" ${isNew && !ro ? "" : "disabled"} placeholder="like DIE-18-BC-01" /></div>
         ${t("name", "Name", 'maxlength="80"')}
@@ -423,6 +423,6 @@
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.href = "depl-portal.html"; });
 })();
 </script>
-<p class="foot">Build 2026-12-01.2</p>
+<p class="foot">Build 2026-12-01.4</p>
 </body>
 </html>

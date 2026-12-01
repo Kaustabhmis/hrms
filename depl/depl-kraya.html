@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#4f56d3" />
+<title>DEPL Kraya</title>
+<style>
+  :root { --bg:#f5f6fa; --surface:#fff; --border:#e3e6ee; --text:#0f1420; --muted:#5f6b80; --primary:#4f56d3; --primary-dark:#3c42ab; --primary-soft:#eceefc;
+    --ok:#1a7f37; --ok-soft:#e6f4ea; --warn:#9a6700; --warn-soft:#fff4d6; --bad:#b42318; --bad-soft:#fdecea; --radius:14px; --tap:48px; }
+  * { box-sizing:border-box; } html,body { margin:0; }
+  body { font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  .wrap { max-width:760px; margin:0 auto; padding:12px 16px 120px; }
+  .top { display:flex; align-items:center; gap:10px; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5; }
+  .top img { height:32px; } .top .title { font-weight:800; font-size:18px; flex:1; } .top .title span { color:var(--primary); }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:53px; z-index:4; }
+  .tabs a { flex:none; padding:8px 14px; border-radius:999px; text-decoration:none; color:var(--text); border:1px solid var(--border); font-size:14px; min-height:40px; display:flex; align-items:center; }
+  .tabs a.on { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .chip { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--primary-soft); color:var(--primary-dark); margin:2px 4px 2px 0; }
+  .chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)} .chip.gray{background:#eef0f4;color:#4a5568}
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+  h1 { font-size:22px; margin:4px 0; } h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:20px 0 10px; }
+  p { margin:6px 0; } .muted { color:var(--muted); } .small { font-size:13px; } .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:var(--tap); padding:10px 18px; border-radius:12px; border:1px solid transparent; background:var(--primary); color:#fff; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+  .btn:hover{background:var(--primary-dark)} .btn[disabled]{opacity:.55;cursor:not-allowed}
+  .btn.ghost{background:var(--surface);color:var(--text);border-color:var(--border)} .btn.ghost:hover{background:#f0f2f7}
+  .btn.danger{background:var(--bad)} .btn.small{min-height:40px;padding:6px 14px;font-size:14px} .full{width:100%}
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 6px; }
+  input[type=text],input[type=search],input[type=number],input[type=date],input[type=email],select,textarea { width:100%; min-height:var(--tap); padding:10px 12px; border:1px solid var(--border); border-radius:10px; font:inherit; background:#fff; }
+  textarea { min-height:80px; }
+  input:focus,select:focus,textarea:focus { outline:3px solid var(--primary-soft); border-color:var(--primary); }
+  input:disabled,select:disabled,textarea:disabled { background:#f6f7f9; color:#374151; }
+  .grid2 { display:grid; grid-template-columns:1fr; gap:0 14px; } @media (min-width:600px){ .grid2{grid-template-columns:1fr 1fr} }
+  .checks { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .checks label { display:flex; align-items:center; gap:8px; margin:0; padding:8px 12px; border:1px solid var(--border); border-radius:10px; min-height:44px; font-weight:500; cursor:pointer; }
+  .checks input { width:20px; height:20px; }
+  .filters { display:flex; gap:8px; overflow-x:auto; padding:4px 0 10px; }
+  .filters button { flex:none; min-height:40px; padding:6px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface); font:inherit; font-size:14px; cursor:pointer; }
+  .filters button.on { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .row { display:flex; gap:12px; align-items:center; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; margin-bottom:8px; cursor:pointer; font:inherit; color:inherit; }
+  .row:hover { border-color:var(--primary); } .row .main { flex:1; min-width:0; } .row .nm { font-weight:700; } .row .sub { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .note { background:var(--warn-soft); color:#5c4200; border-radius:10px; padding:10px 12px; margin:10px 0; font-size:14px; } .note.lock { background:#eef0f4; color:#374151; }
+  .sugg { display:flex; gap:10px; align-items:center; border-top:1px solid var(--border); padding:10px 0; } .sugg:first-child{border-top:0} .sugg .main{flex:1;min-width:0}
+  .sticky { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); z-index:6; }
+  .sticky .inner { max-width:760px; margin:0 auto; display:flex; gap:10px; }
+  #modal { position:fixed; inset:0; background:rgba(15,20,32,.5); display:none; align-items:flex-end; justify-content:center; z-index:30; }
+  @media (min-width:600px){ #modal{align-items:center} }
+  #modal .box { background:#fff; width:100%; max-width:520px; border-radius:16px 16px 0 0; padding:20px 16px calc(16px + env(safe-area-inset-bottom)); }
+  @media (min-width:600px){ #modal .box{border-radius:16px} }
+  #modal .acts { display:flex; gap:10px; margin-top:16px; } #modal .acts .btn { flex:1; }
+  #banner { display:none; position:fixed; left:0; right:0; top:0; z-index:50; background:#111827; color:#fff; padding:10px 16px; gap:12px; align-items:center; justify-content:center; }
+  #banner button { min-height:40px; padding:6px 16px; border-radius:10px; border:0; font-weight:700; background:#fff; color:#111827; cursor:pointer; }
+  #toast { position:fixed; left:16px; right:16px; bottom:84px; max-width:560px; margin:0 auto; padding:12px 16px; border-radius:12px; background:#111827; color:#fff; display:none; z-index:40; }
+  #toast.bad { background:var(--bad); }
+  .foot { color:var(--muted); font-size:12px; text-align:center; margin-top:28px; }
+  .stat { display:inline-block; min-width:120px; margin:0 12px 8px 0; } .stat b { display:block; font-size:22px; }
+</style>
+<style>
+  .seg { display:flex; gap:8px; } .seg button { flex:1; min-height:var(--tap); border-radius:12px; border:2px solid var(--border); background:#fff; font:inherit; font-weight:700; cursor:pointer; }
+  .seg button.on { border-color:var(--primary); background:var(--primary-soft); color:var(--primary-dark); }
+  .ta { position:relative; } .ta .list { position:absolute; left:0; right:0; top:100%; background:#fff; border:1px solid var(--border); border-radius:10px; z-index:10; max-height:280px; overflow:auto; box-shadow:0 8px 24px rgba(0,0,0,.08); }
+  .ta .list button { display:block; width:100%; text-align:left; padding:10px 12px; border:0; border-bottom:1px solid var(--border); background:#fff; font:inherit; cursor:pointer; min-height:44px; }
+  .ta .list button:hover { background:var(--primary-soft); }
+  .picked { display:flex; gap:10px; align-items:center; padding:10px 12px; border:1px solid var(--primary); background:var(--primary-soft); border-radius:10px; } .picked .main { flex:1; min-width:0; }
+  .pl { border:1px solid var(--border); border-radius:12px; padding:12px; margin-top:10px; }
+  .pl .head { display:flex; gap:8px; align-items:flex-start; } .pl .head .main { flex:1; min-width:0; }
+  .pl .nums { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } .pl .nums label { margin:8px 0 4px; font-size:12px; }
+  .pl .nums input, .pl .nums select { min-height:44px; padding:8px; }
+  .tot { display:flex; justify-content:space-between; font-weight:700; padding:6px 0; }
+  .kv { display:grid; grid-template-columns:140px 1fr; gap:6px 12px; font-size:15px; } .kv div:nth-child(odd) { color:var(--muted); }
+  .banner-back { background:var(--bad-soft); color:var(--bad); border-radius:10px; padding:12px; margin:10px 0; }
+  .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .acts .btn { flex:1; min-width:140px; }
+</style>
+</head>
+<body>
+<div id="banner">New version available <button type="button" id="reload">Reload</button></div>
+<div class="top"><a href="depl-portal.html" class="btn ghost small">← Portal</a><img src="vendor/depl-logo.png" alt="DEPL" /><div class="title">DEPL <span>Kraya</span></div></div>
+<nav class="tabs" id="tabs"><a href="#indents" data-t="indents">📝 Indents</a><a href="#pos" data-t="pos">🧾 Purchase orders</a><a href="#approve" data-t="approve">✅ To approve</a><a href="#grns" data-t="grns">📥 GRN</a><a href="#rules" data-t="rules">⚖️ Rules</a></nav>
+<div id="app" class="wrap"><p class="muted">Loading…</p></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+  const BUILD_ID = "2026-12-01.4";
+  const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
+  // Public anon key: safe in the browser, access is decided by row-level security on the server.
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
+  const GST = [0, 5, 12, 18, 28];
+  const PO_TONE = { DRAFT: "gray", SUBMITTED: "warn", SENT_BACK: "bad", APPROVED: "ok", RELEASED: "ok", CLOSED: "gray", CANCELLED: "gray" };
+  const PO_WORDS = { DRAFT: "Draft", SUBMITTED: "Waiting for approval", SENT_BACK: "Sent back", APPROVED: "Approved", RELEASED: "Sent to supplier", CLOSED: "Closed", CANCELLED: "Cancelled" };
+  const BACK_REASONS = ["Rate is too high", "Wrong supplier", "Quantity is wrong", "Check delivery date", "Payment terms not agreed"];
+  const CANCEL_REASONS = ["No longer needed", "Supplier cannot supply", "Entered twice by mistake", "Wrong invoice / material"];
+
+  const app = document.getElementById("app");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 3 }));
+  const money = (v) => (v == null ? "—" : "₹" + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const fmtDate = (v) => (v ? new Date(v).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
+  const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const addDays = (n) => new Date(Date.now() + 5.5 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+
+  async function checkBuild() { try { const r = await fetch("build.json?ts=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json();
+    if (j.build && j.build !== BUILD_ID) document.getElementById("banner").style.display = "flex"; } catch (_) {} }
+  document.getElementById("reload").addEventListener("click", () => location.reload());
+  setInterval(checkBuild, 300000); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
+  function toast(msg, bad) { const t = document.getElementById("toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block";
+    clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), bad ? 8000 : 3500); }
+  async function runOnce(btn, job) { if (btn.disabled) return; const label = btn.innerHTML; btn.disabled = true; btn.textContent = "Working…";
+    try { await job(); } catch (e) { toast(friendly(e), true); } finally { if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = label; } } }
+  function modal({ title, html, confirmText, tone, reasons }) {
+    return new Promise((resolve) => {
+      const box = document.getElementById("modal-box");
+      box.innerHTML = `<h1 style="font-size:20px">${esc(title)}</h1>${html || ""}
+        ${reasons ? `<div class="checks" style="margin:8px 0">${reasons.map((r) => `<button type="button" class="btn ghost small" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div><label for="m-reason">Reason (at least 5 letters)</label><input type="text" id="m-reason" maxlength="200" />` : ""}
+        <div class="acts"><button class="btn ghost" id="m-no">Cancel</button><button class="btn ${tone || ""}" id="m-yes">${esc(confirmText || "OK")}</button></div>`;
+      const w = document.getElementById("modal"); w.style.display = "flex";
+      const yes = document.getElementById("m-yes"), inp = document.getElementById("m-reason");
+      const check = () => { if (inp) yes.disabled = inp.value.trim().length < 5; }; check();
+      if (inp) inp.oninput = check;
+      box.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { inp.value = b.dataset.r; check(); }));
+      const done = (v) => { w.style.display = "none"; resolve(v); };
+      document.getElementById("m-no").onclick = () => done(null); yes.onclick = () => done(inp ? inp.value.trim() : true);
+    });
+  }
+  function friendly(e) { const m = (e && e.message) || String(e);
+    if (/row-level security|permission denied/.test(m)) return "You do not have permission to do that.";
+    if (/po_open_needs_validity/.test(m)) return "An open rate contract needs a valid-to date and a value cap.";
+    if (/grn_one_per_pass/.test(m)) return "This gate pass already has a GRN.";
+    return m; }
+
+  if (!window.supabase) { app.innerHTML = '<div class="card">vendor/supabase.js did not load.</div>'; return; }
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const kraya = () => sb.schema("kraya"), core = () => sb.schema("core"), gate = () => sb.schema("gate");
+  const must = (r) => { if (r.error) throw r.error; return r.data; };
+  let me = null, rules = [];
+  const can = (mod, act) => me && (me.role === "DIRECTOR" || me.role === "ADMIN" || (me.role === "STAFF" && me.permissions_json[mod] && me.permissions_json[mod][act] === true));
+  // Mirrors kraya.can_approve: Director always; otherwise the value band's role.
+  const canApprove = (v) => me.role === "DIRECTOR" || rules.some((r) => v >= r.min_value && (r.max_value == null || v <= r.max_value) && r.approver_role === me.role);
+
+  function typeahead(host, { placeholder, search, label, onPick }) {
+    host.innerHTML = `<div class="ta"><input type="search" placeholder="${esc(placeholder)}" autocomplete="off" /><div class="list" hidden></div></div>`;
+    const inp = host.querySelector("input"), list = host.querySelector(".list"); let t;
+    inp.oninput = () => { clearTimeout(t); const q = inp.value.trim(); if (q.length < 2) { list.hidden = true; return; }
+      t = setTimeout(async () => { try { const rows = await search(q); list.innerHTML = rows.length ? rows.map((r, i) => `<button type="button" data-i="${i}">${label(r)}</button>`).join("") : '<div class="muted small" style="padding:10px">Nothing found in the master list.</div>';
+        list.hidden = false; list.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { list.hidden = true; onPick(rows[Number(b.dataset.i)]); })); } catch (e) { toast(friendly(e), true); } }, 250); };
+  }
+  const like = (q) => `%${q.replace(/[%_,()]/g, " ")}%`;
+  const searchVendors = async (q) => must(await core().from("parties").select("id, code, name, gstin, credit_days, payment_terms").eq("is_active", true).eq("is_vendor", true).or(`name.ilike.${like(q)},gstin.ilike.${like(q)},code.ilike.${like(q)}`).order("name").limit(10));
+  const searchItems = async (q) => must(await core().from("items").select("id, code, name, uom, item_class").eq("is_active", true).neq("item_class", "FG").or(`name.ilike.${like(q)},code.ilike.${like(q)}`).order("name").limit(10));
+  const itemLabel = (i) => `<b>${esc(i.name)}</b><div class="small muted mono">${esc(i.code)} · ${esc(i.uom || "unit?")}</div>`;
+
+  // ---------- Indents ----------
+  async function viewIndents() { const H = location.hash;
+    const rows = must(await kraya().from("v_indents").select("*").order("raised_on", { ascending: false }).limit(200));
+    if (location.hash !== H) return; app.innerHTML = `<h1>Indents</h1><p class="muted small">Ask Purchase to buy something. Free stock is shown so nobody buys what we already have.</p>
+      ${can("kraya", "add") ? `<div class="card"><h2 style="margin-top:0">New indent</h2><div id="ita"></div><div id="ipick"></div>
+        <div class="grid2"><div><label for="iqty">Quantity</label><input type="number" id="iqty" min="0" step="any" inputmode="decimal" /></div><div><label for="ineed">Needed by</label><input type="date" id="ineed" min="${todayIST()}" value="${addDays(7)}" /></div></div>
+        <label for="ireason">Why?</label><input type="text" id="ireason" maxlength="200" placeholder="e.g. Line short for 18 inch wall plan" />
+        <div style="margin-top:12px"><button class="btn full" id="raise">Raise indent</button></div></div>` : ""}
+      ${rows.map((n) => `<div class="card"><div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><b>${esc(n.name)}</b><div class="small muted mono">${esc(n.indent_no)} · ${esc(n.code)}</div>
+          <div class="small">${fmt(n.qty)} ${esc(n.uom || "")} by ${esc(n.need_by)} · ${esc(n.reason)}</div>
+          <div class="small muted">When raised: ERP stock ${fmt(n.stock_seen && n.stock_seen.erp_on_hand)}, IMS ${fmt(n.stock_seen && n.stock_seen.ims_available)}, on order ${fmt(n.stock_seen && n.stock_seen.on_order)}</div></div>
+          <div><span class="chip ${n.status === "OPEN" ? "warn" : n.status === "ORDERED" ? "ok" : "gray"}">${esc(n.status === "ORDERED" ? "On " + (n.po_no || "PO") : n.status)}</span>
+          ${n.status === "OPEN" && can("kraya", "edit") ? `<br><button class="btn ghost small" data-cx="${n.id}" style="margin-top:6px">Cancel</button>` : ""}</div></div></div>`).join("") || '<div class="card muted">No indents yet.</div>'}`;
+    let item = null;
+    const pick = () => typeahead(document.getElementById("ita"), { placeholder: "Item: type name or code", search: searchItems, label: itemLabel,
+      onPick: async (i) => { item = i; document.getElementById("ita").innerHTML = ""; const st = (await sb.schema("kit").from("v_stock").select("available, zone").eq("item_id", i.id).maybeSingle()).data;
+        document.getElementById("ipick").innerHTML = `<div class="picked"><div class="main">${itemLabel(i)}<div class="small">IMS stock: ${st && st.available != null ? fmt(st.available) + " · " + esc(st.zone) : "not linked to IMS"}</div></div><button type="button" class="btn ghost small" id="ich">Change</button></div>`;
+        document.getElementById("ich").onclick = () => { item = null; document.getElementById("ipick").innerHTML = ""; pick(); }; } });
+    if (document.getElementById("ita")) pick();
+    const b = document.getElementById("raise");
+    if (b) b.onclick = () => runOnce(b, async () => {
+      if (!item) return toast("Choose the item from the list.", true);
+      const r = must(await kraya().rpc("raise_indent", { p_item_id: item.id, p_qty: Number(document.getElementById("iqty").value), p_need_by: document.getElementById("ineed").value, p_reason: document.getElementById("ireason").value }));
+      toast("Raised " + r.indent_no); viewIndents();
+    });
+    app.querySelectorAll("[data-cx]").forEach((x) => (x.onclick = () => runOnce(x, async () => {
+      const reason = await modal({ title: "Cancel this indent?", confirmText: "Cancel indent", tone: "danger", reasons: CANCEL_REASONS }); if (!reason) return;
+      must(await kraya().rpc("cancel_indent", { p_id: x.dataset.cx, p_reason: reason })); toast("Indent cancelled"); viewIndents(); })));
+  }
+
+  // ---------- PO list ----------
+  let poFilter = "open";
+  async function viewPos(onlyApprove) { const H = location.hash;
+    let rows = must(await kraya().from("v_po").select("*").order("created_on", { ascending: false }).limit(300));
+    if (onlyApprove) rows = rows.filter((p) => p.status === "SUBMITTED" && p.created_by !== me.user_id && canApprove(Number(p.po_value || 0)));
+    const F = { open: (p) => ["DRAFT", "SUBMITTED", "SENT_BACK", "APPROVED", "RELEASED"].includes(p.status), done: (p) => ["CLOSED", "CANCELLED"].includes(p.status), all: () => true };
+    const shown = onlyApprove ? rows : rows.filter(F[poFilter]);
+    if (location.hash !== H) return; app.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">${onlyApprove ? "Waiting for your approval" : "Purchase orders"}</h1>${!onlyApprove && can("kraya", "add") ? '<a class="btn small" href="#po=new">+ New PO</a>' : ""}</div>
+      ${onlyApprove ? '<p class="muted small">Submitted POs that you are allowed to approve. You never see your own PO here.</p>' : `<div class="filters">${[["open", "Open"], ["done", "Closed / cancelled"], ["all", "All"]].map(([k, w]) => `<button data-f="${k}" class="${poFilter === k ? "on" : ""}">${w} (${rows.filter(F[k]).length})</button>`).join("")}</div>`}
+      ${shown.map((p) => `<button class="row" data-p="${p.id}"><div class="main"><div class="nm">${esc(p.vendor_name)}</div><div class="sub mono">${esc(p.po_no)} · ${esc(p.po_date)} · ${p.lines} line${p.lines == 1 ? "" : "s"}${p.po_type === "OPEN" ? " · rate contract" : ""}</div>
+        <div><span class="chip ${PO_TONE[p.status]}">${esc(PO_WORDS[p.status])}</span><span class="chip gray">${money(p.po_value)}</span></div></div></button>`).join("") || `<div class="card muted">${onlyApprove ? "Nothing waiting for you." : "No POs here."}</div>`}`;
+    app.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { poFilter = b.dataset.f; viewPos(false); }));
+    app.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => (location.hash = "po=" + b.dataset.p)));
+  }
+
+  // ---------- PO editor ----------
+  async function editPo(id) { const H = location.hash;
+    let po = { po_type: "FIXED", vendor_id: null }, lines = [];
+    if (id !== "new") { po = must(await kraya().from("v_po").select("*").eq("id", id).single()); lines = must(await kraya().from("v_po_lines").select("*").eq("po_id", id).order("line_no"));
+      if (!["DRAFT", "SENT_BACK"].includes(po.status)) { location.hash = "po=" + id; return; } }
+    const st = { vendor: po.vendor_id ? { id: po.vendor_id, name: po.vendor_name, gstin: po.vendor_gstin } : null, type: po.po_type,
+      lines: lines.map((l) => ({ item_id: l.item_id, code: l.code, name: l.name, uom: l.uom, qty: l.qty, rate: l.rate, disc_pct: l.disc_pct, gst_pct: l.gst_pct, indent_id: l.indent_id })) };
+    const openIndents = must(await kraya().from("v_indents").select("*").eq("status", "OPEN").order("need_by"));
+    if (location.hash !== H) return; app.innerHTML = `<a class="btn ghost small" href="#pos">← POs</a><h1>${id === "new" ? "New purchase order" : "Edit " + esc(po.po_no)}</h1>
+      ${po.status === "SENT_BACK" ? `<div class="banner-back"><b>Sent back:</b> ${esc(po.sent_back_reason)}</div>` : ""}
+      <div class="card"><label>Supplier</label><div id="vend"></div>
+        <label>Type</label><div class="seg" id="type"><button type="button" data-t="FIXED">Fixed quantity</button><button type="button" data-t="OPEN">Open rate contract</button></div>
+        <div id="openf" class="grid2"><div><label for="vto">Valid to</label><input type="date" id="vto" value="${esc(po.valid_to || "")}" /></div><div><label for="cap">Value cap ₹</label><input type="number" id="cap" min="0" step="any" value="${po.value_cap || ""}" /></div></div>
+        <div class="grid2"><div><label for="dby">Deliver by</label><input type="date" id="dby" value="${esc(po.delivery_by || "")}" /></div><div><label for="cd">Credit days</label><input type="number" id="cd" min="0" max="365" value="${po.credit_days == null ? "" : po.credit_days}" /></div>
+          <div><label for="pt">Payment terms</label><input type="text" id="pt" maxlength="120" value="${esc(po.payment_terms || "")}" /></div><div><label for="rmk">Remarks</label><input type="text" id="rmk" maxlength="200" value="${esc(po.remarks || "")}" /></div></div></div>
+      <h2>Items</h2><div class="card"><div id="ita"></div>
+        ${openIndents.length ? `<details style="margin-top:10px"><summary class="small">Add from open indents (${openIndents.length})</summary>${openIndents.map((n) => `<div class="lineitem" style="display:flex;gap:8px;align-items:center;margin-top:8px"><div style="flex:1;min-width:0"><b>${esc(n.name)}</b><div class="small muted">${esc(n.indent_no)} · ${fmt(n.qty)} ${esc(n.uom || "")} by ${esc(n.need_by)}</div></div><button type="button" class="btn ghost small" data-ind="${n.id}">Add</button></div>`).join("")}</details>` : ""}
+        <div id="lines"></div><div id="tot"></div></div>
+      <div class="sticky"><div class="inner"><button class="btn ghost full" id="save">Save draft</button><button class="btn full" id="submit">Save and submit</button></div></div>`;
+    const vend = document.getElementById("vend");
+    const pickV = () => typeahead(vend, { placeholder: "Supplier: type name, GSTIN or PTY code", search: searchVendors,
+      label: (p) => `<b>${esc(p.name)}</b><div class="small muted">${esc(p.code)} · ${esc(p.gstin || "No GSTIN")}</div>`,
+      onPick: (p) => { st.vendor = p; if (p.credit_days != null && document.getElementById("cd").value === "") document.getElementById("cd").value = p.credit_days;
+        if (p.payment_terms && !document.getElementById("pt").value) document.getElementById("pt").value = p.payment_terms; showV(); } });
+    const showV = () => { vend.innerHTML = `<div class="picked"><div class="main"><b>${esc(st.vendor.name)}</b><div class="small muted">${esc(st.vendor.gstin || "No GSTIN")}</div></div><button type="button" class="btn ghost small" id="vch">Change</button></div>`;
+      document.getElementById("vch").onclick = () => { st.vendor = null; pickV(); }; };
+    st.vendor ? showV() : pickV();
+    const setType = () => { document.querySelectorAll("#type button").forEach((b) => b.classList.toggle("on", b.dataset.t === st.type)); document.getElementById("openf").style.display = st.type === "OPEN" ? "" : "none"; draw(); };
+    document.querySelectorAll("#type button").forEach((b) => (b.onclick = () => { st.type = b.dataset.t; setType(); }));
+    function draw() {
+      document.getElementById("lines").innerHTML = st.lines.map((l, i) => `<div class="pl"><div class="head"><div class="main">${itemLabel(l)}${l.indent_id ? '<span class="chip">from indent</span>' : ""}</div><button type="button" class="btn ghost small" data-x="${i}">✕</button></div>
+        <div class="nums"><div><label>Qty ${st.type === "OPEN" ? "(optional)" : ""}</label><input type="number" min="0" step="any" data-k="qty" data-i="${i}" value="${l.qty == null ? "" : l.qty}" inputmode="decimal" /></div>
+          <div><label>Rate ₹</label><input type="number" min="0" step="any" data-k="rate" data-i="${i}" value="${l.rate == null ? "" : l.rate}" inputmode="decimal" /></div>
+          <div><label>Disc %</label><input type="number" min="0" max="100" step="any" data-k="disc_pct" data-i="${i}" value="${l.disc_pct || 0}" inputmode="decimal" /></div>
+          <div><label>GST %</label><select data-k="gst_pct" data-i="${i}">${GST.map((g) => `<option ${Number(l.gst_pct == null ? 18 : l.gst_pct) === g ? "selected" : ""}>${g}</option>`).join("")}</select></div></div></div>`).join("") || '<p class="muted small" style="margin-top:10px">No items yet.</p>';
+      document.querySelectorAll("[data-k]").forEach((x) => (x.oninput = x.onchange = () => { st.lines[Number(x.dataset.i)][x.dataset.k] = x.value === "" ? null : Number(x.value); total(); }));
+      document.querySelectorAll("[data-x]").forEach((x) => (x.onclick = () => { st.lines.splice(Number(x.dataset.x), 1); draw(); }));
+      total();
+    }
+    function total() {
+      let base = 0, tax = 0; st.lines.forEach((l) => { const net = (l.rate || 0) * (1 - (l.disc_pct || 0) / 100) * (l.qty || 0); base += net; tax += net * ((l.gst_pct == null ? 18 : l.gst_pct) / 100); });
+      document.getElementById("tot").innerHTML = st.type === "OPEN" ? '<p class="small muted">Rate contract: value for approval = value cap.</p>' : `<div class="tot"><span>Before GST</span><span>${money(base)}</span></div><div class="tot"><span>GST</span><span>${money(tax)}</span></div><div class="tot" style="font-size:18px"><span>PO value</span><span>${money(base + tax)}</span></div>`;
+    }
+    const itemTa = () => typeahead(document.getElementById("ita"), { placeholder: "Add an item: type name or code", search: searchItems, label: itemLabel,
+      onPick: (i) => { if (st.lines.some((l) => l.item_id === i.id)) return toast("That item is already on the PO.", true); st.lines.push({ item_id: i.id, code: i.code, name: i.name, uom: i.uom, qty: null, rate: null, disc_pct: 0, gst_pct: 18 }); draw(); itemTa(); } });
+    itemTa();
+    app.querySelectorAll("[data-ind]").forEach((b) => (b.onclick = () => { const n = openIndents.find((x) => x.id === b.dataset.ind);
+      if (st.lines.some((l) => l.item_id === n.item_id)) return toast("That item is already on the PO.", true);
+      st.lines.push({ item_id: n.item_id, code: n.code, name: n.name, uom: n.uom, qty: n.qty, rate: null, disc_pct: 0, gst_pct: 18, indent_id: n.id }); b.disabled = true; draw(); }));
+    setType();
+    const doSave = async (submit) => {
+      if (!st.vendor) return toast("Choose the supplier from the list.", true);
+      if (st.lines.some((l) => l.rate == null)) return toast("Type a rate on every line.", true);
+      const p = { vendor_id: st.vendor.id, po_type: st.type, valid_to: document.getElementById("vto").value || null, value_cap: document.getElementById("cap").value || null,
+        delivery_by: document.getElementById("dby").value || null, credit_days: document.getElementById("cd").value === "" ? null : Number(document.getElementById("cd").value),
+        payment_terms: document.getElementById("pt").value, remarks: document.getElementById("rmk").value };
+      const r = must(await kraya().rpc("save_po", { p_po_id: id === "new" ? null : id, p, p_lines: st.lines.map((l) => ({ item_id: l.item_id, qty: l.qty, rate: l.rate, disc_pct: l.disc_pct, gst_pct: l.gst_pct, indent_id: l.indent_id || null })) }));
+      if (submit) must(await kraya().rpc("po_action", { p_po_id: r.id, p_action: "SUBMIT" }));
+      toast(submit ? r.po_no + " submitted for approval" : "Saved " + r.po_no); location.hash = "po=" + r.id;
+    };
+    const s1 = document.getElementById("save"), s2 = document.getElementById("submit");
+    s1.onclick = () => runOnce(s1, () => doSave(false)); s2.onclick = () => runOnce(s2, () => doSave(true));
+  }
+
+  // ---------- PO detail ----------
+  async function viewPo(id) { const H = location.hash;
+    const po = must(await kraya().from("v_po").select("*").eq("id", id).single());
+    const lines = must(await kraya().from("v_po_lines").select("*").eq("po_id", id).order("line_no"));
+    const val = Number(po.po_value || 0), mine = po.created_by === me.user_id;
+    const kv = (k, v) => `<div>${k}</div><div>${v == null || v === "" ? '<span class="muted">—</span>' : v}</div>`;
+    const acts = [];
+    if (["DRAFT", "SENT_BACK"].includes(po.status) && can("kraya", "add")) acts.push(`<a class="btn ghost" href="#po-edit=${id}">Edit</a>`, `<button class="btn" data-a="SUBMIT">Submit for approval</button>`);
+    if (po.status === "SUBMITTED" && !mine && canApprove(val)) acts.push(`<button class="btn" data-a="APPROVE" style="background:var(--ok)">Approve</button>`, `<button class="btn ghost" data-a="SEND_BACK" style="color:var(--bad)">Send back</button>`);
+    if (po.status === "APPROVED" && can("kraya", "edit")) acts.push(`<button class="btn" data-a="RELEASE">Release to supplier</button>`);
+    if (po.status === "RELEASED" && can("kraya", "edit")) acts.push(`<button class="btn ghost" data-a="CLOSE">Short-close</button>`);
+    if (!["CLOSED", "CANCELLED"].includes(po.status) && can("kraya", "edit")) acts.push(`<button class="btn ghost" data-a="CANCEL" style="color:var(--bad)">Cancel PO</button>`);
+    if (location.hash !== H) return; app.innerHTML = `<a class="btn ghost small" href="#pos">← POs</a>
+      <div class="card" style="margin-top:12px"><span class="chip ${PO_TONE[po.status]}">${esc(PO_WORDS[po.status])}</span>${po.po_type === "OPEN" ? '<span class="chip">Open rate contract</span>' : ""}
+        <h1 class="mono">${esc(po.po_no)}</h1><p><b>${esc(po.vendor_name)}</b> <span class="small muted">${esc(po.vendor_gstin || "")}</span></p>
+        ${po.status === "SENT_BACK" ? `<div class="banner-back"><b>Sent back ${esc(fmtDate(po.sent_back_at))}:</b> ${esc(po.sent_back_reason)}</div>` : ""}
+        ${po.status === "SUBMITTED" && mine ? '<div class="note lock">You made this PO, so someone else must approve it.</div>' : ""}
+        ${po.status === "SUBMITTED" && !mine && !canApprove(val) ? `<div class="note lock">A PO of ${money(val)} needs a higher approver.</div>` : ""}
+        <div class="kv">${kv("PO value", "<b>" + money(val) + "</b>" + (po.po_type === "OPEN" ? " (cap)" : " incl. GST"))}${kv("PO date", esc(po.po_date))}${kv("Deliver by", esc(po.delivery_by))}
+          ${po.po_type === "OPEN" ? kv("Valid to", esc(po.valid_to)) : ""}${kv("Payment", esc([po.payment_terms, po.credit_days != null ? po.credit_days + " days credit" : ""].filter(Boolean).join(" · ")))}${kv("Remarks", esc(po.remarks))}
+          ${kv("Made", esc(fmtDate(po.created_on)))}${po.approved_at ? kv("Approved", esc(fmtDate(po.approved_at))) : ""}${po.released_at ? kv("Released", esc(fmtDate(po.released_at))) : ""}${po.closed_reason ? kv("Closed", esc(po.closed_reason)) : ""}${po.cancel_reason ? kv("Cancelled", esc(po.cancel_reason)) : ""}</div>
+        ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div>
+      <h2>Items</h2><div class="card">${lines.map((l) => `<div class="pl" style="margin-top:0;margin-bottom:8px"><div class="head"><div class="main">${itemLabel(l)}</div><div class="num"><b>${l.qty == null ? "open" : fmt(l.qty)}</b> ${esc(l.uom || "")}</div></div>
+          <div class="small">Rate ₹${fmt(l.rate)}${Number(l.disc_pct) ? " − " + fmt(l.disc_pct) + "% = ₹" + fmt(l.net_rate) : ""} · GST ${fmt(l.gst_pct)}%</div>
+          ${l.qty != null ? `<div class="small">Received <b>${fmt(l.received_qty)}</b> · pending <b>${fmt(l.pending_qty)}</b></div>` : `<div class="small">Received <b>${fmt(l.received_qty)}</b></div>`}</div>`).join("")}</div>`;
+    app.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => runOnce(b, async () => {
+      const a = b.dataset.a; let reason = null;
+      if (a === "SEND_BACK") { reason = await modal({ title: "Send back for correction", html: "<p>Say what the maker must fix. They will see this on the PO.</p>", confirmText: "Send back", tone: "danger", reasons: BACK_REASONS }); if (!reason) return; }
+      if (a === "CANCEL" || a === "CLOSE") { reason = await modal({ title: a === "CANCEL" ? "Cancel this PO?" : "Short-close this PO?", html: a === "CLOSE" ? "<p>Nothing more will be received on it.</p>" : "<p>The PO stays on record as cancelled.</p>", confirmText: a === "CANCEL" ? "Cancel PO" : "Short-close", tone: "danger", reasons: CANCEL_REASONS }); if (!reason) return; }
+      if (a === "APPROVE" && !(await modal({ title: `Approve ${po.po_no}?`, html: `<p>${esc(po.vendor_name)} · <b>${money(val)}</b></p>`, confirmText: "Approve" }))) return;
+      if (a === "RELEASE" && !(await modal({ title: "Release to supplier?", html: "<p>After this, Stores can receive material against this PO.</p>", confirmText: "Release" }))) return;
+      must(await kraya().rpc("po_action", { p_po_id: id, p_action: a, p_reason: reason }));
+      toast({ SUBMIT: "Submitted", APPROVE: "Approved", SEND_BACK: "Sent back", RELEASE: "Released", CLOSE: "Short-closed", CANCEL: "Cancelled" }[a]); viewPo(id);
+    })));
+  }
+
+  // ---------- GRN ----------
+  async function viewGrns() { const H = location.hash;
+    const rows = must(await kraya().from("v_grn").select("*").order("created_on", { ascending: false }).limit(200));
+    const passes = can("kraya", "add") ? must(await gate().from("v_passes").select("*").eq("status", "OPEN").eq("direction", "IN").eq("purpose", "PURCHASE").order("entered_on", { ascending: false })) : [];
+    const T = { DRAFT: "warn", APPROVED: "ok", CANCELLED: "gray" };
+    if (location.hash !== H) return; app.innerHTML = `<h1>Goods receipt (GRN)</h1><p class="muted small">Every GRN starts from a gate pass. Approving it adds the stock.</p>
+      ${passes.length ? `<h2>Trucks at the gate, waiting for GRN (${passes.length})</h2>${passes.map((g) => `<a class="row" href="#grn-new=${g.id}" style="text-decoration:none"><div class="main"><div class="nm">${esc(g.party_name)}</div><div class="sub mono">${esc(g.pass_no)} · ${esc(g.vehicle_no)} · ${esc(fmtDate(g.entered_on))}</div></div><span class="btn small">Make GRN →</span></a>`).join("")}` : ""}
+      <h2>GRNs</h2>${rows.map((h) => `<button class="row" data-g="${h.id}"><div class="main"><div class="nm">${esc(h.vendor_name)}</div><div class="sub mono">${esc(h.grn_no)} · gate ${esc(h.pass_no)} · ${esc(h.grn_date)}</div>
+        <div><span class="chip ${T[h.status]}">${esc(h.status)}</span><span class="chip gray">${money(h.grn_value)}</span></div></div></button>`).join("") || '<div class="card muted">No GRNs yet.</div>'}`;
+    app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => (location.hash = "grn=" + b.dataset.g)));
+  }
+
+  async function editGrn(passId, grnId) { const H = location.hash;
+    let grn = null, existing = [];
+    if (grnId) { grn = must(await kraya().from("v_grn").select("*").eq("id", grnId).single()); existing = must(await kraya().from("grn_lines").select("*").eq("grn_id", grnId)); passId = grn.gate_pass_id; }
+    const g = must(await gate().from("v_passes").select("*").eq("id", passId).single());
+    const pos = must(await kraya().from("v_po").select("id, po_no, po_date, po_type").eq("vendor_id", g.party_id).eq("status", "RELEASED"));
+    const pl = pos.length ? must(await kraya().from("v_po_lines").select("*").in("po_id", pos.map((p) => p.id)).order("line_no")) : [];
+    const gl = must(await gate().from("pass_lines").select("item_id, qty").eq("pass_id", passId));
+    const qOf = (l) => { const e = existing.find((x) => x.po_line_id === l.id); if (e) return e.qty; return ""; };
+    if (location.hash !== H) return; app.innerHTML = `<a class="btn ghost small" href="#grns">← GRNs</a><h1>${grn ? "Edit " + esc(grn.grn_no) : "New GRN"}</h1>
+      <div class="card"><b>${esc(g.party_name)}</b><div class="small muted mono">Gate ${esc(g.pass_no)} · ${esc(g.vehicle_no)} · net ${fmt(g.wb_net_kg)} kg · challan ${esc(g.challan_no || "—")}</div>
+        <div class="grid2"><div><label for="inv">Supplier invoice number</label><input type="text" id="inv" maxlength="40" value="${esc(grn ? grn.invoice_no || "" : g.challan_no || "")}" /></div>
+          <div><label for="invd">Invoice date</label><input type="date" id="invd" max="${todayIST()}" value="${esc(grn ? grn.invoice_date || "" : g.challan_date || "")}" /></div></div>
+        <label for="grm">Remarks</label><input type="text" id="grm" maxlength="200" value="${esc(grn ? grn.remarks || "" : "")}" /></div>
+      <h2>What came in, against which PO</h2>
+      ${pl.length ? `<div class="card">${pl.map((l) => { const p = pos.find((x) => x.id === l.po_id); const atGate = gl.find((x) => x.item_id === l.item_id);
+          return `<div class="pl" style="margin-top:0;margin-bottom:8px"><div class="head"><div class="main">${itemLabel(l)}<div class="small">${esc(p.po_no)} · ₹${fmt(l.net_rate)} · ${l.qty == null ? "open contract" : "pending <b>" + fmt(l.pending_qty) + "</b> of " + fmt(l.qty)}${atGate ? ` · gate says ${fmt(atGate.qty)}` : ""}</div></div></div>
+            <label>Received now (${esc(l.uom || "")})</label><input type="number" min="0" step="any" inputmode="decimal" data-l="${l.id}" data-max="${l.pending_qty == null ? "" : l.pending_qty}" value="${qOf(l)}" placeholder="0" /></div>`; }).join("")}</div>`
+        : `<div class="note">This supplier has no PO released to them. Purchase must release a PO first.</div>`}
+      ${pl.length ? '<div class="sticky"><div class="inner"><button class="btn full" id="save">Save GRN (draft)</button></div></div>' : ""}`;
+    const s = document.getElementById("save");
+    if (s) s.onclick = () => runOnce(s, async () => {
+      const lines = [...document.querySelectorAll("[data-l]")].filter((x) => Number(x.value) > 0).map((x) => ({ po_line_id: x.dataset.l, qty: Number(x.value), max: x.dataset.max }));
+      if (!lines.length) return toast("Type the received quantity on at least one line.", true);
+      const over = lines.find((l) => l.max !== "" && l.qty > Number(l.max));
+      if (over) return toast("A line is more than its pending PO quantity. The server will refuse it.", true);
+      const r = must(await kraya().rpc("save_grn", { p_grn_id: grnId || null, p: { gate_pass_id: passId, invoice_no: document.getElementById("inv").value, invoice_date: document.getElementById("invd").value || null, remarks: document.getElementById("grm").value },
+        p_lines: lines.map((l) => ({ po_line_id: l.po_line_id, qty: l.qty })) }));
+      toast("Saved " + r.grn_no); location.hash = "grn=" + r.id;
+    });
+  }
+
+  async function viewGrn(id) { const H = location.hash;
+    const h = must(await kraya().from("v_grn").select("*").eq("id", id).single());
+    const lines = must(await kraya().from("v_grn_lines").select("*").eq("grn_id", id).order("line_no"));
+    const kv = (k, v) => `<div>${k}</div><div>${v == null || v === "" ? '<span class="muted">—</span>' : v}</div>`;
+    if (location.hash !== H) return; app.innerHTML = `<a class="btn ghost small" href="#grns">← GRNs</a>
+      <div class="card" style="margin-top:12px"><span class="chip ${{ DRAFT: "warn", APPROVED: "ok", CANCELLED: "gray" }[h.status]}">${esc(h.status)}</span>
+        <h1 class="mono">${esc(h.grn_no)}</h1><p><b>${esc(h.vendor_name)}</b></p>
+        ${h.status === "CANCELLED" ? `<div class="note lock">Cancelled ${esc(fmtDate(h.cancelled_at))}: ${esc(h.cancel_reason)}. Its stock was reversed.</div>` : ""}
+        <div class="kv">${kv("Gate pass", esc(h.pass_no) + " · " + esc(h.vehicle_no))}${kv("Invoice", esc([h.invoice_no, h.invoice_date].filter(Boolean).join(" · ")))}${kv("Value", money(h.grn_value) + " before GST")}
+          ${kv("Made", esc(fmtDate(h.created_on)))}${h.approved_at ? kv("Approved", esc(fmtDate(h.approved_at))) : ""}${kv("Remarks", esc(h.remarks))}</div>
+        <div class="acts">${h.status === "DRAFT" && can("kraya", "add") ? `<a class="btn ghost" href="#grn-edit=${id}">Edit</a>` : ""}${h.status === "DRAFT" && can("kraya", "edit") ? '<button class="btn" id="appr" style="background:var(--ok)">Approve and add stock</button>' : ""}
+          ${h.status !== "CANCELLED" && can("kraya", "edit") ? '<button class="btn ghost" id="cx" style="color:var(--bad)">Cancel GRN</button>' : ""}</div></div>
+      <h2>Lines</h2><div class="card">${lines.map((l) => `<div class="pl" style="margin-top:0;margin-bottom:8px"><div class="head"><div class="main">${itemLabel(l)}<div class="small">${esc(l.po_no)} · ₹${fmt(l.rate)}</div></div><div class="num"><b>${fmt(l.qty)}</b> ${esc(l.uom || "")}</div></div></div>`).join("")}</div>`;
+    const a = document.getElementById("appr");
+    if (a) a.onclick = () => runOnce(a, async () => {
+      if (!(await modal({ title: `Approve ${h.grn_no}?`, html: `<p>This <b>adds stock</b> for ${lines.length} item${lines.length > 1 ? "s" : ""} and closes gate pass ${esc(h.pass_no)}:</p>${lines.map((l) => `<div class="small">+${fmt(l.qty)} ${esc(l.uom || "")} ${esc(l.name)}</div>`).join("")}`, confirmText: "Yes, add stock" }))) return;
+      must(await kraya().rpc("approve_grn", { p_grn_id: id })); toast("Approved. Stock added."); viewGrn(id);
+    });
+    const c = document.getElementById("cx");
+    if (c) c.onclick = () => runOnce(c, async () => {
+      const reason = await modal({ title: `Cancel ${h.grn_no}?`, html: h.status === "APPROVED" ? "<p>This <b>takes the stock back out</b> and reopens the gate pass. It is refused if the stock was already used.</p>" : "<p>The draft stays on record as cancelled.</p>", confirmText: "Cancel GRN", tone: "danger", reasons: CANCEL_REASONS });
+      if (!reason) return;
+      must(await kraya().rpc("cancel_grn", { p_grn_id: id, p_reason: reason })); toast("GRN cancelled"); viewGrn(id);
+    });
+  }
+
+  async function viewRules() { const H = location.hash;
+    if (location.hash !== H) return; app.innerHTML = `<h1>Approval rules</h1><p class="muted small">Who may approve a PO, by value including GST. Directors can approve any value. Nobody approves their own PO.</p>
+      <div class="card">${rules.map((r) => `<div class="pl" style="margin-top:0;margin-bottom:8px"><b>${money(r.min_value)} to ${r.max_value == null ? "any amount" : money(r.max_value)}</b><div class="small">${r.approver_role === "ADMIN" ? "An Admin or a Director" : "A Director"}</div></div>`).join("")}</div>
+      <p class="small muted">To change these limits, ask MIS. They are stored as data in kraya.approval_rules.</p>`;
+  }
+
+  async function route() {
+    const h = location.hash.replace(/^#/, "") || "pos";
+    const [k, v] = h.split("=");
+    const tab = { po: "pos", "po-edit": "pos", grn: "grns", "grn-new": "grns", "grn-edit": "grns" }[k] || k;
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.t === tab));
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    try {
+      if (k === "indents") await viewIndents();
+      else if (k === "approve") await viewPos(true);
+      else if (k === "po") await (v === "new" ? editPo("new") : viewPo(v));
+      else if (k === "po-edit") await editPo(v);
+      else if (k === "grns") await viewGrns();
+      else if (k === "grn-new") await editGrn(v, null);
+      else if (k === "grn-edit") await editGrn(null, v);
+      else if (k === "grn") await viewGrn(v);
+      else if (k === "rules") await viewRules();
+      else await viewPos(false);
+    } catch (e) { app.innerHTML = `<div class="card">Could not load: ${esc(friendly(e))}</div>`; }
+    window.scrollTo(0, 0);
+  }
+  (async function start() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { app.innerHTML = '<div class="card"><h1>Please sign in</h1><a class="btn" href="depl-portal.html">Go to sign in</a></div>'; return; }
+    me = (await sb.schema("adm").from("users").select("*").eq("user_id", data.session.user.id).maybeSingle()).data;
+    if (!me || !me.is_active || !can("kraya", "view")) { app.innerHTML = '<div class="card"><h1>No access</h1><p>You do not have permission to open Kraya.</p><a class="btn" href="depl-portal.html">Back to the portal</a></div>'; return; }
+    rules = must(await kraya().from("approval_rules").select("*").eq("doc_type", "PO").order("min_value"));
+    window.addEventListener("hashchange", route); route();
+  })();
+  sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.href = "depl-portal.html"; });
+})();
+</script>
+<p class="foot">Build 2026-12-01.4</p>
+</body>
+</html>

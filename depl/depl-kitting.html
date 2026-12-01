@@ -61,7 +61,7 @@
 <div class="top"><a href="depl-portal.html" class="btn ghost small">← Portal</a><img src="vendor/depl-logo.png" alt="DEPL" /><div class="title">Kitting <span>360</span></div></div>
 <nav class="tabs" id="tabs">
   <a href="#home" data-t="home">📊 Dashboard</a><a href="#kit" data-t="kit">✅ Full Kitting</a><a href="#make" data-t="make">🤔 Should I make this?</a>
-  <a href="#bom" data-t="bom">🧩 BOM</a><a href="#stock" data-t="stock">📦 Live Inventory</a><a href="#import" data-t="import">⬆️ Import BOM</a>
+  <a href="#bom" data-t="bom">🧩 BOM</a><a href="#stock" data-t="stock">📦 Live Inventory</a><a href="#ledger" data-t="ledger">📒 Stock ledger</a><a href="#import" data-t="import">⬆️ Import BOM</a>
 </nav>
 <div id="app" class="wrap"><p class="muted">Loading…</p></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
@@ -71,7 +71,7 @@
 <script>
 (function () {
   "use strict";
-  const BUILD_ID = "2026-12-01.2";
+  const BUILD_ID = "2026-12-01.4";
   const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
   // Public anon key: safe in the browser, access is decided by row-level security on the server.
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
@@ -121,13 +121,13 @@
     return g.length ? `<optgroup label="${t}">${g.map((f) => `<option value="${f.fg_item_id}" ${f.fg_item_id === sel ? "selected" : ""}>${esc(f.fg_name)} · ${esc(f.fg_code)}</option>`).join("")}</optgroup>` : ""; }).join("");
 
   // ---------- Dashboard ----------
-  async function viewHome() {
+  async function viewHome() { const H = location.hash;
     const [b, s] = await Promise.all([buildable(), stock()]);
     const used = s.filter((x) => x.bom_usage && x.bom_usage !== "Not used");
     const linked = used.filter((x) => x.zone !== "Not linked");
     const act = linked.filter((x) => x.zone === "Out" || x.zone === "Below 33%").sort((a, c) => (a.available_pct ?? -1e9) - (c.available_pct ?? -1e9));
     const pct = used.length ? Math.round(linked.length / used.length * 100) : 0;
-    app.innerHTML = `<h1>Kitting 360</h1><p class="muted small">Inventory, BOM and full-kit check for every fan. Stock comes live from the IMS ledger (MAX ERP → IMS) through the item links.</p>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Kitting 360</h1><p class="muted small">Inventory, BOM and full-kit check for every fan. Stock comes live from the IMS ledger (MAX ERP → IMS) through the item links.</p>
       <div class="stats">
         <div class="stat"><b>${b.length}</b><span>fans with a BOM</span></div>
         <div class="stat"><b>${linked.length}/${used.length}</b><span>BOM parts linked to IMS stock</span></div>
@@ -142,11 +142,11 @@
   }
 
   // ---------- Full Kitting ----------
-  async function viewKit(fgId, qty) {
+  async function viewKit(fgId, qty) { const H = location.hash;
     const b = await buildable();
     const sel = fgId || (b[0] && b[0].fg_item_id);
     const q = qty || 100;
-    app.innerHTML = `<h1>Full Kitting</h1><p class="muted small">Pick a fan and how many you want to make. Every part shows what is needed, what we have, and what is short.</p>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Full Kitting</h1><p class="muted small">Pick a fan and how many you want to make. Every part shows what is needed, what we have, and what is short.</p>
       <div class="card"><div class="grid2"><div><label for="fan">Fan</label><select id="fan">${fanOptions(b, sel)}</select></div>
         <div><label for="qty">How many fans?</label><input type="number" id="qty" min="1" step="1" value="${q}" inputmode="numeric" /></div></div>
         <div style="margin-top:12px"><button class="btn full" id="go">Check full kit</button></div></div><div id="res"></div>`;
@@ -174,10 +174,10 @@
   }
 
   // ---------- Should I make this? ----------
-  async function viewMake() {
+  async function viewMake() { const H = location.hash;
     const b = await buildable();
     const sorted = [...b].sort((x, y) => x.parts_not_linked - y.parts_not_linked || (y.can_make_linked || 0) - (x.can_make_linked || 0));
-    app.innerHTML = `<h1>Should I make this?</h1><p class="muted small">For every fan: how many can be made from the parts we can see, and which part runs out first. Fans with unlinked parts are a best case, not a promise.</p>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Should I make this?</h1><p class="muted small">For every fan: how many can be made from the parts we can see, and which part runs out first. Fans with unlinked parts are a best case, not a promise.</p>
       ${sorted.map((f) => `<a class="rowlink" href="#kit=${f.fg_item_id}&q=100"><div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">
           <b>${esc(f.fg_name)}</b><div class="small muted mono">${esc(f.fg_code)} · ${esc(f.spec || "")}</div>
           <div class="small">${f.parts_not_linked ? `<span class="chip warn">${f.parts_not_linked} of ${f.parts} parts not linked</span>` : '<span class="chip ok">All parts linked</span>'}${f.limiting_part ? ` Runs out first: <b>${esc(f.limiting_part)}</b>` : ""}</div></div>
@@ -185,14 +185,14 @@
   }
 
   // ---------- BOM ----------
-  async function viewBom(fgId) {
+  async function viewBom(fgId) { const H = location.hash;
     const b = await buildable();
     const sel = fgId || (b[0] && b[0].fg_item_id);
     const lines = must(await kit().from("v_bom").select("*").eq("fg_item_id", sel).order("line_no"));
     const f = b.find((x) => x.fg_item_id === sel) || {};
     const byClass = {}; lines.forEach((l) => (byClass[l.item_class] = (byClass[l.item_class] || []).concat(l)));
     const WORDS = { RM: "Raw material", BOP: "Bought-out parts", WIP: "Sub-assemblies", PACKING: "Packing", CONSUMABLE: "Consumables" };
-    app.innerHTML = `<h1>Bill of materials</h1>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Bill of materials</h1>
       <div class="card"><label for="fan">Fan</label><select id="fan">${fanOptions(b, sel)}</select>
         <p class="small muted" style="margin-top:10px">${esc(f.spec || "")} · version ${f.version || "?"} · ${lines.length} parts · from ${esc(lines[0] ? lines[0].src_ref : "")}</p></div>
       ${["RM", "WIP", "BOP", "CONSUMABLE", "PACKING"].filter((c) => byClass[c]).map((c) => `<h2>${WORDS[c]} (${byClass[c].length})</h2><div class="card">${byClass[c].map((l) =>
@@ -202,13 +202,13 @@
 
   // ---------- Live Inventory ----------
   let invZone = "all", invSearch = "";
-  async function viewStock() {
+  async function viewStock() { const H = location.hash;
     const s = (await stock()).filter((x) => x.bom_usage !== "Not used");
     const Z = ["all", "Out", "Below 33%", "33 to 66%", "66 to 100%", "Greater than 100%", "No max level", "Not linked"];
     const counts = {}; Z.forEach((z) => (counts[z] = z === "all" ? s.length : s.filter((x) => x.zone === z).length));
     const q = invSearch.toLowerCase();
     const shown = s.filter((x) => (invZone === "all" || x.zone === invZone) && (!q || (x.code + " " + x.name + " " + (x.ims_codes || []).join(" ")).toLowerCase().includes(q)));
-    app.innerHTML = `<h1>Live inventory</h1><p class="muted small">Available = IMS inward + opening − consumption, live. Band = available ÷ max level.</p>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Live inventory</h1><p class="muted small">Available = IMS inward + opening − consumption, live. Band = available ÷ max level.</p>
       <input type="search" id="q" placeholder="Search code, name or IMS code" value="${esc(invSearch)}" style="margin:8px 0" />
       <div class="filters">${Z.map((z) => `<button data-z="${esc(z)}" class="${invZone === z ? "on" : ""}">${z === "all" ? "All" : esc(z)} (${counts[z]})</button>`).join("")}</div>
       <div class="card">${shown.slice(0, 250).map((x) => `<div class="line"><div class="main"><div class="nm">${esc(x.name)}</div><div class="sub mono">${esc(x.code)}${x.ims_codes ? " · IMS " + esc(x.ims_codes.join(", ")) : ""}</div></div>
@@ -251,10 +251,10 @@
     return { sheet: name, fgs, items, lines, skipped, dup, size: sizeM ? Number(sizeM) : null };
   }
 
-  async function viewImport() {
+  async function viewImport() { const H = location.hash;
     const allowed = can("kit", "admin") && can("core", "add");
     const log = must(await kit().from("import_log").select("*").order("imported_at", { ascending: false }).limit(20));
-    app.innerHTML = `<h1>Import Master BOM</h1>
+    if (location.hash !== H) return; app.innerHTML = `<h1>Import Master BOM</h1>
       <p class="muted small">Upload the Master BOM Excel file (same layout as Master_BOM_18inch.xlsx, tab "BOM Sheet"). Items and fans are created or updated by code. A fan gets a new BOM version only when its parts or quantities changed; old versions are kept.</p>
       ${allowed ? `<div class="card"><label for="file">Master BOM file (.xlsx)</label><input type="file" id="file" accept=".xlsx,.xls" /><div id="prev"></div></div>`
         : '<div class="note lock">🔒 You need Kitting 360 “admin” and Masters “add” to import a Master BOM.</div>'}
@@ -294,6 +294,33 @@
     };
   }
 
+  // ---------- ERP stock ledger (append-only; GRN in, cancellations out) ----------
+  async function viewLedger(itemId) { const H = location.hash;
+    const onHand = must(await kit().from("v_on_hand").select("*").order("name"));
+    const sel = itemId || (onHand[0] && onHand[0].item_id);
+    const from = sessionStorage.getItem("lf") || new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const to = sessionStorage.getItem("lt") || new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    if (location.hash !== H) return; app.innerHTML = `<h1>Stock ledger</h1><p class="muted small">ERP stock, moved only by approved GRNs (in) and their cancellations (out). Every line says which document moved it. Nothing here can be edited.</p>
+      ${onHand.length ? `<div class="card"><label for="it">Item</label><select id="it">${onHand.map((o) => `<option value="${o.item_id}" ${o.item_id === sel ? "selected" : ""}>${esc(o.name)} · ${esc(o.code)} · on hand ${fmt(o.on_hand)}</option>`).join("")}</select>
+        <div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="lf">From</label><input type="date" id="lf" value="${from}" /></div><div><label for="lt">To</label><input type="date" id="lt" value="${to}" /></div></div></div><div id="led"></div>`
+        : '<div class="card muted">No stock movements yet. Stock appears here when Stores approves a GRN in Kraya.</div>'}`;
+    if (!onHand.length) return;
+    const draw = async () => {
+      const id = document.getElementById("it").value, f = document.getElementById("lf").value, t = document.getElementById("lt").value;
+      try { sessionStorage.setItem("lf", f); sessionStorage.setItem("lt", t); } catch (_) {}
+      const before = await all(() => kit().from("stock_ledger").select("qty").eq("item_id", id).lt("txn_date", f));
+      const rows = await all(() => kit().from("stock_ledger").select("*").eq("item_id", id).gte("txn_date", f).lte("txn_date", t).order("txn_date").order("id"));
+      const open = before.reduce((a, r) => a + Number(r.qty), 0);
+      const inn = rows.filter((r) => r.qty > 0).reduce((a, r) => a + Number(r.qty), 0), out = rows.filter((r) => r.qty < 0).reduce((a, r) => a - Number(r.qty), 0);
+      let run = open;
+      document.getElementById("led").innerHTML = `<div class="stats"><div class="stat"><b>${fmt(open)}</b><span>opening</span></div><div class="stat"><b>${fmt(inn)}</b><span>in</span></div><div class="stat"><b>${fmt(out)}</b><span>out</span></div><div class="stat"><b>${fmt(open + inn - out)}</b><span>closing</span></div></div>
+        <div class="card" style="margin-top:12px">${rows.map((r) => { run += Number(r.qty); return `<div class="line"><div class="main"><div class="nm">${esc(r.note || r.src_type)}</div><div class="sub">${esc(r.txn_date)} · ${esc(r.src_type === "GRN" ? "GRN approved" : r.src_type === "GRN_CANCEL" ? "GRN cancelled" : r.src_type)}${r.rate != null ? " · ₹" + fmt(r.rate) : ""}</div></div>
+          <div class="fig"><b style="color:${r.qty > 0 ? "var(--ok)" : "var(--bad)"}">${r.qty > 0 ? "+" : ""}${fmt(r.qty)}</b><br><span class="small muted">balance ${fmt(run)}</span></div></div>`; }).join("") || '<p class="muted">No movements in these dates.</p>'}</div>`;
+    };
+    ["it", "lf", "lt"].forEach((x) => (document.getElementById(x).onchange = draw));
+    draw();
+  }
+
   // ---------- router ----------
   async function route() {
     const h = location.hash.replace(/^#/, "") || "home";
@@ -307,6 +334,7 @@
       else if (k === "make") await viewMake();
       else if (k === "bom") await viewBom(v);
       else if (k === "stock") await viewStock();
+      else if (k === "ledger") await viewLedger(v);
       else if (k === "import") await viewImport();
       else await viewHome();
     } catch (e) { app.innerHTML = `<div class="err">Could not load: ${esc(e.message || e)}</div>`; }
@@ -323,6 +351,6 @@
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.href = "depl-portal.html"; });
 })();
 </script>
-<p class="foot">Build 2026-12-01.2</p>
+<p class="foot">Build 2026-12-01.4</p>
 </body>
 </html>
