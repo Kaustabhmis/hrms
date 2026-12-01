@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#4f56d3" />
+<title>DEPL Admin</title>
+<style>
+  :root {
+    --bg: #f5f6fa; --surface: #ffffff; --border: #e3e6ee; --text: #0f1420; --muted: #5f6b80;
+    --primary: #4f56d3; --primary-dark: #3c42ab; --primary-soft: #eceefc;
+    --ok: #1a7f37; --ok-soft: #e6f4ea; --warn: #9a6700; --warn-soft: #fff4d6; --bad: #b42318; --bad-soft: #fdecea;
+    --radius: 14px; --tap: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 120px; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .top img { height: 32px; } .top .title { font-weight: 800; font-size: 18px; flex: 1; } .top .title span { color: var(--primary); }
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--primary-soft); color: var(--primary-dark); margin: 2px 4px 2px 0; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); } .chip.warn { background: var(--warn-soft); color: var(--warn); } .chip.bad { background: var(--bad-soft); color: var(--bad); } .chip.gray { background: #eef0f4; color: #4a5568; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  h1 { font-size: 22px; margin: 4px 0; } h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 0 10px; }
+  p { margin: 6px 0; } .muted { color: var(--muted); } .small { font-size: 13px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding: 10px 18px; border-radius: 12px; border: 1px solid transparent; background: var(--primary); color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+  .btn:hover { background: var(--primary-dark); } .btn[disabled] { opacity: .55; cursor: not-allowed; }
+  .btn.ghost { background: var(--surface); color: var(--text); border-color: var(--border); } .btn.ghost:hover { background: #f0f2f7; }
+  .btn.danger { background: var(--bad); } .btn.ok { background: var(--ok); }
+  .btn.small { min-height: 40px; padding: 6px 14px; font-size: 14px; }
+  .full { width: 100%; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 6px; }
+  input[type=text], input[type=search], select { width: 100%; min-height: var(--tap); padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: #fff; }
+  input:focus, select:focus { outline: 3px solid var(--primary-soft); border-color: var(--primary); }
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; }
+  .filters button { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 14px; cursor: pointer; }
+  .filters button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .urow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 8px; cursor: pointer; font: inherit; color: inherit; }
+  .urow:hover { border-color: var(--primary); }
+  .avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .urow .who { flex: 1; min-width: 0; } .urow .nm { font-weight: 700; } .urow .em { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.grid { width: 100%; border-collapse: collapse; }
+  table.grid th, table.grid td { border-bottom: 1px solid var(--border); padding: 4px; text-align: center; }
+  table.grid th:first-child, table.grid td:first-child { text-align: left; padding-left: 0; }
+  table.grid th { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  table.grid label.box { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; cursor: pointer; }
+  table.grid input[type=checkbox] { width: 22px; height: 22px; cursor: pointer; }
+  table.grid .mname { font-weight: 600; } table.grid .mdesc { font-size: 12px; color: var(--muted); }
+  .note { background: var(--warn-soft); color: #5c4200; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  .note.lock { background: #eef0f4; color: #374151; }
+  .err { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .sticky { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); z-index: 6; }
+  .sticky .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 10px; }
+  .hist { border-left: 3px solid var(--primary-soft); padding: 6px 0 6px 12px; margin-bottom: 10px; }
+  .hist .h1 { font-weight: 700; font-size: 14px; } .hist .h2 { font-size: 13px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chips button { min-height: 38px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+  .chips button:hover { border-color: var(--primary); }
+  #modal { position: fixed; inset: 0; background: rgba(15,20,32,.5); display: none; align-items: flex-end; justify-content: center; z-index: 30; }
+  @media (min-width: 600px) { #modal { align-items: center; } }
+  #modal .box { background: #fff; width: 100%; max-width: 520px; border-radius: 16px 16px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); }
+  @media (min-width: 600px) { #modal .box { border-radius: 16px; } }
+  #modal .acts { display: flex; gap: 10px; margin-top: 16px; } #modal .acts .btn { flex: 1; }
+  #banner { display: none; position: fixed; left: 0; right: 0; top: 0; z-index: 50; background: #111827; color: #fff; padding: 10px 16px; gap: 12px; align-items: center; justify-content: center; }
+  #banner button { min-height: 40px; padding: 6px 16px; border-radius: 10px; border: 0; font-weight: 700; background: #fff; color: #111827; cursor: pointer; }
+  #toast { position: fixed; left: 16px; right: 16px; bottom: 84px; max-width: 560px; margin: 0 auto; padding: 12px 16px; border-radius: 12px; background: #111827; color: #fff; display: none; z-index: 40; }
+  #toast.bad { background: var(--bad); }
+  .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div id="banner">New version available <button type="button" id="reload">Reload</button></div>
+<div id="app"><div class="wrap"><p class="muted">Loading…</p></div></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+  const BUILD_ID = "2026-11-30.1";
+  const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
+  // Public anon key: safe in the browser, access is decided by row-level security on the server.
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
+  const ACTIONS = ["view", "add", "edit", "admin"];
+  const ROLE_WORDS = { DIRECTOR: "Director", ADMIN: "Admin", STAFF: "Staff", PUBLIC: "Public (forms only)" };
+  const OFF_REASONS = ["Left the company", "Moved to another role", "Duplicate account", "Security concern", "Contract ended"];
+  const ACTION_WORDS = { CREATED: "Signed up", RESTORED: "Signed up again", SEED: "Set up as founder", ROLE: "Role changed", PERMISSIONS: "Modules changed",
+    ACTIVATED: "Switched on", DEACTIVATED: "Switched off", PROFILE: "Details changed", ARCHIVED: "Login removed" };
+
+  const app = document.getElementById("app");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtDate = (v) => (v ? new Date(v).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
+
+  // ---- stale-tab check ----
+  async function checkBuild() {
+    try {
+      const r = await fetch("build.json?ts=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j.build && j.build !== BUILD_ID) document.getElementById("banner").style.display = "flex";
+    } catch (_) { /* offline or opened from a file */ }
+  }
+  document.getElementById("reload").addEventListener("click", () => location.reload());
+  setInterval(checkBuild, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBuild(); });
+  setTimeout(checkBuild, 3000);
+
+  function toast(msg, bad) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block";
+    clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), bad ? 7000 : 3500);
+  }
+  async function runOnce(btn, job) {
+    if (btn.disabled) return;
+    const label = btn.innerHTML;
+    btn.disabled = true; btn.textContent = "Working…";
+    try { await job(); } finally { if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = label; } }
+  }
+
+  // Styled in-app modal (never confirm()/prompt()). Resolves with the typed reason, true, or null when cancelled.
+  function modal({ title, html, confirmText, tone, needReason }) {
+    return new Promise((resolve) => {
+      const box = document.getElementById("modal-box");
+      box.innerHTML = `<h1 style="font-size:20px">${esc(title)}</h1>${html || ""}
+        ${needReason ? `<div class="chips">${OFF_REASONS.map((r) => `<button type="button" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+          <label for="m-reason">Reason (at least 5 letters)</label><input type="text" id="m-reason" maxlength="200" />` : ""}
+        <div class="acts"><button class="btn ghost" id="m-no">Cancel</button><button class="btn ${tone || ""}" id="m-yes">${esc(confirmText || "OK")}</button></div>`;
+      const wrap = document.getElementById("modal");
+      wrap.style.display = "flex";
+      const yes = document.getElementById("m-yes");
+      const inp = document.getElementById("m-reason");
+      const check = () => { if (inp) yes.disabled = inp.value.trim().length < 5; };
+      check();
+      if (inp) { inp.addEventListener("input", check); inp.focus(); }
+      box.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => { inp.value = b.dataset.r; check(); }));
+      const done = (v) => { wrap.style.display = "none"; resolve(v); };
+      document.getElementById("m-no").addEventListener("click", () => done(null));
+      yes.addEventListener("click", () => done(inp ? inp.value.trim() : true));
+    });
+  }
+
+  if (!window.supabase) {
+    app.innerHTML = '<div class="wrap"><div class="card"><h1>Cannot start</h1><p>The file vendor/supabase.js did not load. Check the website upload.</p></div></div>';
+    return;
+  }
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const adm = () => sb.schema("adm");
+
+  let me = null, users = [], modules = [], filter = null, search = "";
+
+  const status = (u) => (u.archived_at ? "removed" : u.is_active ? "active" : u.deactivated_at ? "off" : "waiting");
+  const STATUS_CHIP = { active: '<span class="chip ok">On</span>', waiting: '<span class="chip warn">Waiting</span>', off: '<span class="chip bad">Switched off</span>', removed: '<span class="chip gray">Login removed</span>' };
+  const nameOf = (u) => u.full_name || u.email.split("@")[0];
+  const emailOf = (id) => { const u = users.find((x) => x.user_id === id); return u ? nameOf(u) : "System"; };
+  const canEditUsers = () => me.role === "DIRECTOR" || me.role === "ADMIN";
+
+  function topBar() {
+    return `<div class="top"><a href="depl-portal.html" class="btn ghost small" aria-label="Back to portal">← Portal</a>
+      <img src="vendor/depl-logo.png" alt="DEPL" /><div class="title">DEPL <span>Admin</span></div></div>`;
+  }
+  function fail(heading, msg) {
+    app.innerHTML = `${topBar()}<div class="wrap"><div class="card"><h1>${esc(heading)}</h1><p>${msg}</p></div></div>`;
+  }
+
+  async function loadAll() {
+    const [u, m] = await Promise.all([
+      adm().from("users").select("*").order("created_at", { ascending: false }),
+      adm().from("modules").select("*").order("sort_order"),
+    ]);
+    if (u.error) throw u.error;
+    if (m.error) throw m.error;
+    users = u.data; modules = m.data;
+  }
+
+  // ---------- List ----------
+  function showList() {
+    const counts = { waiting: 0, active: 0, off: 0, removed: 0 };
+    users.forEach((u) => counts[status(u)]++);
+    if (!filter) filter = counts.waiting ? "waiting" : "active";
+    const q = search.toLowerCase();
+    const list = users.filter((u) => (filter === "all" || status(u) === filter)
+      && (!q || (u.email + " " + (u.full_name || "") + " " + (u.department || "")).toLowerCase().includes(q)));
+    const F = [["waiting", "Waiting"], ["active", "On"], ["off", "Switched off"], ["removed", "Removed"], ["all", "All"]];
+    app.innerHTML = `${topBar()}<div class="wrap">
+      <h1>People and permissions</h1>
+      <p class="muted small">${canEditUsers() ? "Tap a person to change their role, modules or switch them on or off." : "You can look but not change anything. Only an Admin or Director can change people."}</p>
+      <input type="search" id="q" placeholder="Search name, email or department" value="${esc(search)}" style="margin:10px 0" />
+      <div class="filters">${F.map(([k, w]) => `<button type="button" data-f="${k}" class="${filter === k ? "on" : ""}">${w} (${k === "all" ? users.length : counts[k]})</button>`).join("")}</div>
+      ${list.map((u) => `<button type="button" class="urow" data-u="${u.user_id}">
+          <div class="avatar">${esc(nameOf(u).slice(0, 1).toUpperCase())}</div>
+          <div class="who"><div class="nm">${esc(nameOf(u))}${u.is_super_admin ? " 🔒" : ""}</div><div class="em">${esc(u.email)}${u.department ? " · " + esc(u.department) : ""}</div>
+            <div>${STATUS_CHIP[status(u)]}<span class="chip">${esc(ROLE_WORDS[u.role])}</span>${u.is_company_account ? "" : '<span class="chip warn">Outside account</span>'}</div></div>
+        </button>`).join("") || '<div class="card muted">Nobody here.</div>'}
+      <p class="foot">Build ${BUILD_ID}</p></div>`;
+    const qi = document.getElementById("q");
+    qi.addEventListener("input", () => { search = qi.value; const pos = qi.selectionStart; showList(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); });
+    app.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; showList(); }));
+    app.querySelectorAll("[data-u]").forEach((b) => b.addEventListener("click", () => { location.hash = "u=" + b.dataset.u; }));
+  }
+
+  // ---------- One person ----------
+  async function showUser(id) {
+    const u = users.find((x) => x.user_id === id);
+    if (!u) { location.hash = ""; return; }
+    const isMe = u.user_id === me.user_id;
+    // The same rules the server enforces in adm.save_user, mirrored so the screen never offers what the server refuses.
+    let lockWhy = "";
+    if (!canEditUsers()) lockWhy = "Only an Admin or Director can change people.";
+    else if (u.archived_at) lockWhy = "This login was removed. It is kept only for history.";
+    else if (u.is_super_admin && !me.is_super_admin) lockWhy = "This is the founder account. Only the founder can change it.";
+    else if (u.role === "DIRECTOR" && me.role !== "DIRECTOR") lockWhy = "Only a Director can change a Director.";
+    const locked = !!lockWhy;
+    const roleLocked = locked || isMe || u.is_super_admin;
+    const roleOptions = ["STAFF", "ADMIN", "DIRECTOR", "PUBLIC"].filter((r) => r !== "DIRECTOR" || me.role === "DIRECTOR" || u.role === "DIRECTOR");
+    const perms = u.permissions_json || {};
+
+    const grid = modules.map((m) => `<tr><td><div class="mname">${esc(m.icon || "")} ${esc(m.display_name)}</div><div class="mdesc">${esc(m.module_key)}</div></td>
+        ${ACTIONS.map((a) => m.actions.includes(a)
+          ? `<td><label class="box"><input type="checkbox" data-m="${m.module_key}" data-a="${a}" ${perms[m.module_key] && perms[m.module_key][a] === true ? "checked" : ""} aria-label="${esc(m.display_name)} ${a}" /></label></td>`
+          : '<td class="muted">—</td>').join("")}</tr>`).join("");
+
+    app.innerHTML = `${topBar()}<div class="wrap">
+      <button class="btn ghost small" id="back">← Everyone</button>
+      <div class="card" style="margin-top:12px">
+        <div>${STATUS_CHIP[status(u)]}<span class="chip">${esc(ROLE_WORDS[u.role])}</span>${u.is_company_account ? '<span class="chip ok">Company account</span>' : '<span class="chip warn">Outside account</span>'}${u.is_super_admin ? '<span class="chip gray">🔒 Founder</span>' : ""}</div>
+        <h1>${esc(nameOf(u))}</h1><p class="muted small">${esc(u.email)} · joined ${esc(fmtDate(u.created_at))}</p>
+        ${u.deactivated_at && !u.is_active ? `<div class="note">Switched off on ${esc(fmtDate(u.deactivated_at))}. Reason: ${esc(u.deactivated_reason)}</div>` : ""}
+        ${lockWhy ? `<div class="note lock">🔒 ${esc(lockWhy)}</div>` : ""}
+        ${!locked && !isMe && !u.is_super_admin ? (u.is_active
+          ? '<button class="btn danger full" id="off" style="margin-top:8px">Switch this login off</button>'
+          : '<button class="btn ok full" id="on" style="margin-top:8px">Switch this login on</button>') : ""}
+      </div>
+
+      <h2>Details</h2>
+      <div class="card">
+        <label for="f-name">Full name</label><input type="text" id="f-name" value="${esc(u.full_name || "")}" ${locked ? "disabled" : ""} maxlength="80" />
+        <label for="f-dept">Department</label><input type="text" id="f-dept" value="${esc(u.department || "")}" ${locked ? "disabled" : ""} maxlength="60" />
+        <label for="f-role">Role</label>
+        <select id="f-role" ${roleLocked ? "disabled" : ""}>${roleOptions.map((r) => `<option value="${r}" ${r === u.role ? "selected" : ""}>${ROLE_WORDS[r]}</option>`).join("")}</select>
+        ${isMe && !locked ? '<p class="muted small">You cannot change your own role.</p>' : ""}
+      </div>
+
+      <h2>Modules</h2>
+      <div class="card">
+        <p id="role-note" class="note lock" style="display:none"></p>
+        <div class="chips" id="quick"><button type="button" data-q="view">Tick “view” for all</button><button type="button" data-q="none">Clear all</button></div>
+        <table class="grid"><thead><tr><th>Module</th>${ACTIONS.map((a) => `<th>${a}</th>`).join("")}</tr></thead><tbody>${grid}</tbody></table>
+      </div>
+
+      <label for="f-note">Note for the history (optional)</label><input type="text" id="f-note" maxlength="200" ${locked ? "disabled" : ""} />
+
+      <h2>History</h2><div class="card" id="hist"><p class="muted">Loading…</p></div>
+      <p class="foot">Build ${BUILD_ID}</p></div>
+      ${locked ? "" : '<div class="sticky"><div class="inner"><button class="btn full" id="save" disabled>Save changes</button></div></div>'}`;
+
+    document.getElementById("back").addEventListener("click", () => { location.hash = ""; });
+    const roleSel = document.getElementById("f-role");
+    const boxes = [...app.querySelectorAll("input[type=checkbox]")];
+    const save = document.getElementById("save");
+
+    const collectPerms = () => {
+      const p = {};
+      boxes.filter((b) => b.checked).forEach((b) => { (p[b.dataset.m] = p[b.dataset.m] || {})[b.dataset.a] = true; });
+      return p;
+    };
+    const samePerms = (a, b) => JSON.stringify(sortObj(a)) === JSON.stringify(sortObj(b));
+    function sortObj(o) { return Object.keys(o || {}).sort().reduce((r, k) => { r[k] = typeof o[k] === "object" ? sortObj(o[k]) : o[k]; return r; }, {}); }
+
+    function refresh() {
+      const role = roleSel.value;
+      const gridOff = locked || role !== "STAFF";
+      boxes.forEach((b) => (b.disabled = gridOff));
+      document.querySelectorAll("#quick button").forEach((b) => (b.disabled = gridOff));
+      const note = document.getElementById("role-note");
+      note.style.display = role === "STAFF" ? "none" : "block";
+      note.textContent = role === "DIRECTOR" || role === "ADMIN" ? `${ROLE_WORDS[role]}s can use every module. Ticks only matter for Staff.`
+        : role === "PUBLIC" ? "Public users cannot open any module. They only fill public forms." : "";
+      if (save) {
+        const changed = role !== u.role || !samePerms(collectPerms(), perms)
+          || document.getElementById("f-name").value.trim() !== (u.full_name || "")
+          || document.getElementById("f-dept").value.trim() !== (u.department || "");
+        save.disabled = !changed;
+      }
+    }
+    roleSel.addEventListener("change", refresh);
+    boxes.forEach((b) => b.addEventListener("change", refresh));
+    ["f-name", "f-dept"].forEach((id) => document.getElementById(id).addEventListener("input", refresh));
+    document.querySelectorAll("#quick button").forEach((b) => b.addEventListener("click", () => {
+      boxes.forEach((x) => { x.checked = b.dataset.q === "view" ? (x.dataset.a === "view" || x.checked) : false; });
+      refresh();
+    }));
+    refresh();
+
+    async function callSave(args, okMsg) {
+      const { error } = await adm().rpc("save_user", Object.assign({ p_user_id: u.user_id }, args));
+      if (error) { toast(error.message, true); return false; }
+      toast(okMsg);
+      await loadAll();
+      showUser(u.user_id);
+      return true;
+    }
+    if (save) save.addEventListener("click", () => runOnce(save, async () => {
+      const role = roleSel.value;
+      const args = { p_reason: document.getElementById("f-note").value.trim() || null };
+      if (role !== u.role) args.p_role = role;
+      const p = collectPerms();
+      if (!samePerms(p, perms)) args.p_permissions = p;
+      const nm = document.getElementById("f-name").value.trim(), dp = document.getElementById("f-dept").value.trim();
+      if (nm !== (u.full_name || "")) args.p_full_name = nm;
+      if (dp !== (u.department || "")) args.p_department = dp;
+      if (role !== u.role) {
+        const ok = await modal({ title: `Make ${nameOf(u)} ${ROLE_WORDS[role]}?`, html: `<p>Role changes from <b>${esc(ROLE_WORDS[u.role])}</b> to <b>${esc(ROLE_WORDS[role])}</b>.</p>`, confirmText: "Yes, change role" });
+        if (!ok) return;
+      }
+      await callSave(args, "Saved");
+    }));
+    const offBtn = document.getElementById("off");
+    if (offBtn) offBtn.addEventListener("click", () => runOnce(offBtn, async () => {
+      const reason = await modal({ title: `Switch ${nameOf(u)} off?`, html: "<p>They will not be able to use the ERP until someone switches them on again. Nothing they did is deleted.</p>", confirmText: "Switch off", tone: "danger", needReason: true });
+      if (reason) await callSave({ p_is_active: false, p_reason: reason }, "Switched off");
+    }));
+    const onBtn = document.getElementById("on");
+    if (onBtn) onBtn.addEventListener("click", () => runOnce(onBtn, async () => {
+      const ok = await modal({ title: `Switch ${nameOf(u)} on?`, html: `<p>${u.is_company_account ? "" : "<b>This is an outside account (" + esc(u.email) + ").</b> Make sure you know who this is.</p><p>"}They will be able to sign in. They will only see the modules you tick.</p>`, confirmText: "Switch on", tone: "ok" });
+      if (ok) await callSave({ p_is_active: true, p_reason: document.getElementById("f-note").value.trim() || null }, "Switched on");
+    }));
+
+    const h = await adm().from("user_audit").select("*").eq("user_id", u.user_id).order("changed_at", { ascending: false }).limit(50);
+    const hist = document.getElementById("hist");
+    if (!hist) return;
+    if (h.error) { hist.innerHTML = `<div class="err">${esc(h.error.message)}</div>`; return; }
+    const describe = (a) => {
+      if (a.action === "ROLE") return `${ROLE_WORDS[a.before.role] || a.before.role} → ${ROLE_WORDS[a.after.role] || a.after.role}`;
+      if (a.action === "PERMISSIONS") {
+        const list = (o) => Object.entries(o || {}).map(([m, v]) => m + ": " + Object.keys(v).join("/")).join(", ") || "nothing";
+        return `${list(a.before)} → ${list(a.after)}`;
+      }
+      if (a.action === "PROFILE" && a.before) return Object.keys(a.after || {}).filter((k) => (a.before || {})[k] !== a.after[k]).map((k) => `${k}: ${a.before[k] || "—"} → ${a.after[k] || "—"}`).join(", ");
+      return "";
+    };
+    hist.innerHTML = h.data.map((a) => `<div class="hist"><div class="h1">${esc(ACTION_WORDS[a.action] || a.action)}</div>
+        <div class="h2">${esc(fmtDate(a.changed_at))} · by ${esc(a.changed_by ? emailOf(a.changed_by) : "System")}</div>
+        ${describe(a) ? `<div class="small">${esc(describe(a))}</div>` : ""}${a.reason ? `<div class="small muted">“${esc(a.reason)}”</div>` : ""}</div>`).join("")
+      || '<p class="muted">No changes yet.</p>';
+  }
+
+  function route() {
+    const m = location.hash.match(/^#u=([0-9a-f-]{36})$/);
+    if (m) showUser(m[1]); else showList();
+    window.scrollTo(0, 0);
+  }
+
+  async function start(session) {
+    if (!session) {
+      app.innerHTML = `${topBar()}<div class="wrap"><div class="card"><h1>Please sign in</h1><p>Sign in on the portal first.</p><a class="btn" href="depl-portal.html">Go to sign in</a></div></div>`;
+      return;
+    }
+    const r = await adm().from("users").select("*").eq("user_id", session.user.id).maybeSingle();
+    if (r.error) return fail("Could not load your account", esc(/invalid schema/i.test(r.error.message) ? "The adm schema is not exposed in Supabase yet." : r.error.message));
+    me = r.data;
+    const allowed = me && me.is_active && !me.archived_at && (me.role === "DIRECTOR" || me.role === "ADMIN" || (me.role === "STAFF" && me.permissions_json.admin && me.permissions_json.admin.view === true));
+    if (!allowed) return fail("No access", "You do not have permission to open Admin. <a href='depl-portal.html'>Back to the portal</a>");
+    try { await loadAll(); } catch (e) { return fail("Could not load people", esc(e.message)); }
+    route();
+  }
+  window.addEventListener("hashchange", () => { if (me) route(); });
+  let started = false;
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") { me = null; started = false; start(null); }
+  });
+  sb.auth.getSession().then(({ data }) => { if (!started) { started = true; start(data.session); } });
+})();
+</script>
+</body>
+</html>
