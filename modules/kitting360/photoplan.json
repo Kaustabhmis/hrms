@@ -1,0 +1,329 @@
+{
+ "week": "25 Nov – 01 Dec (example from photo)",
+ "note": "Auto-read from handwritten photo. Verify readings; accuracy improves with FG codes.",
+ "dates": [
+  {
+   "date": "25",
+   "rows": [
+    {
+     "unit": "U2/1",
+     "modelId": "SIN18-PFMB",
+     "label": "Singer PF|MB A1 -300",
+     "qty": 300,
+     "flag": "",
+     "mapped": "SINGER 18\" PF || MB"
+    },
+    {
+     "unit": "U2/1",
+     "modelId": "CRO18-PFCB",
+     "label": "CR PF|CB cu -800",
+     "qty": 800,
+     "flag": "",
+     "mapped": "CROMPTON 18\" PF || CB"
+    },
+    {
+     "unit": "U2/1",
+     "modelId": "ALM18-WFCB",
+     "label": "Almonard MF|CB cu-A1 -400",
+     "qty": 400,
+     "flag": "MF read as WF",
+     "mapped": "ALMONARD 18\" (BIS) WF || CB"
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "GOL18-PFCB",
+     "label": "Goldmedal PF|BS -1000",
+     "qty": 1000,
+     "flag": "BS config unclear",
+     "mapped": "GOLDMEDAL 18\" PF || CB"
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "HAV18-WFCB",
+     "label": "Havells MF|CB A1 -800",
+     "qty": 800,
+     "flag": "MF read as WF",
+     "mapped": "Havells 18 \" (BIS) Al WF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": "CRO18-PFCB",
+     "label": "CR PF|CB A1 -1200",
+     "qty": 1200,
+     "flag": "",
+     "mapped": "CROMPTON 18\" PF || CB"
+    },
+    {
+     "unit": "U3",
+     "modelId": null,
+     "label": "Orient-F -1200 pcs",
+     "qty": 1200,
+     "flag": "Farrata/20 - no Orient 20 in BOM",
+     "mapped": "Farrata (Al) BIS (Orient) PF || Moonshell + DA grey"
+    }
+   ]
+  },
+  {
+   "date": "26",
+   "rows": [
+    {
+     "unit": "U2/1",
+     "modelId": null,
+     "label": "Almonard - Rest",
+     "qty": null,
+     "flag": "qty 'Rest' not given",
+     "mapped": "ALMONARD 18\" (BIS) PF || CB"
+    },
+    {
+     "unit": "U2/1",
+     "modelId": "CRO18-PFCB",
+     "label": "CR PF|CB cu -500 (OR WF|CB 1200)",
+     "qty": 500,
+     "flag": "has OR alternative",
+     "mapped": "CROMPTON 18\" PF || CB"
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "HAV18-PFMBORPF",
+     "label": "Havells PF|CB A1 -1800",
+     "qty": 1800,
+     "flag": "",
+     "mapped": "Havells 18 \" (BIS) Al PF || MB or PF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": "CRO18-PFCB",
+     "label": "CR PF|CB A1 -800",
+     "qty": 800,
+     "flag": "",
+     "mapped": "CROMPTON 18\" PF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": "HAV18-PFMBORPF",
+     "label": "Havells PF|CB A1 -800",
+     "qty": 800,
+     "flag": "",
+     "mapped": "Havells 18 \" (BIS) Al PF || MB or PF || CB"
+    },
+    {
+     "unit": "U3",
+     "modelId": null,
+     "label": "Orient-F -1200 pcs",
+     "qty": 1200,
+     "flag": "no Orient 20 in BOM",
+     "mapped": "Farrata (Al) BIS (Orient) PF || Moonshell + DA grey"
+    }
+   ]
+  },
+  {
+   "date": "27",
+   "rows": [
+    {
+     "unit": "U2/1",
+     "modelId": "GOL18-PFCB",
+     "label": "Goldmedal PF|BS A1 -800",
+     "qty": 800,
+     "flag": "BS config unclear",
+     "mapped": "GOLDMEDAL 18\" PF || CB"
+    },
+    {
+     "unit": "U2/1",
+     "modelId": "ORI18-WFCB",
+     "label": "Orient WF|CB A1 -800",
+     "qty": 800,
+     "flag": "",
+     "mapped": "ORIENT 18\" (BIS) WF || CB"
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "HAV18-PFMBORPF",
+     "label": "Havells PF|CB A1 -1800",
+     "qty": 1800,
+     "flag": "",
+     "mapped": "Havells 18 \" (BIS) Al PF || MB or PF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": "HAV18-PFMBORPF",
+     "label": "Havells PF|CB A1 -800 (OR CR PF|CB cu 800)",
+     "qty": 800,
+     "flag": "has OR alternative",
+     "mapped": "Havells 18 \" (BIS) Al PF || MB or PF || CB"
+    },
+    {
+     "unit": "U3",
+     "modelId": null,
+     "label": "GM electraf -750 pcs",
+     "qty": 750,
+     "flag": "electraf model not in BOM",
+     "mapped": "GOLDMEDAL 18\" PF || CB"
+    }
+   ]
+  },
+  {
+   "date": "28",
+   "rows": [
+    {
+     "unit": "U2/1",
+     "modelId": "CRO18-WFCB",
+     "label": "CR WF|CB A1 -600",
+     "qty": 600,
+     "flag": "",
+     "mapped": "CROMPTON 18\" WF || CB"
+    },
+    {
+     "unit": "U2/1",
+     "modelId": "GOL18-WFCB",
+     "label": "Goldmedal MF|CB A1 -800",
+     "qty": 800,
+     "flag": "MF read as WF",
+     "mapped": "GOLDMEDAL 18\" WF || CB"
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "HAV18-WFCB",
+     "label": "Havells MF|CB A1 -1800",
+     "qty": 1800,
+     "flag": "MF read as WF",
+     "mapped": "Havells 18 \" (BIS) Al WF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": "CRO18-PFCB",
+     "label": "CR PF|CB cu -1200",
+     "qty": 1200,
+     "flag": "",
+     "mapped": "CROMPTON 18\" PF || CB"
+    },
+    {
+     "unit": "U3",
+     "modelId": null,
+     "label": "Orient-F -1200 pcs",
+     "qty": 1200,
+     "flag": "no Orient 20 in BOM",
+     "mapped": "Farrata (Al) BIS (Orient) PF || Moonshell + DA grey"
+    }
+   ]
+  },
+  {
+   "date": "29",
+   "rows": [
+    {
+     "unit": "U2/1",
+     "modelId": "ORI18-WFCB",
+     "label": "Orient MF|CB A1 -1200",
+     "qty": 1200,
+     "flag": "MF read as WF",
+     "mapped": "ORIENT 18\" (BIS) WF || CB"
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "HAV18-PFMBORPF",
+     "label": "Havells PF|CB A1 -800",
+     "qty": 800,
+     "flag": "",
+     "mapped": "Havells 18 \" (BIS) Al PF || MB or PF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": null,
+     "label": "Goldmedal 16\" PF|BS -1000",
+     "qty": 1000,
+     "flag": "16 inch + BS unclear",
+     "mapped": "GOLDMEDAL 18\" PF || CB"
+    },
+    {
+     "unit": "U3",
+     "modelId": null,
+     "label": "Turbofans Non osc -1200",
+     "qty": 1200,
+     "flag": "model not in BOM",
+     "mapped": null
+    }
+   ]
+  },
+  {
+   "date": "30",
+   "rows": [
+    {
+     "unit": "U2/1",
+     "modelId": "ORI18-WFCB",
+     "label": "Orient MF|CB A1 -1200",
+     "qty": 1200,
+     "flag": "MF read as WF",
+     "mapped": "ORIENT 18\" (BIS) WF || CB"
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "HAV18-WFCB",
+     "label": "Havells MF|CB A1 -1800",
+     "qty": 1800,
+     "flag": "MF read as WF",
+     "mapped": "Havells 18 \" (BIS) Al WF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": "GOL18-PFMB",
+     "label": "Goldmedal 18\" PF|MB -1200",
+     "qty": 1200,
+     "flag": "",
+     "mapped": "GOLDMEDAL 18\" PF || MB"
+    },
+    {
+     "unit": "U3",
+     "modelId": null,
+     "label": "Goldmedal Turbofans Non osc -1200",
+     "qty": 1200,
+     "flag": "model not in BOM",
+     "mapped": "Goldmedal 20\" PF || MB W/O OSC"
+    }
+   ]
+  },
+  {
+   "date": "01",
+   "rows": [
+    {
+     "unit": "U2/1",
+     "modelId": null,
+     "label": "Fybrus MF|CB A1 -500",
+     "qty": 500,
+     "flag": "Fybrus not in BOM; MF→WF",
+     "mapped": null
+    },
+    {
+     "unit": "U2/1",
+     "modelId": null,
+     "label": "Fybrus PF|CB A1 -300",
+     "qty": 300,
+     "flag": "Fybrus not in BOM",
+     "mapped": null
+    },
+    {
+     "unit": "U2/2",
+     "modelId": "HAV18-WFCB",
+     "label": "Havells MF|CB A1 -1800",
+     "qty": 1800,
+     "flag": "MF read as WF",
+     "mapped": "Havells 18 \" (BIS) Al WF || CB"
+    },
+    {
+     "unit": "U1",
+     "modelId": "CRO18-PFCB",
+     "label": "CR PF|CB A1 -1700",
+     "qty": 1700,
+     "flag": "",
+     "mapped": "CROMPTON 18\" PF || CB"
+    },
+    {
+     "unit": "U3",
+     "modelId": null,
+     "label": "Orient F -1200 pcs",
+     "qty": 1200,
+     "flag": "no Orient 20 in BOM",
+     "mapped": "Farrata (Al) BIS (Orient) PF || Moonshell + DA grey"
+    }
+   ]
+  }
+ ]
+}

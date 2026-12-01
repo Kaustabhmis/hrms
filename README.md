@@ -1,38 +1,154 @@
-# BISCS Enterprise HRMS & Payroll
+# MAX ERP — Dynamic Engineers Pvt. Ltd.
 
-Standalone, self-contained HRMS & Payroll demo module for the MAX ERP suite.
-No backend, no build step, no dependencies — all state is held in memory in the
-browser and resets on reload.
+One ERP made of three modules. **Kitting 360 is the master**: it owns the item
+master, the BOMs, the live stock and the vendor master, and every other module
+reads from it rather than keeping its own copy.
+
+| Module | Path | What it does |
+|---|---|---|
+| ⭐ **Kitting 360** (master) | `modules/kitting360/` | Item master (581 items), 117 fan-model BOMs, live inventory, GRN in (with verification), dispatch out (BOM backflush), full-kitting, week plan, forecast, buffers, stoppages |
+| 🏭 **ERP** | `modules/erp/` | ERPNext-style document flow on top of Kitting 360: buying, selling, work orders, payments, GST, general ledger and financial reports |
+| 👥 **HRMS & Payroll** | `modules/hrms/` | Core HR, attendance, payroll, statutory compliance (documented further down) |
 
 ## Layout
 
 ```
-index.html              MAX ERP launcher shell (placeholder — see note below)
-modules/hrms/index.html The HRMS & Payroll module
-tools/essl-sync/        Pulls punches out of the eSSL MySQL into a CSV the
-                        module's eSSL importer reads
+index.html                  MAX ERP launcher — Kitting 360 first, as the master
+modules/shared/maxdb.js     The one database every module shares (IndexedDB)
+modules/kitting360/         Kitting 360, unchanged apart from two lines (below)
+  index.html, data.json     app + master data (items, BOMs, IMS stock base)
+  im*.json, photoplan.json  item-master history and the example week plan
+modules/erp/                ERP: index.html + erp.js
+modules/hrms/index.html     The HRMS & Payroll module
+tools/essl-sync/            Pulls punches out of the eSSL MySQL into a CSV the
+                            module's eSSL importer reads
 ```
-
-The module lives at `modules/hrms/` because its sidebar carries a
-`← Back to MAX ERP` link pointing at `../../index.html`. Keeping that nesting
-means the link resolves to the repo root when the module is dropped into the
-real MAX ERP tree. The root `index.html` here is a minimal placeholder so the
-link is not dead when the module is opened on its own; replace it with the real
-MAX ERP shell.
 
 ## Running it
 
-Open `modules/hrms/index.html` directly in a browser, or serve the repo root:
+The modules load their data with `fetch`, so serve the repo root over HTTP
+rather than opening the files directly:
 
 ```
 python3 -m http.server 8080
-# then visit http://localhost:8080/modules/hrms/
+# then visit http://localhost:8080/
 ```
+
+## MAX ERP — how Kitting 360 and the ERP fit together
+
+### One database, not two
+
+Kitting 360 was written against a small document store (`doc(path).set/get`,
+`collection(name).add/onSnapshot`). `modules/shared/maxdb.js` provides exactly
+that interface, stored in the browser's IndexedDB, and both Kitting 360 and the
+ERP use it. The only changes to Kitting 360 are a `<script>` tag that loads it
+and two sidebar links (ERP, and back to the launcher). Opened inside claude.ai,
+where the host already supplies a store, `maxdb.js` steps aside.
+
+| Records | Owner | Written by the ERP as |
+|---|---|---|
+| `inv/<sku>` live stock | Kitting 360 | the same per-item record Kitting 360 writes |
+| `grn`, `grnbills` material in | Kitting 360 | a **Purchase Receipt** (or Purchase Invoice with *Update stock*) |
+| `dispatch` material out | Kitting 360 | a **Delivery Note** (or Sales Invoice with *Update stock*) — BOM backflush |
+| `vendors` | Kitting 360 | a **Supplier** saved in the ERP |
+| `erp_*` | ERP | orders, invoices, payments, journal entries, ledger |
+
+Both directions are live: a GRN verified in Kitting 360 moves the stock figure
+in an open ERP tab, and a delivery posted in the ERP shows in Kitting 360's
+dispatch log. Postings are written in a single IndexedDB transaction, so a
+document, its stock movement and its ledger entries land together or not at
+all.
+
+### The document flow (modelled on ERPNext)
+
+```
+Kitting 360 shortage / buffer ──► Material Request ──► Purchase Order ──► Purchase Receipt ──► Purchase Invoice ──► Payment
+                                                                          (= Kitting 360 GRN)
+Sales Order ──► Kitting check ──► Work Order
+     └────────────────────────────► Delivery Note ──► Sales Invoice ──► Payment
+                                    (= Kitting 360 dispatch, BOM backflush)
+```
+
+ERPNext was used as the reference for the document chain, naming series and
+accounting model. **None of its code is included**: ERPNext is a Python/Frappe
+server application under GPL-3.0, while MAX ERP is a browser application, so the
+concepts were re-implemented here on Kitting 360's data.
+
+- **Draft → Submitted → Cancelled.** Submitted documents cannot be edited, only
+  cancelled. Cancelling reverses the stock and the ledger, and is refused while
+  a later document (an invoice, a payment) still points at it.
+- **Create ▾** on a submitted document makes the next one, carrying over only
+  what is still open: you cannot receive more than was ordered, deliver more
+  than was sold, or bill more than was ordered.
+- **A Purchase Invoice bills only what has been received.** Without *Update
+  stock* it needs a Purchase Receipt first; with it, the invoice is the receipt.
+- **Demand vs Kitting** runs every open sales-order line through the Kitting 360
+  engine, adds the demand together, and raises one Material Request for the
+  shortage. The **buffer** panel applies Kitting 360's replenishment rule (red
+  zone → top up to max).
+- **Untrusted stock stays untrusted.** Kitting 360 treats zero or negative stock
+  as IMS tracking drift and leaves it out of its verdict. The ERP does the same:
+  those items are listed as *data issues*, never ordered automatically.
+- **Work Orders do not move stock.** Kitting 360 deducts components when fans are
+  dispatched, so a Work Order checks the kit and tracks production, and the
+  Delivery Note does the deduction. Moving it to the Work Order would deduct
+  everything twice.
+- **Negative stock is allowed by default**, because Kitting 360 never blocks a
+  dispatch. Turn it off in *Company & Settings* and a delivery that would take a
+  component below zero is refused with the list of short items.
+- **ERP receipts skip Kitting 360's GRN verification.** A Purchase Receipt comes
+  from a submitted Purchase Order with agreed rates, so submitting it counts as
+  the verification and is recorded under the submitter's name. GRNs entered in
+  Kitting 360 itself still go through its verifier.
+
+### Accounts
+
+Perpetual inventory, as in ERPNext:
+
+| Document | Debit | Credit |
+|---|---|---|
+| Purchase Receipt | Stock In Hand | Stock Received But Not Billed |
+| Purchase Invoice | Stock Received But Not Billed (or Stock In Hand with *Update stock*), Input GST | Creditors |
+| Delivery Note | Cost of Goods Sold (BOM × last purchase rate) | Stock In Hand |
+| Sales Invoice | Debtors | Sales, Output GST |
+| Payment | Bank / Cash or Creditors | Debtors or Bank / Cash |
+
+GST splits into CGST + SGST when the party's GSTIN is in the company's state (or
+the party has none) and IGST otherwise — set the company GSTIN in *Company &
+Settings*. Reports: General Ledger, Trial Balance, Profit & Loss, Balance Sheet,
+Receivables and Payables with ageing, Sales and Purchase Registers (GST
+columns), Stock Balance and Stock Movements.
+
+Valuation is the **last purchase rate** seen on any GRN (Kitting 360's or the
+ERP's), with a manual starting rate per item under *Items*. Kitting 360's own
+GRNs, dispatches and stock corrections move stock but post nothing to the
+ledger, so journal the opening stock once, and expect *Stock In Hand* to differ
+from the stock valuation by whatever Kitting 360 moved on its own.
+
+### Before relying on it
+
+Everything lives in the browser's IndexedDB: **per browser, per computer.** Two
+people on two machines do not see each other's documents. *Company & Settings →
+Backup* downloads everything as one file and restores it elsewhere, so take one
+regularly. There is no sign-in in the ERP yet; documents record the operator
+name typed in the top bar. For a shared, multi-user deployment, move this store
+to the Supabase backend the HRMS already uses (`supabase/`), with the same
+collections as tables and the same posting rules running server-side.
+
+---
+
+# BISCS Enterprise HRMS & Payroll
+
+The HRMS & Payroll module of MAX ERP. It runs with no backend and no build step;
+without one, all state is held in the browser.
 
 It opens on a sign-in screen. On a browser that has not run it before, sign in
 as `mis@dynamicengineers.in` with `Biscs@Super2026` — the screen says as much —
 and it will ask you to replace that password straight away. Everything after
 that follows from the account, so read **Signing in, and who sees what** below.
+
+The module lives at `modules/hrms/` because its sidebar carries a
+`← Back to MAX ERP` link pointing at `../../index.html`, which is the launcher.
 
 ## Signing in, and who sees what
 
