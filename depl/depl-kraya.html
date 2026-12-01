@@ -174,7 +174,7 @@ window.deskInit = async function (sb, me, current) {
 <script>
 (function () {
   "use strict";
-  const BUILD_ID = "2026-12-01.5";
+  const BUILD_ID = "2026-12-01.7";
   const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
   // Public anon key: safe in the browser, access is decided by row-level security on the server.
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
@@ -493,6 +493,6 @@ window.deskInit = async function (sb, me, current) {
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.href = "depl-portal.html"; });
 })();
 </script>
-<p class="foot">Build 2026-12-01.5</p>
+<p class="foot">Build 2026-12-01.7</p>
 </body>
 </html>

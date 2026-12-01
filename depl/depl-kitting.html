@@ -148,11 +148,7 @@ window.deskInit = async function (sb, me, current) {
 
 <div id="banner">New version available <button type="button" id="reload">Reload</button></div>
 <div class="top"><button class="desk-menu" id="deskMenu" type="button" aria-label="Menu">☰</button><a class="desk-brand" href="depl-kitting.html"><img src="vendor/depl-logo.png" alt="DEPL" /></a><div class="title">Kitting 360</div><div class="desk-search"><input type="search" id="deskQ" placeholder="Search items, parties or PO/GRN numbers (Ctrl+K)" autocomplete="off" /><div class="list" id="deskRes" hidden></div></div><div class="desk-user" id="deskUser">·</div></div>
-<nav class="tabs" id="tabs">
-  <a href="#home" data-t="home">🏠 Home</a><a href="#kit" data-t="kit">✅ Full Kitting</a><a href="#make" data-t="make">🤔 Should I make this?</a><a href="#bal" data-t="bal">📦 Stock balance</a>
-  <a href="#ste" data-t="ste">🔁 Stock entry</a><a href="#count" data-t="count">🧮 Stock count</a><a href="#proj" data-t="proj">📈 Projected</a><a href="#ledger" data-t="ledger">📒 Stock ledger</a>
-  <a href="#bom" data-t="bom">🧩 BOM</a><a href="#stock" data-t="stock">🗂️ IMS stock</a><a href="#import" data-t="import">⬆️ Import BOM</a>
-</nav>
+<nav class="tabs" id="tabs"><span class="small muted" style="align-self:center;padding:0 4px 0 10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Overview</span><a href="#home" data-t="home">📊 Dashboard</a><span class="small muted" style="align-self:center;padding:0 4px 0 10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Planning</span><a href="#kit" data-t="kit">✅ Full Kitting</a><a href="#week" data-t="week">📅 Week Plan</a><a href="#forecast" data-t="forecast">📈 7-Day Forecast</a><a href="#vendors" data-t="vendors">🏢 Vendor Master</a><span class="small muted" style="align-self:center;padding:0 4px 0 10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Inventory</span><a href="#inv" data-t="inv">📦 Live Inventory</a><a href="#im" data-t="im">📒 Item Master</a><a href="#grnin" data-t="grnin">📥 GRN In</a><a href="#dispatch" data-t="dispatch">📤 Dispatch</a><a href="#correct" data-t="correct">✏️ Stock Correction</a><a href="#ste" data-t="ste">🔁 Stock entry</a><a href="#count" data-t="count">🧮 Stock count</a><a href="#bal" data-t="bal">🏬 Stock balance</a><a href="#proj" data-t="proj">📈 Projected</a><a href="#ledger" data-t="ledger">🧾 Stock ledger</a><span class="small muted" style="align-self:center;padding:0 4px 0 10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Production</span><a href="#stop" data-t="stop">🛑 Stoppages</a><a href="#bom" data-t="bom">🧩 BOM</a><a href="#make" data-t="make">🤔 Can make now</a><span class="small muted" style="align-self:center;padding:0 4px 0 10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Data</span><a href="#settings" data-t="settings">⚙️ Data &amp; settings</a></nav>
 <div id="app" class="wrap"><p class="muted">Loading…</p></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
 <div id="toast" role="status"></div>
@@ -161,7 +157,7 @@ window.deskInit = async function (sb, me, current) {
 <script>
 (function () {
   "use strict";
-  const BUILD_ID = "2026-12-01.5";
+  const BUILD_ID = "2026-12-01.7";
   const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
   // Public anon key: safe in the browser, access is decided by row-level security on the server.
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
@@ -209,65 +205,6 @@ window.deskInit = async function (sb, me, current) {
   const fanType = (n) => (/\bwall\b/i.test(n) ? "Wall" : /\bped/i.test(n) ? "Pedestal" : /\btable\b/i.test(n) ? "Table" : "Other");
   const fanOptions = (list, sel) => ["Wall", "Pedestal", "Table", "Other"].map((t) => { const g = list.filter((f) => fanType(f.fg_name) === t);
     return g.length ? `<optgroup label="${t}">${g.map((f) => `<option value="${f.fg_item_id}" ${f.fg_item_id === sel ? "selected" : ""}>${esc(f.fg_name)} · ${esc(f.fg_code)}</option>`).join("")}</optgroup>` : ""; }).join("");
-
-  // ---------- Full Kitting ----------
-  async function viewKit(fgId, qty) { const H = location.hash;
-    const b = await buildable();
-    const sel = fgId || (b[0] && b[0].fg_item_id);
-    const q = qty || 100;
-    if (location.hash !== H) return; app.innerHTML = `<h1>Full Kitting</h1><p class="muted small">Pick a fan and how many you want to make. Every part shows what is needed, what we have, and what is short.</p>
-      <div class="card"><div class="grid2"><div><label for="fan">Fan</label><select id="fan">${fanOptions(b, sel)}</select></div>
-        <div><label for="qty">How many fans?</label><input type="number" id="qty" min="1" step="1" value="${q}" inputmode="numeric" /></div></div>
-        <div style="margin-top:12px"><button class="btn full" id="go">Check full kit</button></div></div><div id="res"></div>`;
-    const go = document.getElementById("go");
-    const run = () => runOnce(go, async () => {
-      const id = document.getElementById("fan").value, n = Number(document.getElementById("qty").value);
-      if (!(n > 0)) return toast("Type how many fans (more than 0).", true);
-      history.replaceState(null, "", `#kit=${id}&q=${n}`);
-      const rows = must(await kit().rpc("kit_check", { p_fg_item_id: id, p_qty: n }));
-      const f = b.find((x) => x.fg_item_id === id);
-      const short = rows.filter((r) => r.status === "SHORT"), ok = rows.filter((r) => r.status === "OK"), nl = rows.filter((r) => r.status === "NOT_LINKED");
-      const verdict = short.length ? `<div class="err"><b>Not full-kitted.</b> ${short.length} linked part${short.length > 1 ? "s are" : " is"} short for ${fmt(n)} fans.</div>`
-        : nl.length ? `<div class="note"><b>Linked parts are all there</b>, but ${nl.length} of ${rows.length} parts are not linked to IMS yet, so their stock is unknown.</div>`
-        : `<div class="card" style="background:var(--ok-soft);color:var(--ok)"><b>Full kit ✓</b> Every part is in stock for ${fmt(n)} fans.</div>`;
-      const line = (r) => `<div class="line"><div class="main"><div class="nm">${esc(r.name)}</div><div class="sub mono">${esc(r.code)} · ${fmt(r.qty_per)} ${esc(r.uom || "?")} per fan</div></div>
-        <div class="fig">need ${fmt(r.need)}<br>${r.status === "NOT_LINKED" ? '<span class="chip gray">not linked</span>' : `have ${fmt(r.available)}`}${r.status === "SHORT" ? `<br><span class="chip bad">short ${fmt(r.short)}</span>` : r.status === "OK" ? '<br><span class="chip ok">OK</span>' : ""}</div></div>`;
-      document.getElementById("res").innerHTML = `${verdict}
-        <p class="small muted">${esc(f ? f.spec || "" : "")} · BOM v${f ? f.version : "?"} · ${f && f.can_make_linked != null ? "linked parts allow up to <b>" + fmt(f.can_make_linked) + "</b> fans (limited by " + esc(f.limiting_part) + ")" : ""}</p>
-        ${short.length ? `<h2>Short (${short.length})</h2><div class="card">${short.map(line).join("")}</div>` : ""}
-        ${nl.length ? `<h2>Not linked to IMS yet (${nl.length})</h2><div class="card">${nl.map(line).join("")}</div>` : ""}
-        ${ok.length ? `<h2>In stock (${ok.length})</h2><div class="card">${ok.map(line).join("")}</div>` : ""}`;
-    });
-    go.onclick = run;
-    if (fgId) run();
-  }
-
-  // ---------- Should I make this? ----------
-  async function viewMake() { const H = location.hash;
-    const b = await buildable();
-    const sorted = [...b].sort((x, y) => x.parts_not_linked - y.parts_not_linked || (y.can_make_linked || 0) - (x.can_make_linked || 0));
-    if (location.hash !== H) return; app.innerHTML = `<h1>Should I make this?</h1><p class="muted small">For every fan: how many can be made from the parts we can see, and which part runs out first. Fans with unlinked parts are a best case, not a promise.</p>
-      ${sorted.map((f) => `<a class="rowlink" href="#kit=${f.fg_item_id}&q=100"><div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">
-          <b>${esc(f.fg_name)}</b><div class="small muted mono">${esc(f.fg_code)} · ${esc(f.spec || "")}</div>
-          <div class="small">${f.parts_not_linked ? `<span class="chip warn">${f.parts_not_linked} of ${f.parts} parts not linked</span>` : '<span class="chip ok">All parts linked</span>'}${f.limiting_part ? ` Runs out first: <b>${esc(f.limiting_part)}</b>` : ""}</div></div>
-          <div class="num"><b style="font-size:22px">${f.can_make_linked == null ? "?" : fmt(f.can_make_linked)}</b><div class="small muted">can make${f.parts_not_linked ? " (best case)" : ""}</div></div></div></div></a>`).join("")}`;
-  }
-
-  // ---------- BOM ----------
-  async function viewBom(fgId) { const H = location.hash;
-    const b = await buildable();
-    const sel = fgId || (b[0] && b[0].fg_item_id);
-    const lines = must(await kit().from("v_bom").select("*").eq("fg_item_id", sel).order("line_no"));
-    const f = b.find((x) => x.fg_item_id === sel) || {};
-    const byClass = {}; lines.forEach((l) => (byClass[l.item_class] = (byClass[l.item_class] || []).concat(l)));
-    const WORDS = { RM: "Raw material", BOP: "Bought-out parts", WIP: "Sub-assemblies", PACKING: "Packing", CONSUMABLE: "Consumables" };
-    if (location.hash !== H) return; app.innerHTML = `<h1>Bill of materials</h1>
-      <div class="card"><label for="fan">Fan</label><select id="fan">${fanOptions(b, sel)}</select>
-        <p class="small muted" style="margin-top:10px">${esc(f.spec || "")} · version ${f.version || "?"} · ${lines.length} parts · from ${esc(lines[0] ? lines[0].src_ref : "")}</p></div>
-      ${["RM", "WIP", "BOP", "CONSUMABLE", "PACKING"].filter((c) => byClass[c]).map((c) => `<h2>${WORDS[c]} (${byClass[c].length})</h2><div class="card">${byClass[c].map((l) =>
-        `<div class="line"><div class="main"><div class="nm">${esc(l.name)}</div><div class="sub mono">${esc(l.code)}${l.bom_usage ? " · " + esc(l.bom_usage) : ""}</div></div><div class="fig"><b>${fmt(l.qty_per)}</b> ${esc(l.uom || "unit?")}<br>${zone(l.zone)}</div></div>`).join("")}</div>`).join("")}`;
-    document.getElementById("fan").onchange = (e) => (location.hash = "bom=" + e.target.value);
-  }
 
   // ---------- Live Inventory ----------
   let invZone = "all", invSearch = "";
@@ -427,30 +364,6 @@ window.deskInit = async function (sb, me, current) {
     });
   }
   const tryRead = async (q) => { const r = await q; return r.error ? null : r.data; };
-
-  // ---------- Home: the opening dashboard ----------
-  async function viewHome() { const H = location.hash;
-    const [b, s, bins] = await Promise.all([buildable(), stock(), all(() => kit().from("v_bin").select("*"))]);
-    const trucks = can("gate", "view") || can("kraya", "view") ? await tryRead(sb.schema("gate").from("passes").select("id", { count: "exact" }).eq("status", "OPEN").eq("direction", "IN").eq("purpose", "PURCHASE")) : null;
-    const pos = can("kraya", "view") ? await tryRead(sb.schema("kraya").from("po").select("id, status").in("status", ["SUBMITTED", "APPROVED", "RELEASED"])) : null;
-    const mrs = can("kraya", "view") ? await tryRead(sb.schema("kraya").from("indents").select("id").eq("status", "OPEN")) : null;
-    const used = s.filter((x) => x.bom_usage && x.bom_usage !== "Not used"), linked = used.filter((x) => x.zone !== "Not linked");
-    const act = linked.filter((x) => x.zone === "Out" || x.zone === "Below 33%").sort((a, c) => (a.available_pct ?? -1e9) - (c.available_pct ?? -1e9));
-    const value = bins.reduce((a, r) => a + Number(r.stock_value || 0), 0), skus = new Set(bins.filter((r) => Number(r.actual_qty) > 0).map((r) => r.item_id)).size;
-    const card = (n, label, href, tone) => `<a href="${href}" class="stat" style="text-decoration:none;color:inherit;${tone ? "border-left:4px solid var(--" + tone + ")" : ""}"><b>${n}</b><span>${label}</span></a>`;
-    if (location.hash !== H) return;
-    app.innerHTML = `<h1>Kitting 360</h1><p class="muted small">Production and material inventory. ERP stock (stores) plus IMS stock until the opening count is posted.</p>
-      <div class="stats">${card(money(value), `ERP stock value · ${skus} items in stores`, "#bal")}${card(act.length, "BOM parts out or below 33% (IMS)", "#stock", act.length ? "bad" : "")}
-        ${trucks ? card(trucks.length, "trucks at gate waiting for GRN", "depl-kraya.html#grns", trucks.length ? "warn" : "") : ""}${pos ? card(pos.length, "POs not yet received", "depl-kraya.html#pos") : ""}
-        ${mrs ? card(mrs.length, "open material requests", "depl-kraya.html#indents") : ""}${card(b.filter((f) => f.parts_not_linked === 0).length + "/" + b.length, "fans with every part linked", "#make")}</div>
-      <h2>Shortcuts</h2><div style="display:flex;flex-wrap:wrap;gap:8px">${can("kit", "add") ? '<a class="btn small" href="#ste=new">+ Stock entry</a>' : ""}${can("kit", "admin") ? '<a class="btn ghost small" href="#count=new">+ Stock count</a>' : ""}
-        <a class="btn ghost small" href="#kit">Full kit check</a><a class="btn ghost small" href="#bal">Stock balance</a><a class="btn ghost small" href="#proj">Projected qty</a><a class="btn ghost small" href="#ledger">Stock ledger</a></div>
-      ${bins.length ? "" : `<div class="note" style="margin-top:14px"><b>No ERP stock yet.</b> Stores starts holding stock when Kraya approves a GRN or when the opening count is submitted (${can("kit", "admin") ? '<a href="#count=new">start the opening count</a>' : "needs Kitting 360 admin"}). Until then the red list below comes from IMS.</div>`}
-      <h2>Act now: linked parts out or below 33% of max level (IMS)</h2>
-      <div class="card">${act.slice(0, 12).map((x) => `<div class="line"><div class="main"><div class="nm"><a href="#item=${x.item_id}" style="color:inherit">${esc(x.name)}</a></div><div class="sub mono">${esc(x.code)} · IMS ${esc((x.ims_codes || []).join(", "))}</div></div>
-        <div class="fig">${fmt(x.available)} ${esc(x.uom || "")}<br>${zone(x.zone)}</div></div>`).join("") || '<p class="muted">None of the linked parts are low.</p>'}</div>
-      <p class="small muted">Linking progress: ${linked.length}/${used.length} BOM parts linked to IMS (<a href="depl-masters.html#links">link more</a>).</p>`;
-  }
 
   // ---------- Item stock page (search lands here) ----------
   async function viewItem(id) { const H = location.hash;
@@ -634,20 +547,361 @@ window.deskInit = async function (sb, me, current) {
       if (!why) return; const r = await kit().rpc("cancel_stock_count", { p_id: id, p_reason: why }); if (r.error) return toast(r.error.message, true); cache = {}; toast("Cancelled"); viewCount(id); });
   }
 
+
+  // ===================== Kitting 360 — copy of the original screens, on the Master BOM + ERP stock =====================
+  const UNITS = ["U2/1", "U2/2", "U1", "U3"];
+  const ZPILL = { RED: ["bad", "RED"], YELLOW: ["warn", "YEL"], GREEN: ["ok", "GRN"], ZERO: ["bad", "OUT"], NO_PLAN: ["gray", "—"] };
+  const zpill = (r) => { const z = ZPILL[r.zone] || ["gray", r.zone]; return `<span class="chip ${z[0]}">${z[1]}${r.buffer_pct != null && r.zone !== "ZERO" ? " " + Math.round(r.buffer_pct) + "%" : ""}</span>`; };
+  const bomLines = () => load("bl", () => all(() => kit().from("v_bom_lines").select("*").order("line_no")));
+  const inv = () => load("inv", () => all(() => kit().from("v_inventory").select("*")));
+  const fans = async () => { const bl = await bomLines(); const m = new Map(); bl.forEach((l) => { if (!m.has(l.fg_item_id)) m.set(l.fg_item_id, { id: l.fg_item_id, code: l.fg_code, name: l.fg_name, spec: l.spec, brand: l.brand }); }); return [...m.values()].sort((a, b) => a.code.localeCompare(b.code)); };
+  const fanPick = (host, onPick) => typeahead(host, { placeholder: "Model: type FG code or name", search: async (q) => { q = q.toLowerCase(); return (await fans()).filter((f) => (f.code + " " + f.name + " " + (f.spec || "")).toLowerCase().includes(q)).slice(0, 12); },
+    label: (f) => `<b>${esc(f.name)}</b><div class="small muted mono">${esc(f.code)} · ${esc(f.spec || "")}</div>`, onPick });
+  const stockOf = (iv) => { const m = {}; iv.forEach((r) => (m[r.item_id] = Number(r.stock))); return m; };
+  const linesOf = (bl, fg) => bl.filter((l) => l.fg_item_id === fg);
+  const perFan = (l) => Number(l.qty_per) * (1 + Number(l.scrap_pct || 0) / 100);
+  const csv = (name, rows) => { const s = rows.map((r) => r.map((c) => `"${String(c == null ? "" : c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 100); };
+  const bar = (v, max, tone) => `<div style="height:10px;background:#eef0f4;border-radius:6px;overflow:hidden"><div style="height:100%;width:${max > 0 ? Math.max(2, Math.round(v / max * 100)) : 0}%;background:var(--${tone || "primary"})"></div></div>`;
+
+  // ---------- 📊 Dashboard ----------
+  async function viewHome() { const H = location.hash;
+    const [iv, bl] = await Promise.all([inv(), bomLines()]);
+    const tracked = iv.filter((r) => r.used_in_models > 0);
+    const red = tracked.filter((r) => r.zone === "RED").length, zero = tracked.filter((r) => r.zone === "ZERO").length;
+    const week = await weekStatus(bl, iv); const weekOk = week.length ? `${week.filter((d) => d.ok).length}/${week.length}` : "—";
+    const attn = tracked.filter((r) => r.zone === "RED" || r.zone === "ZERO").sort((a, b) => (a.stock > 0) - (b.stock > 0) || (a.buffer_pct ?? 999) - (b.buffer_pct ?? 999)).slice(0, 8);
+    const [rec, dsp, stops, val] = await Promise.all([
+      tryRead(kit().from("stock_ledger").select("txn_date, qty, item_id, note").eq("src_type", "GRN").order("id", { ascending: false }).limit(6)),
+      tryRead(kit().from("v_dispatches").select("*").eq("status", "POSTED").order("created_at", { ascending: false }).limit(6)),
+      tryRead(kit().from("stoppages").select("*").gte("stop_date", new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10))),
+      tryRead(kit().from("v_value_by_month").select("*").order("month"))]);
+    const names = {}; iv.forEach((r) => (names[r.item_id] = r.name));
+    const lost = (stops || []).reduce((a, s) => a + s.minutes_lost, 0);
+    const vmax = Math.max(1, ...(val || []).map((v) => Number(v.value)));
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Overview</h1><p class="muted small">Live internal inventory · kitting from Master BOM. Goal: zero production-line stops from material shortage.</p>
+        <div class="stats"><a class="stat" href="#inv" style="text-decoration:none;color:inherit;${red ? "background:var(--bad-soft)" : ""}"><b style="${red ? "color:var(--bad)" : ""}">${red}</b><span>Red buffer items</span></a>
+          <a class="stat" href="#inv" style="text-decoration:none;color:inherit"><b>${zero}</b><span>Zero / negative stock</span></a>
+          <a class="stat" href="#week" style="text-decoration:none;color:inherit"><b>${weekOk}</b><span>Week dates OK</span></a><div class="stat"><b>${tracked.length}</b><span>Items tracked</span></div></div></div>
+      <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
+        <div class="card"><h2 style="margin-top:0">⚠ Needs attention</h2><p class="small muted">Items out of stock or in the red buffer zone — check these first.</p>
+          ${attn.map((r) => `<div class="line"><div class="main"><div class="nm"><a href="#item=${r.item_id}" style="color:inherit">${esc(r.name)}</a></div><div class="sub mono">${esc(r.code)}</div></div><div class="fig">${zpill(r)}<br><b>${fmt(r.stock)}</b> ${esc(r.uom || "")}</div></div>`).join("")
+            || `<p class="muted small">${tracked.some((r) => r.zone === "NO_PLAN") ? "No red items, but some items have no planning data yet (Settings)." : "All tracked items are in healthy buffer zones."}</p>`}</div>
+        <div class="card"><h2 style="margin-top:0">Recent activity</h2><div class="small" style="font-weight:700">📥 Receipts (GRN)</div>
+          ${(rec || []).map((r) => `<div class="line"><div class="main"><div class="sub">${esc(r.txn_date)} · ${esc(names[r.item_id] || "")}</div></div><div class="fig" style="color:var(--ok)">+${fmt(r.qty)}</div></div>`).join("") || '<p class="muted small">No receipts yet.</p>'}
+          <div class="small" style="font-weight:700;margin-top:10px">📤 Dispatches</div>
+          ${(dsp || []).map((d) => `<div class="line"><div class="main"><div class="sub">${esc(d.dispatch_date)} · ${esc(d.fans)}</div></div><div class="fig">${fmt(d.total_qty)}</div></div>`).join("") || '<p class="muted small">No dispatches yet.</p>'}</div>
+        <div class="card"><h2 style="margin-top:0">🛑 Material stoppage loss (7 days)</h2><div class="stat" style="border:0;padding:0"><b>${fmt(lost)} min</b><span>${(stops || []).length} stoppages · ${(stops || []).filter((s) => !s.resolved).length} unresolved</span></div><a class="small" href="#stop">Open stoppage log →</a></div>
+        <div class="card"><h2 style="margin-top:0">📈 Inventory value — monthly trend</h2>${(val || []).map((v) => `<div style="display:grid;grid-template-columns:80px 1fr 110px;gap:8px;align-items:center;margin:6px 0"><span class="small">${esc(v.month.slice(0, 7))}</span>${bar(Number(v.value), vmax)}<span class="small num">${money(v.value)}</span></div>`).join("") || '<p class="muted small">Starts after the first GRN or opening count.</p>'}</div>
+      </div>`;
+  }
+
+  // ---------- ✅ Full Kitting: "Should I make this?" ----------
+  async function viewKit(fgId, qty) { const H = location.hash;
+    const [bl, iv] = await Promise.all([bomLines(), inv()]); const st = stockOf(iv);
+    let fan = fgId ? (await fans()).find((f) => f.id === fgId) : null;
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Should I make this?</h1><p class="muted small">Pick a model, enter the planned FG quantity. The system reads that model's BOM, checks every item against live stock, and tells you MAKE or SHORT.</p>
+      <label>Model</label><div id="fan"></div><div id="fanp"></div><div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="qty">Planned FG qty</label><input type="number" id="qty" min="1" step="1" value="${qty || 100}" inputmode="numeric" /></div><div style="display:flex;align-items:flex-end"><button class="btn full" id="go">Check kitting</button></div></div></div><div id="res"></div>`;
+    const showFan = () => { document.getElementById("fanp").innerHTML = fan ? `<div class="picked" style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--primary);background:var(--primary-soft);border-radius:10px"><div style="flex:1"><b>${esc(fan.name)}</b><div class="small muted mono">${esc(fan.code)} · ${esc(fan.spec || "")}</div></div></div>` : ""; };
+    fanPick(document.getElementById("fan"), (f) => { fan = f; showFan(); }); showFan();
+    const run = () => { if (!fan) return toast("Pick a model first.", true); const n = Number(document.getElementById("qty").value); if (!(n > 0)) return toast("Type the planned quantity.", true);
+      history.replaceState(null, "", `#kit=${fan.id}&q=${n}`);
+      const rows = linesOf(bl, fan.id).map((l) => { const need = perFan(l) * n, have = st[l.item_id] || 0; return Object.assign({}, l, { need, have, short: Math.max(0, need - have) }); }).sort((a, b) => b.short - a.short || a.line_no - b.line_no);
+      const short = rows.filter((r) => r.short > 0); const canMake = Math.max(0, Math.floor(Math.min(...rows.map((r) => (st[r.item_id] || 0) / perFan(r)))));
+      document.getElementById("res").innerHTML = `<div class="card" style="background:${short.length ? "var(--bad-soft)" : "var(--ok-soft)"}"><h1 style="color:${short.length ? "var(--bad)" : "var(--ok)"}">${short.length ? "SHORT" : "MAKE ✓"}</h1>
+          <p>${short.length ? `${short.length} of ${rows.length} items are short for ${fmt(n)} × ${esc(fan.name)}. With today's stock you can make <b>${fmt(canMake)}</b>.` : `All ${rows.length} items are in stock for ${fmt(n)} fans.`}</p>
+          <button class="btn ghost small" id="csv">⬇ Shortage list (Excel)</button></div>
+        <div class="card">${rows.map((r) => `<div class="line"><div class="main"><div class="nm">${esc(r.name)} ${r.used_in_models > 1 ? '<span class="chip gray">COMMON</span>' : ""}</div><div class="sub mono">${esc(r.code)} · ${fmt(r.qty_per)} ${esc(r.uom || "")} per fan</div></div>
+          <div class="fig">need ${fmt(r.need)}<br>have ${fmt(r.have)}${r.short > 0 ? `<br><span class="chip bad">short ${fmt(r.short)}</span>` : '<br><span class="chip ok">OK</span>'}</div></div>`).join("")}</div>`;
+      document.getElementById("csv").onclick = () => csv(`shortage-${fan.code}-${n}.csv`, [["Item code", "Item", "UOM", "Per fan", "Need", "Have", "Short", "Common"], ...rows.map((r) => [r.code, r.name, r.uom, r.qty_per, r.need, r.have, r.short, r.used_in_models > 1 ? "Yes" : ""])]);
+    };
+    document.getElementById("go").onclick = run; if (fan) run();
+  }
+
+  // ---------- how many of each model can be made now (kept from v1) ----------
+  async function viewMake() { const H = location.hash;
+    const [bl, iv] = await Promise.all([bomLines(), inv()]); const st = stockOf(iv); const fs = await fans();
+    const rows = fs.map((f) => { const ls = linesOf(bl, f.id); let lim = null, can = Infinity; ls.forEach((l) => { const c = Math.floor((st[l.item_id] || 0) / perFan(l)); if (c < can) { can = c; lim = l.name; } }); return Object.assign({}, f, { can: Math.max(0, can), lim, parts: ls.length }); }).sort((a, b) => b.can - a.can);
+    if (location.hash !== H) return;
+    app.innerHTML = `<h1>How many can we make now?</h1><p class="muted small">For every model: the most fans today's stock allows, and the part that runs out first.</p>
+      ${rows.map((f) => `<a class="rowlink" href="#kit=${f.id}&q=100"><div class="card"><div style="display:flex;gap:10px"><div style="flex:1"><b>${esc(f.name)}</b><div class="small muted mono">${esc(f.code)} · ${esc(f.spec || "")}</div><div class="small">${f.parts} parts · runs out first: <b>${esc(f.lim || "—")}</b></div></div><div class="num"><b style="font-size:22px">${fmt(f.can)}</b><div class="small muted">can make</div></div></div></div></a>`).join("")}`;
+  }
+
+  // ---------- 📅 Week Plan (date-wise OK / short) ----------
+  async function weekStatus(bl, iv) {
+    const rows = (await tryRead(kit().from("week_plan").select("*").eq("is_active", true).gte("plan_date", new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).order("plan_date").order("created_at"))) || [];
+    const rem = stockOf(iv); const dates = [...new Set(rows.map((r) => r.plan_date))];
+    return dates.map((d) => { const day = rows.filter((r) => r.plan_date === d); const need = {};
+      day.forEach((r) => linesOf(bl, r.fg_item_id).forEach((l) => (need[l.item_id] = (need[l.item_id] || 0) + perFan(l) * Number(r.qty))));
+      const short = Object.entries(need).map(([id, q]) => ({ id, need: q, have: Math.max(0, rem[id] || 0), short: Math.max(0, q - Math.max(0, rem[id] || 0)) })).filter((x) => x.short > 0);
+      Object.entries(need).forEach(([id, q]) => (rem[id] = (rem[id] || 0) - q));   // later dates see what earlier dates used
+      return { date: d, rows: day, short, ok: !short.length }; });
+  }
+  async function viewWeek() { const H = location.hash;
+    const [bl, iv] = await Promise.all([bomLines(), inv()]); const W = await weekStatus(bl, iv); const fs = await fans(); const names = {}; iv.forEach((r) => (names[r.item_id] = r));
+    const fname = (id) => (fs.find((f) => f.id === id) || {}).name || "?";
+    const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>This week's plan</h1><p class="muted small">Enter the rows (date, unit, model, qty) to build the date-wise dashboard below — OK or short-material list per date. Dates are checked in order: a later date only gets what earlier dates leave.</p>
+      ${can("kit", "add") ? `<div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="wd">Date</label><input type="date" id="wd" value="${today}" /></div><div><label>Unit</label><div style="display:flex;gap:6px">${UNITS.map((u, i) => `<button type="button" class="btn ${i ? "ghost" : ""} small" data-u="${u}">${u}</button>`).join("")}</div></div></div>
+        <label>Model</label><div id="wm"></div><div id="wmp" class="small"></div><div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="wq">Qty</label><input type="number" id="wq" min="1" step="1" inputmode="numeric" /></div><div style="display:flex;align-items:flex-end"><button class="btn full" id="wadd">+ Add row</button></div></div>` : '<div class="note lock">You can view the plan. Adding rows needs Kitting 360 “add”.</div>'}</div>
+      ${W.map((d) => `<div class="card" style="border-left:4px solid var(--${d.ok ? "ok" : "bad"})"><div style="display:flex;gap:10px;align-items:center"><h2 style="margin:0;flex:1">${esc(new Date(d.date).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }))}</h2><span class="chip ${d.ok ? "ok" : "bad"}">${d.ok ? "OK" : d.short.length + " short"}</span></div>
+          ${d.rows.map((r) => `<div class="line"><div class="main"><div class="nm">${esc(fname(r.fg_item_id))}</div><div class="sub">${esc(r.unit)}</div></div><div class="fig"><b>${fmt(r.qty)}</b>${can("kit", "add") ? `<br><button class="btn ghost small" data-del="${r.id}">✕</button>` : ""}</div></div>`).join("")}
+          ${d.short.length ? `<div class="small" style="margin-top:8px"><b>Short material:</b> ${d.short.map((s) => `${esc((names[s.id] || {}).name || "?")} (short ${fmt(s.short)})`).join(", ")}</div>` : ""}</div>`).join("") || '<div class="card muted">No plan rows yet for this week.</div>'}`;
+    let unit = UNITS[0], fan = null;
+    app.querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => { unit = b.dataset.u; app.querySelectorAll("[data-u]").forEach((x) => x.classList.toggle("ghost", x !== b)); }));
+    if (document.getElementById("wm")) fanPick(document.getElementById("wm"), (f) => { fan = f; document.getElementById("wmp").innerHTML = `Picked: <b>${esc(f.name)}</b> <span class="mono muted">${esc(f.code)}</span>`; });
+    const add = document.getElementById("wadd");
+    if (add) add.onclick = () => runOnce(add, async () => { const q = Number(document.getElementById("wq").value); if (!fan || !(q > 0)) return toast("Pick a model and qty.", true);
+      const r = await kit().rpc("add_week_row", { p_date: document.getElementById("wd").value, p_unit: unit, p_fg: fan.id, p_qty: q }); if (r.error) return toast(r.error.message, true); toast("Added"); viewWeek(); });
+    app.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => runOnce(b, async () => { const r = await kit().rpc("remove_week_rows", { p_ids: [b.dataset.del] }); if (r.error) return toast(r.error.message, true); toast("Removed"); viewWeek(); })));
+  }
+
+  // ---------- 📈 7-Day Forecast (priority allocation of shared material) ----------
+  let fcMode = "manual";
+  async function viewForecast() { const H = location.hash;
+    const [bl, iv, plan, margins] = await Promise.all([bomLines(), inv(), tryRead(kit().from("forecast_plan").select("*").eq("is_active", true).order("seq")), tryRead(kit().from("fg_margin").select("*"))]);
+    const fs = await fans(); const P = (plan || []).map((p) => ({ fg: p.fg_item_id, qty: Number(p.qty), day: p.day_label || "" }));
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>7-Day Production Plan</h1><p class="muted small">Add what you plan to make over the next 7 days and set the priority order (top = highest). For shared/common items, stock is allocated top-down so you see which orders get kitted and which fall short.</p>
+      ${can("kit", "add") ? `<div class="grid2" style="grid-template-columns:1fr 2fr 1fr"><div><label for="fd">Day / date</label><input type="text" id="fd" maxlength="20" placeholder="Mon / 05-Dec" /></div><div><label>Model</label><div id="fm"></div></div><div><label for="fq">Qty</label><input type="number" id="fq" min="1" inputmode="numeric" /></div></div><div id="fmp" class="small"></div><button class="btn ghost small" id="fadd" style="margin-top:8px">+ Add to plan</button>` : ""}
+      <div id="plan" style="margin-top:12px"></div>
+      <label for="mode">Priority when shared material is short</label><select id="mode"><option value="manual">Manual (plan order above)</option><option value="thru">By throughput (margin × qty) — protect the money</option><option value="buffer">By buffer health (feed healthiest first)</option></select>
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="frun">Run 7-Day Forecast</button>${can("kit", "add") ? '<button class="btn ghost" id="fsave">Save plan</button><button class="btn ghost" id="fclear">Clear plan</button>' : ""}</div></div><div id="fout"></div>`;
+    document.getElementById("mode").value = fcMode; document.getElementById("mode").onchange = (e) => (fcMode = e.target.value);
+    const fname = (id) => (fs.find((f) => f.id === id) || {}).name || "?";
+    const drawPlan = () => { document.getElementById("plan").innerHTML = P.length ? P.map((p, i) => `<div class="line"><div class="main"><div class="nm">${i + 1}. ${esc(fname(p.fg))}</div><div class="sub">${esc(p.day)} · qty ${fmt(p.qty)}</div></div>
+        <div style="display:flex;gap:4px"><button class="btn ghost small" data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class="btn ghost small" data-dn="${i}" ${i < P.length - 1 ? "" : "disabled"}>▼</button><button class="btn ghost small" data-x="${i}">✕</button></div></div>`).join("") : '<p class="muted small">No plan rows yet. Add above.</p>';
+      app.querySelectorAll("[data-up]").forEach((b) => (b.onclick = () => { const i = +b.dataset.up; [P[i - 1], P[i]] = [P[i], P[i - 1]]; drawPlan(); }));
+      app.querySelectorAll("[data-dn]").forEach((b) => (b.onclick = () => { const i = +b.dataset.dn; [P[i + 1], P[i]] = [P[i], P[i + 1]]; drawPlan(); }));
+      app.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { P.splice(+b.dataset.x, 1); drawPlan(); })); };
+    drawPlan();
+    let fan = null; if (document.getElementById("fm")) fanPick(document.getElementById("fm"), (f) => { fan = f; document.getElementById("fmp").innerHTML = `Picked: <b>${esc(f.name)}</b>`; });
+    const fa = document.getElementById("fadd"); if (fa) fa.onclick = () => { const q = Number(document.getElementById("fq").value); if (!fan || !(q > 0)) return toast("Pick model and qty.", true); P.push({ fg: fan.id, qty: q, day: document.getElementById("fd").value }); document.getElementById("fq").value = ""; drawPlan(); toast("Added to plan"); };
+    const fsv = document.getElementById("fsave"); if (fsv) fsv.onclick = () => runOnce(fsv, async () => { const r = await kit().rpc("save_forecast_plan", { p_rows: P.map((p) => ({ fg_item_id: p.fg, qty: p.qty, day_label: p.day })) }); if (r.error) return toast(r.error.message, true); toast("Plan saved"); });
+    const fcl = document.getElementById("fclear"); if (fcl) fcl.onclick = () => { P.length = 0; drawPlan(); document.getElementById("fout").innerHTML = ""; };
+    document.getElementById("frun").onclick = () => {
+      if (!P.length) return toast("Add plan rows first.", true);
+      const st = stockOf(iv), ivm = {}; iv.forEach((r) => (ivm[r.item_id] = r)); const mg = {}; (margins || []).forEach((m) => (mg[m.fg_item_id] = Number(m.margin_per_fan)));
+      const demand = {}; P.forEach((p) => linesOf(bl, p.fg).forEach((l) => (demand[l.item_id] = (demand[l.item_id] || 0) + perFan(l) * p.qty)));
+      const comp = Object.entries(demand).map(([id, req]) => { const r = ivm[id] || {}; return { id, name: r.name, code: r.code, uom: r.uom, stock: st[id] || 0, req, short: Math.max(0, req - (st[id] || 0)), common: (r.used_in_models || 0) > 1 }; }).sort((a, b) => b.short - a.short || b.req - a.req);
+      const health = (fg) => Math.min(...linesOf(bl, fg).map((l) => { const r = ivm[l.item_id] || {}; return r.buffer_pct == null ? 100 : Number(r.buffer_pct); }));
+      let order = P.map((p, i) => Object.assign({ i }, p));
+      if (fcMode === "thru") { if (!(margins || []).length) toast("No margins entered yet (Settings): using plan order.", true); order.sort((a, b) => (mg[b.fg] || 0) * b.qty - (mg[a.fg] || 0) * a.qty || a.i - b.i); }
+      if (fcMode === "buffer") order.sort((a, b) => health(b.fg) - health(a.fg) || a.i - b.i);
+      const rem = Object.assign({}, st);
+      const alloc = order.map((p) => { const ls = linesOf(bl, p.fg); let build = p.qty; ls.forEach((l) => { const c = Math.floor((rem[l.item_id] || 0) / perFan(l)); if (c < build) build = c; }); build = Math.max(0, build);
+        const limits = ls.filter((l) => Math.floor((rem[l.item_id] || 0) / perFan(l)) < p.qty).map((l) => l.name); ls.forEach((l) => (rem[l.item_id] = (rem[l.item_id] || 0) - perFan(l) * build));
+        return { name: fname(p.fg), day: p.day, plan: p.qty, build, status: build >= p.qty ? "full" : build > 0 ? "partial" : "blocked", limits }; });
+      const out = comp.filter((c) => c.short > 0), blocked = alloc.filter((a) => a.status !== "full");
+      const ST = { full: ["ok", "Fully kitted"], partial: ["warn", "Partial"], blocked: ["bad", "Blocked"] };
+      document.getElementById("fout").innerHTML = `<div class="stats"><div class="stat" style="${out.length ? "background:var(--bad-soft)" : ""}"><b>${out.length}</b><span>Materials stocking out</span></div><div class="stat"><b>${comp.length}</b><span>Tracked materials in plan</span></div><div class="stat"><b>${blocked.length}</b><span>Orders not fully kitted</span></div><div class="stat"><b>${{ manual: "Manual", thru: "Throughput", buffer: "Buffer health" }[fcMode]}</b><span>Priority used</span></div></div>
+        <h2>Priority kitting — who gets the stock</h2><div class="card">${alloc.map((a, k) => `<div class="line"><div class="main"><div class="nm">${k + 1}. ${esc(a.name)} <span class="small muted">${esc(a.day)}</span></div>${a.limits.length ? `<div class="sub">limited by ${esc(a.limits.slice(0, 4).join(", "))}${a.limits.length > 4 ? " +" + (a.limits.length - 4) : ""}</div>` : ""}</div><div class="fig">${fmt(a.build)} / ${fmt(a.plan)}<br><span class="chip ${ST[a.status][0]}">${ST[a.status][1]}</span></div></div>`).join("")}</div>
+        <h2>Material stock-out (shared & short items)</h2><div class="card">${out.map((c) => `<div class="line"><div class="main"><div class="nm">${esc(c.name)} ${c.common ? '<span class="chip gray">COMMON</span>' : ""}</div><div class="sub mono">${esc(c.code)}</div></div><div class="fig">need ${fmt(c.req)}<br>have ${fmt(c.stock)}<br><span class="chip bad">short ${fmt(c.short)}</span></div></div>`).join("") || '<p class="muted">Nothing stocks out for this plan.</p>'}</div>`;
+    };
+  }
+
+  // ---------- 📦 Live Inventory (buffer zones, days of cover, reorder) ----------
+  let invZ = "all", invQ = "";
+  async function viewInv() { const H = location.hash;
+    const [iv, se] = await Promise.all([inv(), tryRead(kit().from("settings").select("*").eq("key", "season").maybeSingle())]);
+    const rows = iv.filter((r) => r.used_in_models > 0 || Number(r.stock) !== 0);
+    const Z = [["all", "All"], ["RED", "Red"], ["YELLOW", "Yellow"], ["GREEN", "Green"], ["ZERO", "Zero / out"], ["NO_PLAN", "No planning data"], ["reorder", "Order now"]];
+    const cnt = (k) => (k === "all" ? rows.length : k === "reorder" ? rows.filter((r) => r.reorder_in_days != null && r.reorder_in_days <= 0).length : rows.filter((r) => r.zone === k).length);
+    const q = invQ.toLowerCase(); const shown = rows.filter((r) => (invZ === "all" || (invZ === "reorder" ? r.reorder_in_days != null && r.reorder_in_days <= 0 : r.zone === invZ)) && (!q || (r.code + " " + r.name).toLowerCase().includes(q)))
+      .sort((a, b) => (a.buffer_pct ?? 1e9) - (b.buffer_pct ?? 1e9));
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Live Inventory</h1><p class="muted small">Usable stock (all stores except Rejected and FG). Max level = daily use (${esc((se && se.value) || "NORMAL")} season) × lead days × safety factor. RED &lt; 33%, YEL &lt; 66%.</p>
+        ${can("kit", "admin") ? `<label for="sea">Season</label><select id="sea" style="max-width:220px">${["LOW", "NORMAL", "PEAK"].map((s) => `<option ${se && se.value === s ? "selected" : ""}>${s}</option>`).join("")}</select>` : ""}
+        <input type="search" id="q" placeholder="Search item code or name" value="${esc(invQ)}" style="margin-top:10px" /></div>
+      <div class="filters">${Z.map(([k, w]) => `<button data-z="${k}" class="${invZ === k ? "on" : ""}">${w} (${cnt(k)})</button>`).join("")}</div>
+      <div class="card">${shown.slice(0, 300).map((r) => `<div class="line"><div class="main"><div class="nm"><a href="#item=${r.item_id}" style="color:inherit">${esc(r.name)}</a> ${r.used_in_models > 1 ? '<span class="chip gray">COMMON</span>' : ""}</div><div class="sub mono">${esc(r.code)}</div>
+          <div class="small">${r.adu != null ? `use ${fmt(r.adu)}/day · cover <b>${r.days_cover == null ? "—" : fmt(r.days_cover) + " d"}</b> · ${r.reorder_in_days == null ? "" : r.reorder_in_days <= 0 ? '<b style="color:var(--bad)">order now</b>' : "reorder in " + fmt(r.reorder_in_days) + " d"}` : '<span class="muted">no planning data</span>'}</div></div>
+        <div class="fig"><b>${fmt(r.stock)}</b> ${esc(r.uom || "")}<br>${r.max_level ? `<span class="small muted">max ${fmt(r.max_level)}</span><br>` : ""}${zpill(r)}</div></div>`).join("") || '<p class="muted">Nothing here.</p>'}</div>`;
+    const s = document.getElementById("sea"); if (s) s.onchange = async () => { const r = await kit().rpc("set_season", { p_season: s.value }); if (r.error) return toast(r.error.message, true); cache = {}; toast("Season set to " + s.value); viewInv(); };
+    const qi = document.getElementById("q"); qi.oninput = () => { invQ = qi.value; const p = qi.selectionStart; viewInv().then(() => { const n = document.getElementById("q"); n.focus(); n.setSelectionRange(p, p); }); };
+    app.querySelectorAll("[data-z]").forEach((b) => (b.onclick = () => { invZ = b.dataset.z; viewInv(); }));
+  }
+
+  // ---------- 🏢 Vendor Master / 📒 Item Master (from purchase history) ----------
+  const purchases = () => load("pur", () => all(() => kit().from("v_purchases").select("*").order("bill_date", { ascending: false })));
+  let venQ = "";
+  async function viewVendors() { const H = location.hash;
+    const pu = await purchases(); const iv = await inv(); const nm = {}; iv.forEach((r) => (nm[r.item_id] = r));
+    const by = {}; pu.forEach((p) => { const k = p.supplier || "Unknown"; (by[k] = by[k] || []).push(p); });
+    const q = venQ.toLowerCase(); const list = Object.entries(by).filter(([k]) => !q || k.toLowerCase().includes(q)).sort((a, b) => b[1].length - a[1].length);
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>🏢 Vendor Master</h1><p class="muted small">Every supplier and the materials they give us — with latest rate, previous rate and volumes, from purchase history (approved GRNs + Expert bills for linked items).</p><input type="search" id="q" placeholder="Search a vendor" value="${esc(venQ)}" /></div>
+      ${list.slice(0, 60).map(([v, ps]) => { const items = {}; ps.forEach((p) => (items[p.item_id] = items[p.item_id] || []).push(p));
+        return `<details class="card"><summary style="cursor:pointer"><b>${esc(v)}</b> <span class="small muted">· ${Object.keys(items).length} materials · ${ps.length} bills</span></summary>
+          ${Object.entries(items).map(([id, xs]) => `<div class="line"><div class="main"><div class="nm">${esc((nm[id] || {}).name || "?")}</div><div class="sub">volume ${fmt(xs.reduce((a, x) => a + Number(x.qty), 0))} · last ${esc(xs[0].bill_date)}</div></div><div class="fig">₹${fmt(xs[0].rate)}<br><span class="small muted">prev ${xs[1] ? "₹" + fmt(xs[1].rate) : "—"}</span></div></div>`).join("")}</details>`; }).join("") || '<div class="card muted">No purchase history yet for linked items. It fills in as items are linked (Masters → Link codes) and GRNs are approved.</div>'}`;
+    const qi = document.getElementById("q"); qi.oninput = () => { venQ = qi.value; const p = qi.selectionStart; viewVendors().then(() => { const n = document.getElementById("q"); n.focus(); n.setSelectionRange(p, p); }); };
+  }
+  let imQ = "";
+  async function viewItemMaster(id) { const H = location.hash;
+    const pu = await purchases(); const iv = await inv(); const cut = new Date(Date.now() - 92 * 864e5).toISOString().slice(0, 10);
+    const by = {}; pu.forEach((p) => (by[p.item_id] = by[p.item_id] || []).push(p));
+    const rank = (iid) => { const ps = (by[iid] || []).filter((p) => p.bill_date >= cut && p.qty > 0); const sup = {}; ps.forEach((p) => { const k = p.supplier || "Unknown"; if (!sup[k]) sup[k] = { name: k, last: p.rate, date: p.bill_date, vol: 0, n: 0 }; sup[k].vol += Number(p.qty); sup[k].n++; });
+      return Object.values(sup).sort((a, b) => a.last - b.last); };
+    if (id) { const it = iv.find((r) => r.item_id === id) || {}; const L = rank(id); const all3 = (by[id] || []);
+      if (location.hash !== H) return;
+      app.innerHTML = `<a class="btn ghost small" href="#im">← Item Master</a> <button class="btn ghost small" onclick="window.print()">⬇ PDF (print)</button><div class="card" style="margin-top:12px"><h1>${esc(it.name || "")}</h1><p class="mono muted">${esc(it.code || "")} · stock ${fmt(it.stock)} ${esc(it.uom || "")}</p></div>
+        <h2>Suppliers, last 3 months — cheapest first (L1…Ln)</h2><div class="card">${L.map((s, k) => `<div class="line"><div class="main"><div class="nm">L${k + 1} · ${esc(s.name)}</div><div class="sub">${s.n} bills · volume ${fmt(s.vol)} · last ${esc(s.date)}</div></div><div class="fig"><b>₹${fmt(s.last)}</b></div></div>`).join("") || '<p class="muted">No purchases in the last 3 months.</p>'}</div>
+        <h2>Case file — every bill</h2><div class="card">${all3.slice(0, 200).map((p) => `<div class="line"><div class="main"><div class="nm">${esc(p.supplier || "?")}</div><div class="sub">${esc(p.bill_date)} · ${esc(p.ref)}</div></div><div class="fig">${fmt(p.qty)} @ ₹${fmt(p.rate)}</div></div>`).join("") || '<p class="muted">No bills.</p>'}</div>`; return; }
+    const q = imQ.toLowerCase(); const rows = iv.filter((r) => r.used_in_models > 0 && (!q || (r.code + " " + r.name).toLowerCase().includes(q)));
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>📒 Item Master</h1><p class="muted small">Every item's suppliers and their rates (last 3 months), cost-ranked L1–Ln, with a per-item case file you can print as PDF.</p><input type="search" id="q" placeholder="Search item" value="${esc(imQ)}" /></div>
+      <div class="card">${rows.slice(0, 300).map((r) => { const L = rank(r.item_id); return `<a class="line" href="#im=${r.item_id}" style="color:inherit;text-decoration:none"><div class="main"><div class="nm">${esc(r.name)}</div><div class="sub mono">${esc(r.code)}</div></div><div class="fig">${L.length ? `L1 ₹${fmt(L[0].last)}<br><span class="small muted">${esc(L[0].name)}</span>` : '<span class="small muted">no recent bills</span>'}</div></a>`; }).join("")}</div>`;
+    const qi = document.getElementById("q"); qi.oninput = () => { imQ = qi.value; const p = qi.selectionStart; viewItemMaster().then(() => { const n = document.getElementById("q"); n.focus(); n.setSelectionRange(p, p); }); };
+  }
+
+  // ---------- 📥 GRN In (one GRN system: Kraya, gate-linked) ----------
+  async function viewGrnIn() { const H = location.hash;
+    const g = can("kraya", "view") ? await tryRead(sb.schema("kraya").from("v_grn").select("*").order("created_on", { ascending: false }).limit(50)) : null;
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>GRN — material in</h1><p class="muted small">Material comes in through the gate pass and a GRN against the PO. A verifier approves it, and only then does it add to stock (Main Store). One GRN system for the whole ERP.</p>
+        ${can("kraya", "add") ? '<a class="btn" href="depl-kraya.html#grns">📥 Make / approve a GRN →</a>' : '<div class="note lock">Making GRNs needs Kraya permission.</div>'}</div>
+      <h2>📒 GRN Register</h2><div class="card">${g ? g.map((h) => `<a class="line" href="depl-kraya.html#grn=${h.id}" style="color:inherit;text-decoration:none"><div class="main"><div class="nm">${esc(h.vendor_name)}</div><div class="sub mono">${esc(h.grn_no)} · ${esc(h.grn_date)} · gate ${esc(h.pass_no)}</div></div><div class="fig"><span class="chip ${{ DRAFT: "warn", APPROVED: "ok", CANCELLED: "gray" }[h.status]}">${esc(h.status)}</span><br><span class="small">${money(h.grn_value)}</span></div></a>`).join("") || '<p class="muted">No GRNs yet.</p>' : '<p class="muted">You need Kraya “view” to see the register.</p>'}</div>
+      <p class="small muted">Reading the invoice photo with AI comes later (needs an AI key stored on the server).</p>`;
+  }
+
+  // ---------- 📤 Dispatch — material out by BOM ----------
+  async function viewDispatch() { const H = location.hash;
+    const [w, recent] = await Promise.all([realWhs(), tryRead(kit().from("v_dispatches").select("*").order("created_at", { ascending: false }).limit(30))]);
+    const st = { lines: [] }; const main = (w.find((x) => x.code === "MAIN") || {}).id;
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Dispatch — material out (by BOM)</h1><p class="muted small">On a sale/dispatch, pick the FG and enter the dispatched quantity. On posting, the full BOM of that model is deducted from component stock and the dispatch is logged. Refused if any component would go below zero.</p>
+        ${can("kit", "add") ? `<div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="dw">Take from</label><select id="dw">${w.map((x) => `<option value="${x.id}" ${x.id === main ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div><div><label for="db">Bill / note</label><input type="text" id="db" maxlength="80" /></div></div>
+          <label>FG / Model</label><div id="dm"></div><div id="dl"></div><button class="btn full" id="dpost" style="margin-top:12px">✓ Post dispatch (deduct BOM)</button>` : '<div class="note lock">Posting needs Kitting 360 “add”.</div>'}</div>
+      <h2>Recent dispatches</h2><div class="card">${(recent || []).map((d) => `<div class="line"><div class="main"><div class="nm">${esc(d.fans)}</div><div class="sub mono">${esc(d.dispatch_no)} · ${esc(d.dispatch_date)} · ${esc(d.wh_name)}${d.bill_note ? " · " + esc(d.bill_note) : ""}</div></div>
+        <div class="fig"><span class="chip ${d.status === "POSTED" ? "ok" : "gray"}">${esc(d.status)}</span>${d.status === "POSTED" && can("kit", "edit") ? `<br><button class="btn ghost small" data-cx="${d.id}">Cancel</button>` : ""}</div></div>`).join("") || '<p class="muted">No dispatches yet.</p>'}</div>`;
+    const draw = () => { document.getElementById("dl").innerHTML = st.lines.map((l, i) => `<div class="line"><div class="main"><div class="nm">${esc(l.name)}</div><div class="sub mono">${esc(l.code)}</div></div><div style="display:flex;gap:6px"><input type="number" min="1" data-q="${i}" value="${l.qty || ""}" placeholder="Qty" style="width:90px" /><button class="btn ghost small" data-x="${i}">✕</button></div></div>`).join("");
+      app.querySelectorAll("[data-q]").forEach((x) => (x.oninput = () => (st.lines[+x.dataset.q].qty = Number(x.value)))); app.querySelectorAll("[data-x]").forEach((x) => (x.onclick = () => { st.lines.splice(+x.dataset.x, 1); draw(); })); };
+    if (document.getElementById("dm")) fanPick(document.getElementById("dm"), (f) => { st.lines.push({ id: f.id, name: f.name, code: f.code, qty: null }); draw(); });
+    const p = document.getElementById("dpost"); if (p) p.onclick = () => runOnce(p, async () => {
+      if (!st.lines.length || st.lines.some((l) => !(l.qty > 0))) return toast("Add a model and its quantity.", true);
+      if (!(await modal({ title: "Post this dispatch?", html: `<p>This <b>deducts the full BOM</b> of ${st.lines.map((l) => `${fmt(l.qty)} × ${esc(l.name)}`).join(", ")} from ${esc(await whName(document.getElementById("dw").value))}.</p>`, confirmText: "Yes, post" }))) return;
+      const r = await kit().rpc("post_dispatch", { p_wh: document.getElementById("dw").value, p_bill: document.getElementById("db").value, p_lines: st.lines.map((l) => ({ fg_item_id: l.id, qty: l.qty })) });
+      if (r.error) return toast(r.error.message, true); cache = {}; toast("Posted " + r.data.dispatch_no); viewDispatch(); });
+    app.querySelectorAll("[data-cx]").forEach((b) => (b.onclick = () => runOnce(b, async () => { const why = await askReason("Cancel this dispatch?", "<p>The BOM quantities are put back into stock.</p>", ["Wrong model", "Wrong quantity", "Entered twice by mistake"], "danger"); if (!why) return;
+      const r = await kit().rpc("cancel_dispatch", { p_id: b.dataset.cx, p_reason: why }); if (r.error) return toast(r.error.message, true); cache = {}; toast("Cancelled"); viewDispatch(); })));
+  }
+
+  // ---------- ✏️ Stock correction ----------
+  async function viewCorrect() { const H = location.hash;
+    const [w, recent] = await Promise.all([realWhs(), tryRead(kit().from("v_stock_counts").select("*").like("remarks", "Correction:%").order("created_on", { ascending: false }).limit(20))]);
+    const main = (w.find((x) => x.code === "MAIN") || {}).id; let item = null, mode = "SET";
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Stock correction — manual adjustment</h1><p class="muted small">Fix the on-hand quantity of any item after a physical count. Search the item, see current stock, set the correct quantity (or a + / − change), add a reason, and apply. Every correction is logged.</p>
+        ${can("kit", "edit") ? `<label>Item</label><div id="ci"></div><div id="cip"></div><div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="cw">Warehouse</label><select id="cw">${w.map((x) => `<option value="${x.id}" ${x.id === main ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+          <div><label>Mode</label><div style="display:flex;gap:6px"><button type="button" class="btn small" data-m="SET">Set to…</button><button type="button" class="btn ghost small" data-m="CHANGE">Change by (+/−)</button></div></div>
+          <div><label for="cq">Quantity</label><input type="number" step="any" id="cq" inputmode="decimal" /></div><div><label>New quantity</label><div id="cnew" style="font-size:20px;font-weight:800;padding-top:8px">—</div></div></div>
+          <label for="cr">Reason</label><input type="text" id="cr" maxlength="200" placeholder="e.g. Physical count found 12 more" /><button class="btn full" id="capply" style="margin-top:12px">✓ Apply correction</button>` : '<div class="note lock">Corrections need Kitting 360 “edit”.</div>'}</div>
+      <h2>Recent corrections</h2><div class="card">${(recent || []).map((c) => `<div class="line"><div class="main"><div class="nm">${esc(c.remarks.replace(/^Correction: /, ""))}</div><div class="sub mono">${esc(c.count_no)} · ${esc(c.wh_name)} · ${esc(fmtDate(c.created_on))}</div></div><div class="fig"><a href="#count=${c.id}">open</a></div></div>`).join("") || '<p class="muted">No corrections yet.</p>'}</div>`;
+    if (!document.getElementById("ci")) return;
+    let cur = 0;
+    const preview = async () => { if (!item) return; const b = (await tryRead(kit().from("v_bin").select("actual_qty").eq("item_id", item.id).eq("warehouse_id", document.getElementById("cw").value).maybeSingle())); cur = b ? Number(b.actual_qty) : 0;
+      document.getElementById("cip").innerHTML = `<div class="small">${itemLabel(item)} Current stock here: <b>${fmt(cur)}</b></div>`; const q = Number(document.getElementById("cq").value);
+      document.getElementById("cnew").textContent = document.getElementById("cq").value === "" ? "—" : fmt(mode === "SET" ? q : cur + q); };
+    typeahead(document.getElementById("ci"), { placeholder: "Item: search code or name", search: searchItems, label: itemLabel, onPick: (i) => { item = i; preview(); } });
+    document.getElementById("cw").onchange = preview; document.getElementById("cq").oninput = preview;
+    app.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; app.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("ghost", x !== b)); preview(); }));
+    const ap = document.getElementById("capply"); ap.onclick = () => runOnce(ap, async () => { if (!item) return toast("Choose the item.", true); if (document.getElementById("cq").value === "") return toast("Type the quantity.", true);
+      const r = await kit().rpc("correct_stock", { p_item: item.id, p_wh: document.getElementById("cw").value, p_mode: mode, p_qty: Number(document.getElementById("cq").value), p_reason: document.getElementById("cr").value });
+      if (r.error) return toast(r.error.message, true); cache = {}; toast(`Corrected: ${fmt(r.data.was)} → ${fmt(r.data.now)}`); viewCorrect(); });
+  }
+
+  // ---------- 🛑 Line stoppage log + Pareto ----------
+  async function viewStops() { const H = location.hash;
+    const rows = (await tryRead(kit().from("stoppages").select("*").order("stop_date", { ascending: false }).order("created_at", { ascending: false }).limit(500))) || [];
+    const iv = await inv(); const nm = {}; iv.forEach((r) => (nm[r.item_id] = r.name));
+    const key = (s) => (s.item_id ? nm[s.item_id] : s.cause) || s.cause;
+    const par = {}; rows.forEach((s) => (par[key(s)] = (par[key(s)] || 0) + s.minutes_lost)); const pl = Object.entries(par).sort((a, b) => b[1] - a[1]); const pmax = pl.length ? pl[0][1] : 0;
+    const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Line stoppage log</h1><p class="muted small">Record every time the line actually stopped for material. The Pareto below shows which causes hurt most — fix the tallest bar first. Goal: these bars shrink every week.</p>
+        ${can("kit", "add") ? `<div class="grid2" style="grid-template-columns:1fr 1fr"><div><label for="sd">Date</label><input type="date" id="sd" value="${today}" max="${today}" /></div><div><label for="su">Unit</label><select id="su">${UNITS.map((u) => `<option>${u}</option>`).join("")}</select></div></div>
+          <label>Material (optional)</label><div id="sm"></div><div id="smp" class="small"></div><label for="sc">Cause</label><input type="text" id="sc" maxlength="160" placeholder="e.g. PVC wire short at line" />
+          <div class="grid2" style="grid-template-columns:1fr 2fr"><div><label for="sn">Minutes lost</label><input type="number" id="sn" min="1" max="1440" inputmode="numeric" /></div><div><label for="sa">Action taken (optional)</label><input type="text" id="sa" maxlength="200" /></div></div>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sr" style="width:20px;height:20px" /> Resolved</label><button class="btn full" id="slog" style="margin-top:8px">+ Log stoppage</button>` : ""}</div>
+      <h2>Pareto — biggest stoppage causes (minutes)</h2><div class="card">${pl.slice(0, 10).map(([k, v]) => `<div style="display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr 70px;gap:8px;align-items:center;margin:6px 0"><span class="small">${esc(k)}</span>${bar(v, pmax, "bad")}<span class="small num">${fmt(v)}</span></div>`).join("") || '<p class="muted">No stoppages logged. Good.</p>'}</div>
+      <div style="display:flex;gap:8px;margin:10px 0"><button class="btn ghost small" id="sx">⬇ Excel</button><button class="btn ghost small" onclick="window.print()">⬇ PDF report (print)</button></div>
+      <h2>Log</h2><div class="card">${rows.map((s) => `<div class="line"><div class="main"><div class="nm">${esc(key(s))}</div><div class="sub">${esc(s.stop_date)} · ${esc(s.unit)}${s.action_taken ? " · " + esc(s.action_taken) : ""}</div></div><div class="fig"><b>${fmt(s.minutes_lost)} min</b><br>${s.resolved ? '<span class="chip ok">Resolved</span>' : can("kit", "edit") ? `<button class="btn ghost small" data-res="${s.id}">Mark resolved</button>` : '<span class="chip warn">Open</span>'}</div></div>`).join("") || '<p class="muted">Nothing logged.</p>'}</div>`;
+    document.getElementById("sx").onclick = () => csv("stoppages.csv", [["Date", "Unit", "Material / cause", "Minutes lost", "Action", "Resolved"], ...rows.map((s) => [s.stop_date, s.unit, key(s), s.minutes_lost, s.action_taken, s.resolved ? "Yes" : "No"])]);
+    let item = null; if (document.getElementById("sm")) typeahead(document.getElementById("sm"), { placeholder: "Material that ran out", search: searchItems, label: itemLabel, onPick: (i) => { item = i; document.getElementById("smp").innerHTML = `Material: <b>${esc(i.name)}</b>`; if (!document.getElementById("sc").value) document.getElementById("sc").value = i.name + " short"; } });
+    const lg = document.getElementById("slog"); if (lg) lg.onclick = () => runOnce(lg, async () => {
+      const r = await kit().rpc("log_stoppage", { p: { stop_date: document.getElementById("sd").value, unit: document.getElementById("su").value, item_id: item ? item.id : null, cause: document.getElementById("sc").value,
+        minutes_lost: Number(document.getElementById("sn").value), action_taken: document.getElementById("sa").value, resolved: document.getElementById("sr").checked } });
+      if (r.error) return toast(/cause_check/.test(r.error.message) ? "Write the cause (at least 3 letters)." : /minutes_lost/.test(r.error.message) ? "Minutes lost must be 1 to 1440." : r.error.message, true); toast("Stoppage logged"); viewStops(); });
+    app.querySelectorAll("[data-res]").forEach((b) => (b.onclick = () => runOnce(b, async () => { const r = await kit().rpc("set_stoppage_resolved", { p_id: b.dataset.res, p_resolved: true }); if (r.error) return toast(r.error.message, true); viewStops(); })));
+  }
+
+  // ---------- 🧩 BOM (with COMMON flag and current stock) ----------
+  async function viewBom(fgId) { const H = location.hash;
+    const [bl, iv] = await Promise.all([bomLines(), inv()]); const st = stockOf(iv); const fs = await fans(); const sel = fgId || (fs[0] && fs[0].id); const f = fs.find((x) => x.id === sel) || {};
+    const ls = linesOf(bl, sel); const W = { RM: "Raw material", WIP: "Sub-assemblies", BOP: "Bought-out parts", CONSUMABLE: "Consumables", PACKING: "Packing" };
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Bill of Materials</h1><p class="muted small">Live from Master BOM. Components required per one fan for the selected model, with item code and current stock. COMMON = used in more than one model.</p>
+        <label for="fan">Model</label><select id="fan">${fs.map((x) => `<option value="${x.id}" ${x.id === sel ? "selected" : ""}>${esc(x.name)} · ${esc(x.code)}</option>`).join("")}</select><p class="small muted" style="margin-top:8px">${esc(f.spec || "")} · ${ls.length} parts</p></div>
+      ${Object.keys(W).filter((c) => ls.some((l) => l.item_class === c)).map((c) => `<h2>${W[c]}</h2><div class="card">${ls.filter((l) => l.item_class === c).map((l) => `<div class="line"><div class="main"><div class="nm">${esc(l.name)} ${l.used_in_models > 1 ? '<span class="chip gray">COMMON</span>' : ""}</div><div class="sub mono">${esc(l.code)}</div></div><div class="fig"><b>${fmt(l.qty_per)}</b> ${esc(l.uom || "unit?")}<br><span class="small muted">stock ${fmt(st[l.item_id] || 0)}</span></div></div>`).join("")}</div>`).join("")}`;
+    document.getElementById("fan").onchange = (e) => (location.hash = "bom=" + e.target.value);
+  }
+
+  // ---------- ⚙️ Settings (planning data comes later) ----------
+  async function viewSettings() { const H = location.hash;
+    const [iv, mg] = await Promise.all([inv(), tryRead(kit().from("fg_margin").select("*"))]); const fs = await fans(); const rows = iv.filter((r) => r.used_in_models > 0).sort((a, b) => a.name.localeCompare(b.name));
+    const adm = can("kit", "admin"); const m = {}; (mg || []).forEach((x) => (m[x.fg_item_id] = x.margin_per_fan));
+    const filled = rows.filter((r) => r.adu_normal != null && r.lead_days != null && r.safety_factor != null).length;
+    if (location.hash !== H) return;
+    app.innerHTML = `<div class="card"><h1>Data & settings</h1><p class="muted small">Planning numbers drive buffer zones, days of cover and the forecast. Empty boxes mean "not answered yet" — they are never treated as zero.</p>
+        <p>${filled} of ${rows.length} BOM items have daily use, lead time and safety factor. ${adm ? "" : "<b>Only Kitting 360 admin can change these.</b>"}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="tpl">⬇ Download planning sheet (Excel)</button>${adm ? '<label class="btn ghost small" style="margin:0">⬆ Upload filled sheet<input type="file" id="up" accept=".csv" hidden /></label>' : ""}<a class="btn ghost small" href="#import">⬆ Import Master BOM</a><a class="btn ghost small" href="#ims">🗂️ IMS stock (old)</a></div></div>
+      <h2>Margin per fan (for throughput priority)</h2><div class="card">${fs.map((f) => `<div class="line"><div class="main"><div class="nm">${esc(f.name)}</div><div class="sub mono">${esc(f.code)}</div></div><div><input type="number" min="0" step="any" data-mg="${f.id}" value="${m[f.id] == null ? "" : m[f.id]}" placeholder="₹ / fan" style="width:110px" ${adm ? "" : "disabled"} /></div></div>`).join("")}
+        ${adm ? '<button class="btn small" id="mgsave" style="margin-top:10px">Save margins</button>' : ""}</div>
+      <h2>Planning per item</h2><div class="card"><p class="small muted">Daily use for Low / Normal / Peak season, lead time in days, safety factor.</p>${rows.slice(0, 400).map((r) => `<div class="line" style="flex-wrap:wrap"><div class="main" style="min-width:200px"><div class="nm">${esc(r.name)}</div><div class="sub mono">${esc(r.code)} · ${esc(r.uom || "")}</div></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">${[["adu_low", "Low/day"], ["adu_normal", "Normal/day"], ["adu_peak", "Peak/day"], ["lead_days", "Lead d"], ["safety_factor", "Safety"]].map(([k, w]) => `<input type="number" min="0" step="any" data-p="${r.item_id}" data-k="${k}" value="${r[k] == null ? "" : r[k]}" placeholder="${w}" title="${w}" style="width:84px;min-height:40px;padding:6px" ${adm ? "" : "disabled"} />`).join("")}</div></div>`).join("")}
+        ${adm ? '<div class="sticky"><div class="inner"><button class="btn full" id="psave">Save planning numbers</button></div></div>' : ""}</div>`;
+    document.getElementById("tpl").onclick = () => csv("planning-sheet.csv", [["item_code", "item_name", "uom", "adu_low", "adu_normal", "adu_peak", "lead_days", "safety_factor"], ...rows.map((r) => [r.code, r.name, r.uom, r.adu_low, r.adu_normal, r.adu_peak, r.lead_days, r.safety_factor])]);
+    const ps = document.getElementById("psave"); if (ps) ps.onclick = () => runOnce(ps, async () => { const by = {}; app.querySelectorAll("[data-p]").forEach((x) => { (by[x.dataset.p] = by[x.dataset.p] || { item_id: x.dataset.p })[x.dataset.k] = x.value; });
+      const known = new Set(rows.filter((x) => ["adu_low", "adu_normal", "adu_peak", "lead_days", "safety_factor"].some((k) => x[k] != null)).map((x) => x.item_id));
+      const send = Object.values(by).filter((x) => known.has(x.item_id) || ["adu_low", "adu_normal", "adu_peak", "lead_days", "safety_factor"].some((k) => x[k] !== "" && x[k] != null));   // only rows with a number (or that had one)
+      if (!send.length) return toast("Type at least one planning number first.", true);
+      const r = await kit().rpc("save_item_plan", { p_rows: send }); if (r.error) return toast(r.error.message, true); cache = {}; toast(`Saved planning for ${r.data} items`); viewSettings(); });
+    const ms = document.getElementById("mgsave"); if (ms) ms.onclick = () => runOnce(ms, async () => { const r = await kit().rpc("save_fg_margin", { p_rows: [...app.querySelectorAll("[data-mg]")].map((x) => ({ fg_item_id: x.dataset.mg, margin_per_fan: x.value })) }); if (r.error) return toast(r.error.message, true); toast(`Saved ${r.data} margins`); });
+    const up = document.getElementById("up"); if (up) up.onchange = () => runOnce(document.querySelector('label.btn.ghost.small'), async () => { const txt = await up.files[0].text(); const lines = txt.replace(/^﻿/, "").split(/\r?\n/).filter(Boolean).map((l) => l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((c) => c.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"')));
+      const hd = lines[0]; const ix = (k) => hd.indexOf(k); if (ix("item_code") < 0) return toast("The file must be the downloaded planning sheet (item_code column).", true);
+      const byCode = {}; rows.forEach((r) => (byCode[r.code] = r.item_id));
+      const out = lines.slice(1).filter((c) => byCode[c[ix("item_code")]]).map((c) => ({ item_id: byCode[c[ix("item_code")]], adu_low: c[ix("adu_low")], adu_normal: c[ix("adu_normal")], adu_peak: c[ix("adu_peak")], lead_days: c[ix("lead_days")], safety_factor: c[ix("safety_factor")] }));
+      if (!out.length) return toast("No matching item codes in the file.", true);
+      const r = await kit().rpc("save_item_plan", { p_rows: out }); if (r.error) return toast(r.error.message, true); cache = {}; toast(`Loaded planning for ${r.data} items`); viewSettings(); });
+  }
+
   // ---------- router ----------
   async function route() {
     const h = location.hash.replace(/^#/, "") || "home";
     const [path, qs] = h.split("&");
     const [k, v] = path.split("=");
     const q = qs && qs.startsWith("q=") ? Number(qs.slice(2)) : null;
-    const tabOf = { item: "bal", "ste-edit": "ste", "count-edit": "count" }[k] || k;
+    const tabOf = { item: "inv", "ste-edit": "ste", "count-edit": "count", ims: "settings", stock: "settings", import: "settings" }[k] || k;
     document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.t === tabOf));
     app.innerHTML = '<p class="muted">Loading…</p>';
     try {
       if (k === "kit") await viewKit(v, q);
       else if (k === "make") await viewMake();
       else if (k === "bom") await viewBom(v);
-      else if (k === "stock") await viewStock();
+      else if (k === "stock" || k === "ims") await viewStock();
+      else if (k === "inv") await viewInv();
+      else if (k === "week") await viewWeek();
+      else if (k === "forecast") await viewForecast();
+      else if (k === "vendors") await viewVendors();
+      else if (k === "im") await viewItemMaster(v);
+      else if (k === "grnin") await viewGrnIn();
+      else if (k === "dispatch") await viewDispatch();
+      else if (k === "correct") await viewCorrect();
+      else if (k === "stop") await viewStops();
+      else if (k === "settings") await viewSettings();
       else if (k === "ledger") await viewLedger(v);
       else if (k === "item") await viewItem(v);
       else if (k === "bal") await viewBalance();
@@ -672,6 +926,6 @@ window.deskInit = async function (sb, me, current) {
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.href = "depl-portal.html"; });
 })();
 </script>
-<p class="foot">Build 2026-12-01.5</p>
+<p class="foot">Build 2026-12-01.7</p>
 </body>
 </html>
