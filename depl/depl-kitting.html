@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#4f56d3" />
+<title>Kitting 360</title>
+<style>
+  :root { --bg:#f5f6fa; --surface:#fff; --border:#e3e6ee; --text:#0f1420; --muted:#5f6b80; --primary:#4f56d3; --primary-dark:#3c42ab; --primary-soft:#eceefc;
+    --ok:#1a7f37; --ok-soft:#e6f4ea; --warn:#9a6700; --warn-soft:#fff4d6; --bad:#b42318; --bad-soft:#fdecea; --radius:14px; --tap:48px; }
+  * { box-sizing:border-box; } html,body { margin:0; }
+  body { font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  .wrap { max-width:820px; margin:0 auto; padding:12px 16px 120px; }
+  .top { display:flex; align-items:center; gap:10px; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5; }
+  .top img { height:32px; } .top .title { font-weight:800; font-size:18px; flex:1; } .top .title span { color:var(--primary); }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:53px; z-index:4; }
+  .tabs a { flex:none; padding:8px 14px; border-radius:999px; text-decoration:none; color:var(--text); border:1px solid var(--border); font-size:14px; min-height:40px; display:flex; align-items:center; }
+  .tabs a.on { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .chip { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--primary-soft); color:var(--primary-dark); margin:2px 4px 2px 0; white-space:nowrap; }
+  .chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)} .chip.gray{background:#eef0f4;color:#4a5568}
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+  h1 { font-size:22px; margin:4px 0; } h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:20px 0 10px; }
+  p { margin:6px 0; } .muted { color:var(--muted); } .small { font-size:13px; } .mono { font-family:ui-monospace,Menlo,Consolas,monospace; } .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:var(--tap); padding:10px 18px; border-radius:12px; border:1px solid transparent; background:var(--primary); color:#fff; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+  .btn:hover{background:var(--primary-dark)} .btn[disabled]{opacity:.55;cursor:not-allowed}
+  .btn.ghost{background:var(--surface);color:var(--text);border-color:var(--border)} .btn.small{min-height:40px;padding:6px 14px;font-size:14px} .full{width:100%}
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 6px; }
+  input[type=text],input[type=search],input[type=number],select { width:100%; min-height:var(--tap); padding:10px 12px; border:1px solid var(--border); border-radius:10px; font:inherit; background:#fff; }
+  input[type=file] { width:100%; min-height:var(--tap); padding:10px; border:2px dashed var(--border); border-radius:10px; background:#fafbfd; }
+  input:focus,select:focus { outline:3px solid var(--primary-soft); border-color:var(--primary); }
+  .grid2 { display:grid; grid-template-columns:1fr; gap:0 14px; } @media (min-width:600px){ .grid2{grid-template-columns:2fr 1fr} }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; } @media (min-width:640px){ .stats{grid-template-columns:repeat(4,1fr)} }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; } .stat b { display:block; font-size:24px; } .stat span { color:var(--muted); font-size:13px; }
+  .filters { display:flex; gap:8px; overflow-x:auto; padding:4px 0 10px; }
+  .filters button { flex:none; min-height:40px; padding:6px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface); font:inherit; font-size:14px; cursor:pointer; }
+  .filters button.on { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .line { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--border); } .line:first-child { border-top:0; }
+  .line .main { flex:1; min-width:0; } .line .nm { font-weight:600; } .line .sub { color:var(--muted); font-size:13px; }
+  .line .fig { text-align:right; min-width:92px; font-variant-numeric:tabular-nums; font-size:14px; }
+  .bar { height:10px; background:#eef0f4; border-radius:6px; overflow:hidden; } .bar > div { height:100%; background:var(--ok); }
+  .note { background:var(--warn-soft); color:#5c4200; border-radius:10px; padding:10px 12px; margin:10px 0; font-size:14px; } .note.lock { background:#eef0f4; color:#374151; }
+  .err { background:var(--bad-soft); color:var(--bad); border-radius:10px; padding:10px 12px; margin:10px 0; }
+  .sticky { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); z-index:6; }
+  .sticky .inner { max-width:820px; margin:0 auto; display:flex; gap:10px; }
+  a.rowlink { display:block; color:inherit; text-decoration:none; } a.rowlink:hover .card { border-color:var(--primary); }
+  #modal { position:fixed; inset:0; background:rgba(15,20,32,.5); display:none; align-items:flex-end; justify-content:center; z-index:30; }
+  @media (min-width:600px){ #modal{align-items:center} }
+  #modal .box { background:#fff; width:100%; max-width:520px; border-radius:16px 16px 0 0; padding:20px 16px calc(16px + env(safe-area-inset-bottom)); }
+  @media (min-width:600px){ #modal .box{border-radius:16px} }
+  #modal .acts { display:flex; gap:10px; margin-top:16px; } #modal .acts .btn { flex:1; }
+  #banner { display:none; position:fixed; left:0; right:0; top:0; z-index:50; background:#111827; color:#fff; padding:10px 16px; gap:12px; align-items:center; justify-content:center; }
+  #banner button { min-height:40px; padding:6px 16px; border-radius:10px; border:0; font-weight:700; background:#fff; color:#111827; cursor:pointer; }
+  #toast { position:fixed; left:16px; right:16px; bottom:84px; max-width:560px; margin:0 auto; padding:12px 16px; border-radius:12px; background:#111827; color:#fff; display:none; z-index:40; }
+  #toast.bad { background:var(--bad); }
+  .foot { color:var(--muted); font-size:12px; text-align:center; margin-top:28px; }
+</style>
+</head>
+<body>
+<div id="banner">New version available <button type="button" id="reload">Reload</button></div>
+<div class="top"><a href="depl-portal.html" class="btn ghost small">← Portal</a><img src="vendor/depl-logo.png" alt="DEPL" /><div class="title">Kitting <span>360</span></div></div>
+<nav class="tabs" id="tabs">
+  <a href="#home" data-t="home">📊 Dashboard</a><a href="#kit" data-t="kit">✅ Full Kitting</a><a href="#make" data-t="make">🤔 Should I make this?</a>
+  <a href="#bom" data-t="bom">🧩 BOM</a><a href="#stock" data-t="stock">📦 Live Inventory</a><a href="#import" data-t="import">⬆️ Import BOM</a>
+</nav>
+<div id="app" class="wrap"><p class="muted">Loading…</p></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+  const BUILD_ID = "2026-12-01.2";
+  const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
+  // Public anon key: safe in the browser, access is decided by row-level security on the server.
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
+  const ZONE_TONE = { "Out": "bad", "Below 33%": "bad", "33 to 66%": "warn", "66 to 100%": "ok", "Greater than 100%": "ok", "No max level": "gray", "Not linked": "gray" };
+
+  const app = document.getElementById("app");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (v) => (v == null ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 3 }));
+  const fmtDate = (v) => (v ? new Date(v).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
+  const zone = (z) => `<span class="chip ${ZONE_TONE[z] || "gray"}">${esc(z)}</span>`;
+
+  async function checkBuild() {
+    try { const r = await fetch("build.json?ts=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
+      const j = await r.json(); if (j.build && j.build !== BUILD_ID) document.getElementById("banner").style.display = "flex"; } catch (_) {}
+  }
+  document.getElementById("reload").addEventListener("click", () => location.reload());
+  setInterval(checkBuild, 300000); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBuild(); }); setTimeout(checkBuild, 3000);
+  function toast(msg, bad) { const t = document.getElementById("toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block";
+    clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), bad ? 8000 : 3500); }
+  async function runOnce(btn, job) { if (btn.disabled) return; const label = btn.innerHTML; btn.disabled = true; btn.textContent = "Working…";
+    try { await job(); } finally { if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = label; } } }
+  function modal({ title, html, confirmText }) {
+    return new Promise((resolve) => {
+      const box = document.getElementById("modal-box");
+      box.innerHTML = `<h1 style="font-size:20px">${esc(title)}</h1>${html || ""}<div class="acts"><button class="btn ghost" id="m-no">Cancel</button><button class="btn" id="m-yes">${esc(confirmText || "OK")}</button></div>`;
+      const w = document.getElementById("modal"); w.style.display = "flex";
+      const done = (v) => { w.style.display = "none"; resolve(v); };
+      document.getElementById("m-no").onclick = () => done(false); document.getElementById("m-yes").onclick = () => done(true);
+    });
+  }
+
+  if (!window.supabase) { app.innerHTML = '<div class="card">vendor/supabase.js did not load.</div>'; return; }
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const kit = () => sb.schema("kit");
+  const core = () => sb.schema("core");
+  async function all(make) { const out = []; for (let f = 0; ; f += 1000) { const r = await make().range(f, f + 999); if (r.error) throw r.error; out.push(...r.data); if (r.data.length < 1000) return out; } }
+  const must = (r) => { if (r.error) throw r.error; return r.data; };
+
+  let me = null;
+  const can = (mod, act) => me && (me.role === "DIRECTOR" || me.role === "ADMIN" || (me.role === "STAFF" && me.permissions_json[mod] && me.permissions_json[mod][act] === true));
+  let cache = {};
+  const load = async (k, fn) => (cache[k] = cache[k] || (await fn()));
+  const buildable = () => load("buildable", () => all(() => kit().from("v_buildable").select("*").order("fg_code")));
+  const stock = () => load("stock", () => all(() => kit().from("v_stock").select("*").order("name")));
+  const fanType = (n) => (/\bwall\b/i.test(n) ? "Wall" : /\bped/i.test(n) ? "Pedestal" : /\btable\b/i.test(n) ? "Table" : "Other");
+  const fanOptions = (list, sel) => ["Wall", "Pedestal", "Table", "Other"].map((t) => { const g = list.filter((f) => fanType(f.fg_name) === t);
+    return g.length ? `<optgroup label="${t}">${g.map((f) => `<option value="${f.fg_item_id}" ${f.fg_item_id === sel ? "selected" : ""}>${esc(f.fg_name)} · ${esc(f.fg_code)}</option>`).join("")}</optgroup>` : ""; }).join("");
+
+  // ---------- Dashboard ----------
+  async function viewHome() {
+    const [b, s] = await Promise.all([buildable(), stock()]);
+    const used = s.filter((x) => x.bom_usage && x.bom_usage !== "Not used");
+    const linked = used.filter((x) => x.zone !== "Not linked");
+    const act = linked.filter((x) => x.zone === "Out" || x.zone === "Below 33%").sort((a, c) => (a.available_pct ?? -1e9) - (c.available_pct ?? -1e9));
+    const pct = used.length ? Math.round(linked.length / used.length * 100) : 0;
+    app.innerHTML = `<h1>Kitting 360</h1><p class="muted small">Inventory, BOM and full-kit check for every fan. Stock comes live from the IMS ledger (MAX ERP → IMS) through the item links.</p>
+      <div class="stats">
+        <div class="stat"><b>${b.length}</b><span>fans with a BOM</span></div>
+        <div class="stat"><b>${linked.length}/${used.length}</b><span>BOM parts linked to IMS stock</span></div>
+        <div class="stat"><b>${act.length}</b><span>linked parts out or below 33%</span></div>
+        <div class="stat"><b>${b.filter((f) => f.parts_not_linked === 0).length}</b><span>fans fully linked</span></div>
+      </div>
+      <div class="card" style="margin-top:12px"><b>Linking progress: ${pct}%</b><div class="bar" style="margin:8px 0"><div style="width:${pct}%"></div></div>
+        <p class="small muted">Full kitting is only exact for fans whose parts are all linked. Link the rest in <a href="depl-masters.html#links">Masters → Link codes</a>.</p></div>
+      <h2>Act now: linked parts out or below 33% of max level</h2>
+      <div class="card">${act.slice(0, 15).map((x) => `<div class="line"><div class="main"><div class="nm">${esc(x.name)}</div><div class="sub mono">${esc(x.code)} · IMS ${esc((x.ims_codes || []).join(", "))}</div></div>
+        <div class="fig">${fmt(x.available)} ${esc(x.uom || "")}<br>${zone(x.zone)}</div></div>`).join("") || '<p class="muted">None of the linked parts are low.</p>'}</div>`;
+  }
+
+  // ---------- Full Kitting ----------
+  async function viewKit(fgId, qty) {
+    const b = await buildable();
+    const sel = fgId || (b[0] && b[0].fg_item_id);
+    const q = qty || 100;
+    app.innerHTML = `<h1>Full Kitting</h1><p class="muted small">Pick a fan and how many you want to make. Every part shows what is needed, what we have, and what is short.</p>
+      <div class="card"><div class="grid2"><div><label for="fan">Fan</label><select id="fan">${fanOptions(b, sel)}</select></div>
+        <div><label for="qty">How many fans?</label><input type="number" id="qty" min="1" step="1" value="${q}" inputmode="numeric" /></div></div>
+        <div style="margin-top:12px"><button class="btn full" id="go">Check full kit</button></div></div><div id="res"></div>`;
+    const go = document.getElementById("go");
+    const run = () => runOnce(go, async () => {
+      const id = document.getElementById("fan").value, n = Number(document.getElementById("qty").value);
+      if (!(n > 0)) return toast("Type how many fans (more than 0).", true);
+      history.replaceState(null, "", `#kit=${id}&q=${n}`);
+      const rows = must(await kit().rpc("kit_check", { p_fg_item_id: id, p_qty: n }));
+      const f = b.find((x) => x.fg_item_id === id);
+      const short = rows.filter((r) => r.status === "SHORT"), ok = rows.filter((r) => r.status === "OK"), nl = rows.filter((r) => r.status === "NOT_LINKED");
+      const verdict = short.length ? `<div class="err"><b>Not full-kitted.</b> ${short.length} linked part${short.length > 1 ? "s are" : " is"} short for ${fmt(n)} fans.</div>`
+        : nl.length ? `<div class="note"><b>Linked parts are all there</b>, but ${nl.length} of ${rows.length} parts are not linked to IMS yet, so their stock is unknown.</div>`
+        : `<div class="card" style="background:var(--ok-soft);color:var(--ok)"><b>Full kit ✓</b> Every part is in stock for ${fmt(n)} fans.</div>`;
+      const line = (r) => `<div class="line"><div class="main"><div class="nm">${esc(r.name)}</div><div class="sub mono">${esc(r.code)} · ${fmt(r.qty_per)} ${esc(r.uom || "?")} per fan</div></div>
+        <div class="fig">need ${fmt(r.need)}<br>${r.status === "NOT_LINKED" ? '<span class="chip gray">not linked</span>' : `have ${fmt(r.available)}`}${r.status === "SHORT" ? `<br><span class="chip bad">short ${fmt(r.short)}</span>` : r.status === "OK" ? '<br><span class="chip ok">OK</span>' : ""}</div></div>`;
+      document.getElementById("res").innerHTML = `${verdict}
+        <p class="small muted">${esc(f ? f.spec || "" : "")} · BOM v${f ? f.version : "?"} · ${f && f.can_make_linked != null ? "linked parts allow up to <b>" + fmt(f.can_make_linked) + "</b> fans (limited by " + esc(f.limiting_part) + ")" : ""}</p>
+        ${short.length ? `<h2>Short (${short.length})</h2><div class="card">${short.map(line).join("")}</div>` : ""}
+        ${nl.length ? `<h2>Not linked to IMS yet (${nl.length})</h2><div class="card">${nl.map(line).join("")}</div>` : ""}
+        ${ok.length ? `<h2>In stock (${ok.length})</h2><div class="card">${ok.map(line).join("")}</div>` : ""}`;
+    });
+    go.onclick = run;
+    if (fgId) run();
+  }
+
+  // ---------- Should I make this? ----------
+  async function viewMake() {
+    const b = await buildable();
+    const sorted = [...b].sort((x, y) => x.parts_not_linked - y.parts_not_linked || (y.can_make_linked || 0) - (x.can_make_linked || 0));
+    app.innerHTML = `<h1>Should I make this?</h1><p class="muted small">For every fan: how many can be made from the parts we can see, and which part runs out first. Fans with unlinked parts are a best case, not a promise.</p>
+      ${sorted.map((f) => `<a class="rowlink" href="#kit=${f.fg_item_id}&q=100"><div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">
+          <b>${esc(f.fg_name)}</b><div class="small muted mono">${esc(f.fg_code)} · ${esc(f.spec || "")}</div>
+          <div class="small">${f.parts_not_linked ? `<span class="chip warn">${f.parts_not_linked} of ${f.parts} parts not linked</span>` : '<span class="chip ok">All parts linked</span>'}${f.limiting_part ? ` Runs out first: <b>${esc(f.limiting_part)}</b>` : ""}</div></div>
+          <div class="num"><b style="font-size:22px">${f.can_make_linked == null ? "?" : fmt(f.can_make_linked)}</b><div class="small muted">can make${f.parts_not_linked ? " (best case)" : ""}</div></div></div></div></a>`).join("")}`;
+  }
+
+  // ---------- BOM ----------
+  async function viewBom(fgId) {
+    const b = await buildable();
+    const sel = fgId || (b[0] && b[0].fg_item_id);
+    const lines = must(await kit().from("v_bom").select("*").eq("fg_item_id", sel).order("line_no"));
+    const f = b.find((x) => x.fg_item_id === sel) || {};
+    const byClass = {}; lines.forEach((l) => (byClass[l.item_class] = (byClass[l.item_class] || []).concat(l)));
+    const WORDS = { RM: "Raw material", BOP: "Bought-out parts", WIP: "Sub-assemblies", PACKING: "Packing", CONSUMABLE: "Consumables" };
+    app.innerHTML = `<h1>Bill of materials</h1>
+      <div class="card"><label for="fan">Fan</label><select id="fan">${fanOptions(b, sel)}</select>
+        <p class="small muted" style="margin-top:10px">${esc(f.spec || "")} · version ${f.version || "?"} · ${lines.length} parts · from ${esc(lines[0] ? lines[0].src_ref : "")}</p></div>
+      ${["RM", "WIP", "BOP", "CONSUMABLE", "PACKING"].filter((c) => byClass[c]).map((c) => `<h2>${WORDS[c]} (${byClass[c].length})</h2><div class="card">${byClass[c].map((l) =>
+        `<div class="line"><div class="main"><div class="nm">${esc(l.name)}</div><div class="sub mono">${esc(l.code)}${l.bom_usage ? " · " + esc(l.bom_usage) : ""}</div></div><div class="fig"><b>${fmt(l.qty_per)}</b> ${esc(l.uom || "unit?")}<br>${zone(l.zone)}</div></div>`).join("")}</div>`).join("")}`;
+    document.getElementById("fan").onchange = (e) => (location.hash = "bom=" + e.target.value);
+  }
+
+  // ---------- Live Inventory ----------
+  let invZone = "all", invSearch = "";
+  async function viewStock() {
+    const s = (await stock()).filter((x) => x.bom_usage !== "Not used");
+    const Z = ["all", "Out", "Below 33%", "33 to 66%", "66 to 100%", "Greater than 100%", "No max level", "Not linked"];
+    const counts = {}; Z.forEach((z) => (counts[z] = z === "all" ? s.length : s.filter((x) => x.zone === z).length));
+    const q = invSearch.toLowerCase();
+    const shown = s.filter((x) => (invZone === "all" || x.zone === invZone) && (!q || (x.code + " " + x.name + " " + (x.ims_codes || []).join(" ")).toLowerCase().includes(q)));
+    app.innerHTML = `<h1>Live inventory</h1><p class="muted small">Available = IMS inward + opening − consumption, live. Band = available ÷ max level.</p>
+      <input type="search" id="q" placeholder="Search code, name or IMS code" value="${esc(invSearch)}" style="margin:8px 0" />
+      <div class="filters">${Z.map((z) => `<button data-z="${esc(z)}" class="${invZone === z ? "on" : ""}">${z === "all" ? "All" : esc(z)} (${counts[z]})</button>`).join("")}</div>
+      <div class="card">${shown.slice(0, 250).map((x) => `<div class="line"><div class="main"><div class="nm">${esc(x.name)}</div><div class="sub mono">${esc(x.code)}${x.ims_codes ? " · IMS " + esc(x.ims_codes.join(", ")) : ""}</div></div>
+        <div class="fig">${x.available == null ? "—" : fmt(x.available) + " " + esc(x.uom || "")}${x.max_level ? `<br><span class="small muted">max ${fmt(x.max_level)}</span>` : ""}<br>${zone(x.zone)}</div></div>`).join("") || '<p class="muted">Nothing matches.</p>'}</div>
+      ${shown.length > 250 ? `<p class="small muted">Showing 250 of ${shown.length}.</p>` : ""}`;
+    const qi = document.getElementById("q");
+    qi.oninput = () => { invSearch = qi.value; const p = qi.selectionStart; viewStock().then(() => { const n = document.getElementById("q"); n.focus(); n.setSelectionRange(p, p); }); };
+    app.querySelectorAll("[data-z]").forEach((b) => (b.onclick = () => { invZone = b.dataset.z; viewStock(); }));
+  }
+
+  // ---------- Import Master BOM (same layout as Master_BOM_18inch.xlsx) ----------
+  function loadXlsx() {
+    return window.XLSX ? Promise.resolve() : new Promise((ok, bad) => { const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js"; s.onload = ok; s.onerror = () => bad(new Error("vendor/xlsx.full.min.js did not load")); document.head.appendChild(s); });
+  }
+  // Reads the "BOM Sheet" tab: rows Brand / FG Code / FG Name / spec(Item Code row), then one row per item.
+  function parseMasterBom(wb) {
+    const name = wb.SheetNames.find((n) => /bom sheet/i.test(n)) || wb.SheetNames.find((n) => (XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 }) || []).some((r) => String(r[0]).trim() === "FG Code"));
+    if (!name) throw new Error('No "BOM Sheet" tab with an "FG Code" row was found in this file.');
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+    const at = (label) => rows.findIndex((r) => r && String(r[0] == null ? "" : r[0]).trim() === label);
+    const iBrand = at("Brand"), iCode = at("FG Code"), iName = at("FG Name"), iHead = at("Item Code");
+    if (iCode < 0 || iName < 0 || iHead < 0) throw new Error('The sheet must have "FG Code", "FG Name" and "Item Code" rows in column A.');
+    const head = rows[iHead].map((h) => String(h == null ? "" : h).trim().toLowerCase());
+    const cUnit = head.findIndex((h) => h === "unit" || h === "uom"), cUse = head.findIndex((h) => h === "details"), cName = 1;
+    const asCode = (v) => (typeof v === "number" ? String(Math.round(v)) : String(v == null ? "" : v).trim());
+    const fgCols = [];
+    rows[iCode].forEach((v, j) => { if (j > 1 && /^\d{11}$/.test(asCode(v))) fgCols.push(j); });
+    const fgs = fgCols.map((j) => ({ code: asCode(rows[iCode][j]), name: String(rows[iName][j] || "").trim(), brand: iBrand >= 0 ? String(rows[iBrand][j] || "").trim() : "", spec: String(rows[iHead][j] || "").trim() }));
+    const items = [], lines = [], skipped = [];
+    for (let i = iHead + 1; i < rows.length; i++) {
+      const r = rows[i]; if (!r) continue;
+      const code = asCode(r[0]), nm = String(r[cName] == null ? "" : r[cName]).trim();
+      if (code === "" && nm === "") continue;   // blank row (formula cells come back as "")
+      if (!/^\d{11}$/.test(code) || !/^1[1-5]/.test(code)) { skipped.push({ row: i + 1, code, name: nm, why: "Code is not a valid 11-digit component code" }); continue; }
+      items.push({ code, name: nm, unit: cUnit >= 0 ? String(r[cUnit] || "").trim() : "", usage: cUse >= 0 ? String(r[cUse] || "").trim() : "" });
+      fgCols.forEach((j, k) => { const qv = Number(r[j]); if (r[j] != null && r[j] !== "" && qv > 0) lines.push({ fg: fgs[k].code, item: code, qty: qv }); });
+    }
+    const seen = {}; const dup = items.filter((x) => (seen[x.code] = (seen[x.code] || 0) + 1) === 2);
+    const sizeM = (fgs.map((f) => f.name).join(" ").match(/(\d{2})\s*"/) || [])[1];
+    return { sheet: name, fgs, items, lines, skipped, dup, size: sizeM ? Number(sizeM) : null };
+  }
+
+  async function viewImport() {
+    const allowed = can("kit", "admin") && can("core", "add");
+    const log = must(await kit().from("import_log").select("*").order("imported_at", { ascending: false }).limit(20));
+    app.innerHTML = `<h1>Import Master BOM</h1>
+      <p class="muted small">Upload the Master BOM Excel file (same layout as Master_BOM_18inch.xlsx, tab "BOM Sheet"). Items and fans are created or updated by code. A fan gets a new BOM version only when its parts or quantities changed; old versions are kept.</p>
+      ${allowed ? `<div class="card"><label for="file">Master BOM file (.xlsx)</label><input type="file" id="file" accept=".xlsx,.xls" /><div id="prev"></div></div>`
+        : '<div class="note lock">🔒 You need Kitting 360 “admin” and Masters “add” to import a Master BOM.</div>'}
+      <h2>Past imports</h2><div class="card">${log.map((l) => `<div class="line"><div class="main"><div class="nm">${esc(l.label)} · ${esc(l.size_inch)}"</div><div class="sub">${esc(fmtDate(l.imported_at))}</div>
+        <div class="small">${esc(Object.entries(l.counts).filter(([, v]) => v).map(([k, v]) => k.replace(/_/g, " ") + " " + v).join(" · ") || "nothing changed")}</div>
+        ${l.skipped && l.skipped.length ? `<div class="small" style="color:var(--bad)">Skipped: ${esc(l.skipped.map((s) => "row " + s.row + " " + s.code + " " + s.name).join("; "))}</div>` : ""}</div></div>`).join("") || '<p class="muted">No imports yet.</p>'}</div>`;
+    const file = document.getElementById("file");
+    if (!file) return;
+    file.onchange = async () => {
+      const prev = document.getElementById("prev");
+      if (!file.files.length) return;
+      prev.innerHTML = '<p class="muted">Reading the file…</p>';
+      try {
+        await loadXlsx();
+        const wb = XLSX.read(await file.files[0].arrayBuffer(), { type: "array" });
+        const m = parseMasterBom(wb);
+        if (m.dup.length) throw new Error("These item codes appear twice in the file: " + m.dup.map((d) => d.code).join(", "));
+        if (!m.fgs.length) throw new Error("No finished-fan codes (11 digits) found in the FG Code row.");
+        prev.innerHTML = `<div class="stats" style="margin-top:12px"><div class="stat"><b>${m.fgs.length}</b><span>fans</span></div><div class="stat"><b>${m.items.length}</b><span>parts</span></div>
+            <div class="stat"><b>${m.lines.length}</b><span>quantities</span></div><div class="stat"><b>${m.skipped.length}</b><span>rows skipped</span></div></div>
+          ${m.skipped.length ? `<div class="note"><b>These rows will be skipped</b> (fix the code in the file and import again):<br>${m.skipped.map((s) => `Row ${s.row}: ${esc(s.code)} ${esc(s.name)}`).join("<br>")}</div>` : ""}
+          <div class="grid2"><div><label for="lbl">Label</label><input type="text" id="lbl" value="${esc(file.files[0].name)}" /></div>
+            <div><label for="size">Fan size (inches)</label><input type="number" id="size" min="4" max="72" value="${m.size || ""}" /></div></div>
+          <div style="margin-top:12px"><button class="btn full" id="imp">Import ${m.fgs.length} fans</button></div>`;
+        const imp = document.getElementById("imp");
+        imp.onclick = () => runOnce(imp, async () => {
+          const size = Number(document.getElementById("size").value), label = document.getElementById("lbl").value.trim();
+          if (!(size >= 4 && size <= 72)) return toast("Type the fan size in inches.", true);
+          if (!(await modal({ title: `Import ${m.fgs.length} fans (${size}")?`, html: `<p>${m.items.length} parts and ${m.lines.length} quantities from <b>${esc(label)}</b>. Changed BOMs get a new version; nothing is deleted.</p>`, confirmText: "Yes, import" }))) return;
+          const r = await kit().rpc("import_master_bom", { p_label: label, p_size: size, p_items: m.items, p_fgs: m.fgs, p_lines: m.lines, p_skipped: m.skipped });
+          if (r.error) return toast(r.error.message, true);
+          cache = {};
+          toast("Imported: " + Object.entries(r.data).filter(([, v]) => v).map(([k, v]) => k.replace(/_/g, " ") + " " + v).join(", "));
+          viewImport();
+        });
+      } catch (e) { prev.innerHTML = `<div class="err">${esc(e.message || e)}</div>`; }
+    };
+  }
+
+  // ---------- router ----------
+  async function route() {
+    const h = location.hash.replace(/^#/, "") || "home";
+    const [path, qs] = h.split("&");
+    const [k, v] = path.split("=");
+    const q = qs && qs.startsWith("q=") ? Number(qs.slice(2)) : null;
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.t === k));
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    try {
+      if (k === "kit") await viewKit(v, q);
+      else if (k === "make") await viewMake();
+      else if (k === "bom") await viewBom(v);
+      else if (k === "stock") await viewStock();
+      else if (k === "import") await viewImport();
+      else await viewHome();
+    } catch (e) { app.innerHTML = `<div class="err">Could not load: ${esc(e.message || e)}</div>`; }
+    window.scrollTo(0, 0);
+  }
+  (async function start() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { app.innerHTML = '<div class="card"><h1>Please sign in</h1><a class="btn" href="depl-portal.html">Go to sign in</a></div>'; return; }
+    me = (await sb.schema("adm").from("users").select("*").eq("user_id", data.session.user.id).maybeSingle()).data;
+    if (!me || !me.is_active || !can("kit", "view")) { app.innerHTML = '<div class="card"><h1>No access</h1><p>You do not have permission to open Kitting 360.</p><a class="btn" href="depl-portal.html">Back to the portal</a></div>'; return; }
+    window.addEventListener("hashchange", route);
+    route();
+  })();
+  sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.href = "depl-portal.html"; });
+})();
+</script>
+<p class="foot">Build 2026-12-01.2</p>
+</body>
+</html>

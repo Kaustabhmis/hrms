@@ -79,7 +79,7 @@
 <script>
 (function () {
   "use strict";
-  const BUILD_ID = "2026-11-30.1";
+  const BUILD_ID = "2026-12-01.2";
   const SUPABASE_URL = "https://nmoajpbkcvcxuplojhtp.supabase.co";
   // Public anon key: safe in the browser, access is decided by row-level security on the server.
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tb2FqcGJrY3ZjeHVwbG9qaHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1ODkzMTQsImV4cCI6MjA5OTE2NTMxNH0.40rFu6ajun-5uo808QeNRcF1Q_tvUs1y3onN344jFEY";
@@ -296,9 +296,9 @@
     async function callSave(args, okMsg) {
       const { error } = await adm().rpc("save_user", Object.assign({ p_user_id: u.user_id }, args));
       if (error) { toast(error.message, true); return false; }
-      toast(okMsg);
       await loadAll();
-      showUser(u.user_id);
+      await showUser(u.user_id);
+      toast(okMsg);
       return true;
     }
     if (save) save.addEventListener("click", () => runOnce(save, async () => {
