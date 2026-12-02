@@ -1,0 +1,1835 @@
+/* ============================================================================
+   MAX ERP — ERPNext-style document flow, built on Kitting 360 as the master.
+
+   Kitting 360 owns the master data and the stock:
+     • Item master + BOMs      ../kitting360/data.json (components, models)
+     • Live stock              inv/<sku>      (shared db, see ../shared/maxdb.js)
+     • Material in / out logs  grn, grnbills, dispatch
+     • Vendor master           vendors
+     • Buffer max levels       maxlevel
+   This module never keeps a second copy of any of those. A Purchase Receipt is
+   posted AS a Kitting 360 GRN; a Delivery Note is posted AS a Kitting 360
+   dispatch (BOM backflush). So both screens always show the same stock.
+
+   On top of that it adds the ERPNext document chain (concepts only — no
+   ERPNext code is used):
+     Material Request → Purchase Order → Purchase Receipt → Purchase Invoice → Payment
+     Sales Order → Delivery Note → Sales Invoice → Payment
+     Work Order (kitting-checked against the BOM)
+     Journal Entry, General Ledger with perpetual inventory, GST (CGST/SGST/IGST)
+   ========================================================================== */
+(function () {
+"use strict";
+
+/* ------------------------------------------------------------------ utils */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function r2(n) { return Math.round((num(n) + Number.EPSILON) * 100) / 100; }
+function r3(n) { return Math.round((num(n) + Number.EPSILON) * 1000) / 1000; }
+function money(n) { return "₹" + r2(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function qf(n) { return num(n).toLocaleString("en-IN", { maximumFractionDigits: 3 }); }
+function today() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function addDays(ds, n) { var d = new Date(ds + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function daysBetween(a, b) { return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000); }
+var _uidc = 0;
+function uid() { _uidc = (_uidc + 1) % 1296; return Date.now().toString(36) + _uidc.toString(36).padStart(2, "0") + Math.random().toString(36).slice(2, 6); }
+function toast(m) { var t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 2800); }
+function invKey(sku) { return String(sku).replace(/[^A-Za-z0-9_-]/g, "_"); }        // identical to Kitting 360
+function vendorDocId(key) { return String(key).replace(/[^A-Za-z0-9_-]/g, ""); }      // identical to Kitting 360
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function sum(a, f) { return a.reduce(function (s, x) { return s + num(f ? f(x) : x); }, 0); }
+function operator() { return window.MAXUSER ? MAXUSER.name() : "operator"; }
+
+/* --------------------------------------------- Kitting 360 master (read) */
+var K = { comps: {}, models: [], modelMap: {}, meta: {} };
+var C = {};                                  // memo, cleared on every db change
+function memo(k, f) { if (!(k in C)) C[k] = f(); return C[k]; }
+
+function fgMap() { try { return JSON.parse(localStorage.getItem("depl_fullkit_fgmap_v1") || "{}") || {}; } catch (e) { return {}; } }
+function fgOf(m) { return m ? String(fgMap()[m.id] || m.fg || "").trim() : ""; }
+function liveStock() {
+  return memo("live", function () { var m = {}; MAXDB.all("inv").forEach(function (d) { if (d.sku != null) m[d.sku] = num(d.qty); }); return m; });
+}
+/* same rule as Kitting 360: a live record overrides the IMS base figure */
+function stockOf(sku) { var L = liveStock(); if (Object.prototype.hasOwnProperty.call(L, sku)) return L[sku]; var c = K.comps[sku]; return c ? num(c.stock) : 0; }
+function maxOf(sku) {
+  var o = memo("maxovr", function () {
+    var m = {}; try { m = JSON.parse(localStorage.getItem("depl_maxovr_v1") || "{}") || {}; } catch (e) {}
+    MAXDB.all("maxlevel").forEach(function (d) { if (d.sku != null) { if (num(d.max) > 0) m[d.sku] = num(d.max); else delete m[d.sku]; } });
+    return m;
+  });
+  if (num(o[sku]) > 0) return num(o[sku]);
+  return K.comps[sku] ? num(K.comps[sku].max) : 0;
+}
+/* valuation = last purchase rate seen on a GRN (Kitting 360 or ERP), else item rate override */
+function valRates() {
+  return memo("val", function () {
+    var m = {};
+    MAXDB.all("erp_item_rate").forEach(function (d) { if (d.sku) m[d.sku] = num(d.rate); });
+    MAXDB.all("grn").filter(function (g) { return num(g.rate) > 0 && num(g.qty) > 0; })
+      .sort(function (a, b) { return num(a.ts) - num(b.ts); })
+      .forEach(function (g) { m[g.sku] = num(g.rate); });
+    return m;
+  });
+}
+function valRate(sku) { return num(valRates()[sku]); }
+function nameOf(code) { var c = K.comps[code]; if (c) return c.name; var m = K.modelMap[code]; return m ? m.name : code; }
+function uomOf(sku) { return K.comps[sku] ? K.comps[sku].uom : "Nos"; }
+function bomCost(m) { return m ? r2(sum(m.bom, function (b) { return num(b.qty) * valRate(b.sku); })) : 0; }
+function usage() { return memo("usage", function () { var u = {}; K.models.forEach(function (m) { var s = {}; m.bom.forEach(function (b) { if (!s[b.sku]) { s[b.sku] = 1; u[b.sku] = (u[b.sku] || 0) + 1; } }); }); return u; }); }
+function zoneOf(sku) {
+  var st = stockOf(sku), mx = maxOf(sku);
+  if (st <= 0) return { z: "bad", label: "DATA", p: null };   // Kitting 360: non-positive stock is IMS drift, not trusted
+  if (!mx) return { z: "na", label: "—", p: null };
+  var p = st / mx * 100;
+  return { z: p < 33 ? "red" : p < 66 ? "yellow" : "green", label: (p < 33 ? "RED " : p < 66 ? "YEL " : "GRN ") + Math.round(p) + "%", p: p };
+}
+function zonePill(sku) { var z = zoneOf(sku); var c = { bad: "bad", red: "bad", yellow: "warn", green: "ok", na: "muted" }[z.z]; return '<span class="pill ' + c + '">' + esc(z.label) + "</span>"; }
+function priceOf(modelId) { var p = MAXDB.getSync("erp_price/" + vendorDocId(modelId)); return p ? num(p.rate) : 0; }
+
+/* Kitting engine — same rule as Kitting 360: only positive stock is trusted. */
+function computeKit(model, qty) {
+  var lines = model.bom.map(function (b) {
+    var stock = stockOf(b.sku), req = num(b.qty) * qty, rel = stock > 0;
+    return { sku: b.sku, name: b.item, unit: b.unit || uomOf(b.sku), per: num(b.qty), required: req, stock: stock,
+      short: Math.max(0, req - Math.max(stock, 0)), buildable: rel ? (num(b.qty) > 0 ? Math.floor(stock / num(b.qty)) : Infinity) : 0, reliable: rel };
+  });
+  var trusted = lines.filter(function (l) { return l.reliable; });
+  var maxBuild = trusted.length ? Math.min.apply(null, trusted.map(function (l) { return l.buildable; })) : 0;
+  if (!isFinite(maxBuild)) maxBuild = 0;
+  return { lines: lines, maxBuild: maxBuild, ok: lines.every(function (l) { return l.short <= 0; }), shortCount: lines.filter(function (l) { return l.short > 0; }).length };
+}
+
+/* --------------------------------------------------------------- settings */
+var SETTINGS_DEF = { company: "Dynamic Engineers Pvt. Ltd.", gstin: "", address: "", gstRate: 18, allowNegative: true, creditDays: 30 };
+function settings() { return Object.assign({}, SETTINGS_DEF, MAXDB.getSync("erp_settings/main") || {}); }
+
+/* ------------------------------------------------------- chart of accounts */
+var COA = [
+  ["Cash", "Asset"], ["Bank", "Asset"], ["Debtors", "Asset"], ["Stock In Hand", "Asset"],
+  ["Input CGST", "Asset"], ["Input SGST", "Asset"], ["Input IGST", "Asset"],
+  ["Creditors", "Liability"], ["Stock Received But Not Billed", "Liability"],
+  ["Output CGST", "Liability"], ["Output SGST", "Liability"], ["Output IGST", "Liability"],
+  ["Salary Payable", "Liability"], ["PF Payable", "Liability"], ["ESI Payable", "Liability"],
+  ["Professional Tax Payable", "Liability"], ["TDS Payable", "Liability"], ["Other Salary Deductions", "Liability"],
+  ["Capital", "Equity"],
+  ["Sales", "Income"], ["Other Income", "Income"],
+  ["Cost of Goods Sold", "Expense"], ["Stock Adjustment", "Expense"], ["Freight & Forwarding", "Expense"], ["Salaries & Wages", "Expense"], ["Employer PF & ESI", "Expense"], ["Indirect Expenses", "Expense"]
+];
+var ROOT = {}; COA.forEach(function (a) { ROOT[a[0]] = a[1]; });
+
+/* ----------------------------------------------------------------- parties */
+function suppliers() {
+  return memo("sup", function () {
+    var m = {};
+    MAXDB.all("vendors").forEach(function (v) { if (!v || !(v.vendor || v.gst)) return; var k = String(v.key || v.gst || v.vendor).toUpperCase(); m[k] = { key: k, name: v.vendor || v.gst, gstin: v.gst || "", paymentDays: num(v.paymentDays), fromK360: true }; });
+    MAXDB.all("erp_supplier").forEach(function (s) { if (s.key) m[s.key] = Object.assign({}, m[s.key] || {}, s); });
+    return m;
+  });
+}
+function customers() { return memo("cus", function () { var m = {}; MAXDB.all("erp_customer").forEach(function (c) { if (c.key) m[c.key] = c; }); return m; }); }
+function partyList(type) { var m = type === "supplier" ? suppliers() : customers(); return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }); }
+function findParty(type, text) {
+  var t = String(text || "").trim().toUpperCase(); if (!t) return null;
+  var m = type === "supplier" ? suppliers() : customers();
+  if (m[t]) return m[t];
+  var hit = null; Object.keys(m).forEach(function (k) { if (String(m[k].name).toUpperCase() === t) hit = m[k]; });
+  return hit;
+}
+
+/* --------------------------------------------------------------- doctypes */
+var DT = {
+  mr:   { label: "Material Request", coll: "erp_mr",   prefix: "MAT-MR",   party: null,       kind: "item", rate: false, tax: false, sched: "Required By" },
+  po:   { label: "Purchase Order",   coll: "erp_po",   prefix: "PUR-ORD",  party: "supplier", kind: "item", rate: true,  tax: true,  sched: "Required By" },
+  pr:   { label: "Purchase Receipt", coll: "erp_pr",   prefix: "MAT-PRE",  party: "supplier", kind: "item", rate: true,  tax: false },
+  pinv: { label: "Purchase Invoice", coll: "erp_pinv", prefix: "ACC-PINV", party: "supplier", kind: "item", rate: true,  tax: true,  invoice: true },
+  so:   { label: "Sales Order",      coll: "erp_so",   prefix: "SAL-ORD",  party: "customer", kind: "fg",   rate: true,  tax: true,  sched: "Delivery Date" },
+  dn:   { label: "Delivery Note",    coll: "erp_dn",   prefix: "MAT-DN",   party: "customer", kind: "fg",   rate: true,  tax: false },
+  sinv: { label: "Sales Invoice",    coll: "erp_sinv", prefix: "ACC-SINV", party: "customer", kind: "fg",   rate: true,  tax: true,  invoice: true },
+  wo:   { label: "Work Order",       coll: "erp_wo",   prefix: "MFG-WO" },
+  pay:  { label: "Payment Entry",    coll: "erp_pay",  prefix: "ACC-PAY" },
+  je:   { label: "Journal Entry",    coll: "erp_je",   prefix: "ACC-JV" }
+};
+var TXN = ["mr", "po", "pr", "pinv", "so", "dn", "sinv"];
+function docs(dt) { return memo("docs:" + dt, function () { return MAXDB.all(DT[dt].coll).sort(function (a, b) { return a.name < b.name ? 1 : -1; }); }); }
+function getDoc(dt, name) { return MAXDB.getSync(DT[dt].coll + "/" + name); }
+function docPath(dt, name) { return DT[dt].coll + "/" + name; }
+function nextName(dt, ops) {
+  var y = today().slice(0, 4), key = DT[dt].prefix + "-" + y;
+  var pending = ops.filter(function (o) { return o.path === "erp_series/" + key; }).pop();
+  var cur = pending ? pending.data : (MAXDB.getSync("erp_series/" + key) || { n: 0 });
+  var n = num(cur.n) + 1;
+  // never reuse a name, even if the counter was lost
+  while (getDoc(dt, key + "-" + String(n).padStart(5, "0"))) n++;
+  ops.push({ path: "erp_series/" + key, data: { n: n } });
+  return key + "-" + String(n).padStart(5, "0");
+}
+
+function gstSplit(partyGstin, base, rate, side) {
+  var tax = r2(base * num(rate) / 100); if (!tax) return [];
+  var own = String(settings().gstin || "").slice(0, 2), pst = String(partyGstin || "").slice(0, 2);
+  if (own && pst && own !== pst) return [{ account: side + " IGST", rate: num(rate), amount: tax }];
+  var c = r2(tax / 2);
+  return [{ account: side + " CGST", rate: num(rate) / 2, amount: c }, { account: side + " SGST", rate: num(rate) / 2, amount: r2(tax - c) }];
+}
+function calc(dt, d) {
+  var D = DT[dt], net = 0;
+  (d.lines || []).forEach(function (l) { l.qty = num(l.qty); l.rate = D.rate ? num(l.rate) : 0; l.amount = r2(l.qty * l.rate); net += l.amount; });
+  d.net = r2(net);
+  d.taxes = D.tax ? gstSplit(d.gstin, d.net, d.taxRate, D.party === "supplier" ? "Input" : "Output") : [];
+  d.tax = r2(sum(d.taxes, function (t) { return t.amount; }));
+  d.grand = r2(d.net + d.tax);
+  return d;
+}
+
+/* ---------------------------------------------------------------- status */
+function frac(lines, f) { var t = sum(lines, function (l) { return l.qty; }); if (!t) return 0; return sum(lines, function (l) { return Math.min(num(l.qty), num(l[f])); }) / t; }
+function allocations() {
+  return memo("alloc", function () {
+    var m = {};
+    docs("pay").filter(function (p) { return p.docstatus === 1; }).forEach(function (p) { (p.refs || []).forEach(function (r) { var k = r.dt + ":" + r.name; m[k] = r2((m[k] || 0) + num(r.allocated)); }); });
+    return m;
+  });
+}
+function outstanding(dt, d) { return r2(num(d.grand) - (allocations()[dt + ":" + d.name] || 0)); }
+function statusOf(dt, d) {
+  if (d.docstatus === 2) return "Cancelled";
+  if (!d.docstatus) return "Draft";
+  var a, b;
+  switch (dt) {
+    case "mr": a = frac(d.lines, "ordered"); return a >= 1 ? "Ordered" : a > 0 ? "Partially Ordered" : "Pending";
+    case "po": a = frac(d.lines, "received"); b = frac(d.lines, "billed");
+      return a >= 1 && b >= 1 ? "Completed" : a >= 1 ? "To Bill" : b >= 1 ? "To Receive" : "To Receive and Bill";
+    case "so": a = frac(d.lines, "delivered"); b = frac(d.lines, "billed");
+      return a >= 1 && b >= 1 ? "Completed" : a >= 1 ? "To Bill" : b >= 1 ? "To Deliver" : "To Deliver and Bill";
+    case "pr": case "dn": return frac(d.lines, "billed") >= 1 ? "Completed" : "To Bill";
+    case "pinv": case "sinv": a = outstanding(dt, d);
+      if (a <= 0.005) return "Paid"; if (d.due && d.due < today()) return "Overdue"; return a < num(d.grand) - 0.005 ? "Partly Paid" : "Unpaid";
+    case "wo": a = num(d.produced); return a >= num(d.qty) ? "Completed" : a > 0 ? "In Process" : "Not Started";
+    default: return "Submitted";
+  }
+}
+function statusPill(s) {
+  var c = { Draft: "muted", Cancelled: "bad", Completed: "ok", Paid: "ok", Ordered: "ok", Submitted: "ok", Overdue: "bad", Unpaid: "warn",
+    "Partly Paid": "warn", "Not Started": "warn", "In Process": "info", Pending: "warn" }[s] || "info";
+  return '<span class="pill ' + c + '">' + esc(s) + "</span>";
+}
+
+/* --------------------------------------------------------- posting helpers */
+function gle(ops, d, dt, account, debit, credit, party, partyType) {
+  if (!r2(debit) && !r2(credit)) return;
+  if (!ROOT[account]) throw new Error("Unknown account " + account);
+  ops.push({ path: "erp_gl/" + uid(), data: { date: d.date, account: account, debit: r2(debit), credit: r2(credit), party: party || "", partyType: partyType || "",
+    vtype: DT[dt].label, dt: dt, vno: d.name, remarks: d.remarks || "", ts: Date.now() } });
+}
+function cancelGL(ops, name) {
+  MAXDB.all("erp_gl").forEach(function (g) { if (g.vno === name && !g.cancelled) { var c = Object.assign({}, g); delete c._id; c.cancelled = true; ops.push({ path: "erp_gl/" + g._id, data: c }); } });
+}
+/* stock deltas → Kitting 360 inv records; returns new quantities */
+function stockOps(ops, deltas, allowNeg, why) {
+  var ts = Date.now(), bad = [];
+  Object.keys(deltas).forEach(function (sku) {
+    var nq = r3(stockOf(sku) + deltas[sku]);
+    if (!allowNeg && deltas[sku] < 0 && nq < 0) bad.push(sku + " " + nameOf(sku) + ": have " + qf(stockOf(sku)) + ", need " + qf(-deltas[sku]));
+    ops.push({ path: "inv/" + invKey(sku), data: { sku: String(sku), qty: nq, ts: ts } });
+  });
+  if (bad.length) throw new Error((why || "Not enough stock") + " — " + bad.length + " component(s) would go negative:\n" + bad.slice(0, 12).join("\n") +
+    (bad.length > 12 ? "\n…" : "") + "\n\nReceive the material first, or allow negative stock in Settings.");
+}
+/* Material in, written exactly as a Kitting 360 GRN so its logs and register show it */
+function grnOps(ops, d, sign) {
+  var sup = suppliers()[d.party] || {}, ts = Date.now(), by = operator(), deltas = {};
+  d.lines.forEach(function (l) {
+    deltas[l.code] = (deltas[l.code] || 0) + sign * num(l.qty);
+    ops.push({ path: "grn/" + uid(), data: { billId: d.name + (sign < 0 ? "-CANCEL" : ""), date: today(), sku: l.code, name: l.name, qty: sign * num(l.qty), rate: num(l.rate),
+      vendor: d.partyName || "", gst: d.gstin || "", paymentDays: num(sup.paymentDays), bill: d.billNo || d.name, invDate: d.billDate || d.date, by: by, ts: ts, source: "ERP " + DT[d.doctype].label } });
+  });
+  stockOps(ops, deltas, true);
+  ops.push({ path: "grnbills/" + vendorDocId(d.name + (sign < 0 ? "-CANCEL" : "")), data: { billId: d.name + (sign < 0 ? "-CANCEL" : ""), vendor: d.partyName || "", gst: d.gstin || "",
+    paymentDays: num(sup.paymentDays), bill: d.billNo || d.name, invDate: d.billDate || d.date, date: today(), by: by, ts: ts, image: "", lineCount: d.lines.length,
+    lines: d.lines.map(function (l) { return { sku: l.code, name: l.name, qty: sign * num(l.qty), rate: num(l.rate) }; }),
+    status: "verified", verifiedBy: "ERP", verifiedByName: by, verifiedTs: ts, source: "ERP " + DT[d.doctype].label } });
+}
+/* Material out, written exactly as a Kitting 360 dispatch: BOM backflush */
+function dispatchOps(ops, d, sign) {
+  var ts = Date.now(), by = operator(), deltas = {}, cost = 0;
+  d.lines.forEach(function (l) {
+    var m = K.modelMap[l.code]; if (!m) throw new Error("Row " + (l.idx + 1) + ": " + l.code + " has no BOM in Kitting 360");
+    m.bom.forEach(function (b) { deltas[b.sku] = (deltas[b.sku] || 0) - sign * num(b.qty) * num(l.qty); });
+    if (sign > 0) l.cost = r2(bomCost(m) * num(l.qty));
+    cost += num(l.cost);
+    ops.push({ path: "dispatch/" + uid(), data: { date: today(), fgId: m.id, fg: fgOf(m), fgName: m.name, qty: sign * num(l.qty), ref: d.name + (sign < 0 ? " (cancelled)" : ""), by: by, ts: ts, source: "ERP " + DT[d.doctype].label } });
+  });
+  stockOps(ops, deltas, sign < 0 || settings().allowNegative, "Kitting check failed");
+  return r2(cost);
+}
+/* which earlier document lines a line consumes */
+function refTargets(dt, l) {
+  var t = [];
+  if (dt === "po" && l.mr) t.push({ ref: l.mr, f: "ordered" });
+  if (dt === "pr" && l.root) t.push({ ref: l.root, f: "received" });
+  if (dt === "pinv") { if (l.root) t.push({ ref: l.root, f: "billed" }); if (l.src && l.src.dt === "pr") t.push({ ref: l.src, f: "billed" }); }
+  if (dt === "dn" && l.root) t.push({ ref: l.root, f: "delivered" });
+  if (dt === "sinv") { if (l.root) t.push({ ref: l.root, f: "billed" }); if (l.src && l.src.dt === "dn") t.push({ ref: l.src, f: "billed" }); }
+  return t;
+}
+function counterOps(ops, dt, d, sign) {
+  var touched = {};
+  d.lines.forEach(function (l, i) {
+    refTargets(dt, l).forEach(function (t) {
+      var key = t.ref.dt + "/" + t.ref.name;
+      var rd = touched[key] || (touched[key] = getDoc(t.ref.dt, t.ref.name));
+      if (!rd) throw new Error("Row " + (i + 1) + ": " + t.ref.name + " no longer exists");
+      if (sign > 0 && rd.docstatus !== 1) throw new Error("Row " + (i + 1) + ": " + t.ref.name + " is not submitted");
+      var rl = rd.lines[t.ref.idx]; if (!rl) throw new Error("Row " + (i + 1) + ": line missing on " + t.ref.name);
+      var nv = r3(num(rl[t.f]) + sign * num(l.qty));
+      if (sign > 0 && nv > num(rl.qty) + 1e-6) throw new Error("Row " + (i + 1) + " (" + l.code + "): only " + qf(num(rl.qty) - num(rl[t.f])) + " left to be " + t.f + " on " + t.ref.name + ", you entered " + qf(l.qty));
+      rl[t.f] = Math.max(0, nv);
+    });
+    // a purchase invoice that does not update stock may only bill what was received
+    if (dt === "pinv" && !d.updateStock) {
+      if (!l.root && !l.src) throw new Error("Row " + (i + 1) + ": a stand-alone Purchase Invoice must tick “Update Stock”");
+      if (l.root && l.root.dt === "po" && !(l.src && l.src.dt === "pr")) {
+        var po = touched["po/" + l.root.name]; var pl = po && po.lines[l.root.idx];
+        if (sign > 0 && pl && num(pl.billed) > num(pl.received) + 1e-6) throw new Error("Row " + (i + 1) + " (" + l.code + "): billing more than received on " + l.root.name + ". Post the Purchase Receipt first, or tick “Update Stock”.");
+      }
+    }
+  });
+  Object.keys(touched).forEach(function (k) { var rd = touched[k]; rd.modified = Date.now(); ops.push({ path: docPath(rd.doctype, rd.name), data: rd }); });
+}
+/* submitted documents that point at this one */
+function dependents(d) {
+  var out = [];
+  TXN.concat(["wo"]).forEach(function (dt) {
+    docs(dt).forEach(function (x) {
+      if (x.docstatus !== 1 || x.name === d.name) return;
+      var hit = (x.lines || []).some(function (l) { return [l.mr, l.root, l.src].some(function (r) { return r && r.name === d.name; }); }) || x.so === d.name;
+      if (hit) out.push(DT[dt].label + " " + x.name);
+    });
+  });
+  docs("pay").forEach(function (p) { if (p.docstatus === 1 && (p.refs || []).some(function (r) { return r.name === d.name && num(r.allocated) > 0; })) out.push("Payment Entry " + p.name); });
+  return out;
+}
+
+/* ------------------------------------------------- validate + submit/cancel */
+function validateTxn(dt, d) {
+  var D = DT[dt], err = [];
+  if (D.party) { var p = (D.party === "supplier" ? suppliers() : customers())[d.party]; if (!p) err.push("Choose a " + D.party + " from the list (add one under " + (D.party === "supplier" ? "Buying → Suppliers" : "Selling → Customers") + ")."); }
+  if (!d.date) err.push("Date is required.");
+  if (!d.lines.length) err.push("Add at least one item.");
+  d.lines.forEach(function (l, i) {
+    var ok = D.kind === "fg" ? !!K.modelMap[l.code] : !!K.comps[l.code];
+    if (!ok) err.push("Row " + (i + 1) + ": “" + (l.code || "") + "” is not a Kitting 360 " + (D.kind === "fg" ? "product (model)" : "item") + ".");
+    if (!(num(l.qty) > 0)) err.push("Row " + (i + 1) + ": quantity must be more than zero.");
+    if (D.rate && num(l.rate) < 0) err.push("Row " + (i + 1) + ": rate cannot be negative.");
+  });
+  if (D.tax && (num(d.taxRate) < 0 || num(d.taxRate) > 28)) err.push("GST rate must be between 0 and 28%.");
+  if (err.length) throw new Error(err.join("\n"));
+}
+function submitOps(dt, d) {
+  var ops = [], partyType = DT[dt].party === "supplier" ? "Supplier" : "Customer";
+  counterOps(ops, dt, d, +1);
+  if (dt === "pr") {
+    grnOps(ops, d, +1);
+    gle(ops, d, dt, "Stock In Hand", d.net, 0); gle(ops, d, dt, "Stock Received But Not Billed", 0, d.net);
+  } else if (dt === "pinv") {
+    if (d.updateStock) grnOps(ops, d, +1);
+    gle(ops, d, dt, d.updateStock ? "Stock In Hand" : "Stock Received But Not Billed", d.net, 0);
+    d.taxes.forEach(function (t) { gle(ops, d, dt, t.account, t.amount, 0); });
+    gle(ops, d, dt, "Creditors", 0, d.grand, d.party, partyType);
+  } else if (dt === "dn" || (dt === "sinv" && d.updateStock)) {
+    var cost = dispatchOps(ops, d, +1);
+    d.cogs = cost;
+    gle(ops, d, dt, "Cost of Goods Sold", cost, 0); gle(ops, d, dt, "Stock In Hand", 0, cost);
+  }
+  if (dt === "sinv") {
+    gle(ops, d, dt, "Debtors", d.grand, 0, d.party, partyType);
+    gle(ops, d, dt, "Sales", 0, d.net);
+    d.taxes.forEach(function (t) { gle(ops, d, dt, t.account, 0, t.amount); });
+  }
+  return ops;
+}
+function cancelOps(dt, d) {
+  var deps = dependents(d);
+  if (deps.length) throw new Error("Cancel these first — they are linked to " + d.name + ":\n" + deps.join("\n"));
+  var ops = [];
+  counterOps(ops, dt, d, -1);
+  if (dt === "pr" || (dt === "pinv" && d.updateStock)) {
+    var neg = []; d.lines.forEach(function (l) { if (stockOf(l.code) - num(l.qty) < 0) neg.push(l.code); });
+    if (neg.length && !settings().allowNegative) throw new Error("Cancelling would make stock negative for: " + neg.join(", ") + "\n(the material has already been used or dispatched)");
+    grnOps(ops, d, -1);
+  }
+  if (dt === "dn" || (dt === "sinv" && d.updateStock)) dispatchOps(ops, d, -1);
+  cancelGL(ops, d.name);
+  return ops;
+}
+
+/* --------------------------------------------------------------- new docs */
+function newDoc(dt) {
+  var s = settings(), D = DT[dt];
+  var d = { doctype: dt, name: "", docstatus: 0, date: today(), lines: [], remarks: "", taxRate: D.tax ? num(s.gstRate) : 0 };
+  if (D.party) { d.party = ""; d.partyName = ""; d.gstin = ""; }
+  if (D.sched) d.schedule = addDays(today(), 7);
+  if (D.invoice) { d.due = addDays(today(), num(s.creditDays)); d.updateStock = false; }
+  if (dt === "pinv") { d.billNo = ""; d.billDate = today(); }
+  return d;
+}
+function setParty(d, p) {
+  d.party = p ? p.key : ""; d.partyName = p ? p.name : ""; d.gstin = p ? (p.gstin || "") : "";
+  if (p && DT[d.doctype].invoice) d.due = addDays(d.date || today(), num(p.paymentDays || p.creditDays) || num(settings().creditDays));
+}
+function lineFor(dt, code, qty, rate) {
+  var D = DT[dt], l = { code: code, name: nameOf(code), uom: D.kind === "fg" ? "Nos" : uomOf(code), qty: r3(qty) };
+  l.rate = D.rate ? (rate != null ? num(rate) : (D.kind === "fg" ? priceOf(code) : valRate(code))) : 0;
+  return l;
+}
+var MAKE = {
+  mr: [["po", "ordered", "mr"]],
+  po: [["pr", "received", "root"], ["pinv", "billed", "root"]],
+  pr: [["pinv", "billed", "src"]],
+  so: [["dn", "delivered", "root"], ["sinv", "billed", "root"], ["wo", null, null]],
+  dn: [["sinv", "billed", "src"]]
+};
+function makeFrom(fromDt, src, toDt) {
+  if (toDt === "wo") return null;
+  var spec = MAKE[fromDt].filter(function (x) { return x[0] === toDt; })[0];
+  var d = newDoc(toDt);
+  if (DT[toDt].party && src.party) setParty(d, (DT[toDt].party === "supplier" ? suppliers() : customers())[src.party]);
+  if (DT[toDt].tax) d.taxRate = DT[fromDt].tax ? num(src.taxRate) : num(settings().gstRate);
+  if (src.schedule && DT[toDt].sched) d.schedule = src.schedule;
+  d.against = src.name;
+  src.lines.forEach(function (l, i) {
+    var rem = r3(num(l.qty) - num(l[spec[1]]));
+    if (rem <= 0) return;
+    var nl = lineFor(toDt, l.code, rem, DT[fromDt].rate ? l.rate : null);
+    var me = { dt: fromDt, name: src.name, idx: i };
+    if (spec[2] === "mr") nl.mr = me;
+    else if (spec[2] === "root") { nl.root = me; nl.src = me; }
+    else { nl.root = l.root || null; nl.src = me; }
+    d.lines.push(nl);
+  });
+  return d;
+}
+
+/* ============================================================== RENDERING */
+var VIEW = $("#view");
+var FORM = null;                 // { dt, doc, dirty }
+function setTitle(t) { $("#pageTitle").textContent = t; document.title = t + " — MAX ERP"; }
+function go(h) { location.hash = h; }
+function errBox(msg) { return '<div class="err">' + esc(msg) + "</div>"; }
+function showErr(e) { var b = $("#formErr"); var m = e && e.message ? e.message : String(e); if (b) { b.innerHTML = errBox(m); b.scrollIntoView({ block: "nearest" }); } else ask(m, { ok: "OK", noCancel: true }); }
+/* In-page dialog. Resolves true/false, or the typed text (null when cancelled) when opts.input is set.
+   Used instead of confirm()/prompt()/alert(), which sandboxed pages ignore. */
+function ask(msg, opts) {
+  opts = opts || {};
+  return new Promise(function (res) {
+    var w = document.createElement("div");
+    w.className = "dlg-back";
+    w.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><p></p>' + (opts.input ? '<input id="dlgIn">' : "") +
+      '<div class="actions" style="justify-content:flex-end;margin-top:14px">' + (opts.noCancel ? "" : '<button class="btn ghost" data-r="0">' + esc(opts.cancel || "Cancel") + "</button>") +
+      '<button class="btn' + (opts.danger ? " bad" : "") + '" data-r="1">' + esc(opts.ok || "OK") + "</button></div></div>";
+    w.querySelector("p").textContent = msg;
+    var inp = w.querySelector("#dlgIn");
+    if (inp) { inp.value = opts.value == null ? "" : String(opts.value); if (opts.type) inp.type = opts.type; }
+    var done = function (yes) { document.removeEventListener("keydown", key); w.remove(); res(opts.input ? (yes ? inp.value : null) : !!yes); };
+    var key = function (e) { if (e.key === "Escape") done(false); if (e.key === "Enter") done(true); };
+    w.addEventListener("click", function (e) { var b = e.target.closest("[data-r]"); if (b) done(b.getAttribute("data-r") === "1"); else if (e.target === w && !opts.noCancel) done(false); });
+    document.addEventListener("keydown", key);
+    document.body.appendChild(w);
+    (inp || w.querySelector('[data-r="1"]')).focus(); if (inp) inp.select();
+  });
+}
+function datalists() {
+  return memo("dl", function () {
+    var items = Object.keys(K.comps).map(function (s) { return '<option value="' + esc(s) + '">' + esc(K.comps[s].name) + "</option>"; }).join("");
+    var fgs = K.models.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + "</option>"; }).join("");
+    var sup = partyList("supplier").map(function (p) { return '<option value="' + esc(p.name) + '">' + esc(p.gstin || "") + "</option>"; }).join("");
+    var cus = partyList("customer").map(function (p) { return '<option value="' + esc(p.name) + '">' + esc(p.gstin || "") + "</option>"; }).join("");
+    return '<datalist id="dl-item">' + items + '</datalist><datalist id="dl-fg">' + fgs + '</datalist><datalist id="dl-supplier">' + sup + '</datalist><datalist id="dl-customer">' + cus + "</datalist>";
+  });
+}
+
+/* One menu for the whole system. Entries starting "k/" are Kitting 360 screens,
+   shown inside this page; Kitting 360 stays the master of items, BOMs and stock.
+   Where both had the same job, one entry remains, and Kitting 360's screen wins. */
+var NAV = [
+  [null, "dashboard", "🏠 Dashboard"], [null, "k/home", "📊 Kitting Dashboard"],
+  ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
+  ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
+  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
+  ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
+  ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 Bill of Materials"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
+  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"],
+  ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
+  ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
+  ["Setup", "k/data", "⚙️ Master Data / Sync"], ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "🏢 Company & Settings"]
+];
+function renderNav(active) {
+  var g = null, h = "";
+  NAV.forEach(function (n) {
+    if (n[0] !== g) { g = n[0]; if (g) h += '<div class="navgroup">' + esc(g) + "</div>"; }
+    h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '">' + esc(n[2]) + "</a>";
+  });
+  $("#nav").innerHTML = h;
+}
+
+var SKIP_RENDER = false;
+function render() {
+  if (SKIP_RENDER) { SKIP_RENDER = false; return; }
+  if (FORM && FORM.dirty) {
+    var target = location.hash, f = FORM;
+    SKIP_RENDER = true; history.back();
+    ask("Discard unsaved changes to this " + DT[f.dt].label + "?", { ok: "Discard", danger: true }).then(function (yes) { if (yes) { f.dirty = false; location.hash = target; } });
+    return;
+  }
+  FORM = null;
+  var h = (location.hash || "").replace(/^#\/?/, "") || "dashboard";
+  var p = h.split("/").map(decodeURIComponent);
+  if (p[0] === "k") { renderNav("k/" + (p[1] || "home")); $("#sidebar").classList.remove("open"); FORM = null; showK360(p[1] || "home"); return; }
+  hideK360();
+  var navKey = p[0] === "list" || p[0] === "new" || p[0] === "form" ? "list/" + p[1] : p[0] === "m" || p[0] === "r" ? p[0] + "/" + p[1] : p[0];
+  if (p[0] === "m" && p[1] === "bom") navKey = "m/products";
+  renderNav(navKey);
+  $("#sidebar").classList.remove("open");
+  try {
+    if (p[0] === "dashboard") viewDashboard();
+    else if (p[0] === "kitting") viewKitting();
+    else if (p[0] === "list" && DT[p[1]]) viewList(p[1]);
+    else if (p[0] === "new" && DT[p[1]]) openForm(p[1], null, p[2], p[3]);
+    else if (p[0] === "form" && DT[p[1]]) openForm(p[1], p[2]);
+    else if (p[0] === "m" && p[1] === "suppliers") viewParties("supplier");
+    else if (p[0] === "m" && p[1] === "customers") viewParties("customer");
+    else if (p[0] === "m" && p[1] === "items") { location.replace("#/k/master"); return; }
+    else if (p[0] === "m" && p[1] === "products") viewProducts();
+    else if (p[0] === "m" && p[1] === "bom") viewBom(p[2]);
+    else if (p[0] === "r" && REPORTS[p[1]]) REPORTS[p[1]]();
+    else if (p[0] === "settings") viewSettings();
+    else if (p[0] === "connections") viewConnections();
+    else { VIEW.innerHTML = '<div class="card">Not found. <a href="#/dashboard">Go to the dashboard</a></div>'; setTitle("Not found"); }
+  } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not show this page: " + (e.message || e)); }
+}
+
+/* -------------------------------------------------------------- dashboard */
+function viewDashboard() {
+  setTitle("Dashboard");
+  var so = docs("so").filter(function (d) { return d.docstatus === 1; });
+  var openSO = so.filter(function (d) { return statusOf("so", d) !== "Completed"; });
+  var toDeliverQty = sum(openSO, function (d) { return sum(d.lines, function (l) { return Math.max(0, num(l.qty) - num(l.delivered)); }); });
+  var ar = sum(docs("sinv").filter(function (d) { return d.docstatus === 1; }), function (d) { return Math.max(0, outstanding("sinv", d)); });
+  var ap = sum(docs("pinv").filter(function (d) { return d.docstatus === 1; }), function (d) { return Math.max(0, outstanding("pinv", d)); });
+  var skus = Object.keys(K.comps), stockVal = sum(skus, function (s) { return Math.max(0, stockOf(s)) * valRate(s); });
+  var red = skus.filter(function (s) { return zoneOf(s).z === "red"; }).length, drift = dataIssues().length;
+  var poOpen = docs("po").filter(function (d) { return d.docstatus === 1 && /Receive/.test(statusOf("po", d)); }).length;
+  var since = addDays(today(), -30);
+  var sales30 = sum(docs("sinv").filter(function (d) { return d.docstatus === 1 && d.date >= since; }), function (d) { return d.net; });
+  var kpi = function (n, k, href, cls) { return '<div class="kpi ' + (cls || "") + '" onclick="location.hash=\'' + href + '\'"><div class="n">' + n + '</div><div class="k">' + esc(k) + "</div></div>"; };
+  var recent = [];
+  TXN.concat(["wo", "pay", "je"]).forEach(function (dt) { docs(dt).forEach(function (d) { recent.push({ dt: dt, d: d }); }); });
+  recent.sort(function (a, b) { return num(b.d.modified) - num(a.d.modified); });
+  VIEW.innerHTML =
+    '<div class="note">Kitting 360 is the master: items, BOMs, stock and vendors come from it, and every receipt or delivery posted here lands in Kitting 360 as a GRN or a dispatch. <a href="#/k/home">Kitting dashboard →</a></div>' +
+    (SANDBOX ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Sample company.</b> Customers, suppliers, prices and documents here are made up for trying the system; items, BOMs and stock are the real Kitting 360 master. Everything you do stays in your own browser. <a href="#/settings">Reset the sample</a></div>' : "") +
+    '<div class="grid kpis" style="margin-bottom:14px">' +
+      kpi(openSO.length, "Open sales orders", "#/list/so") + kpi(qf(toDeliverQty), "Fans to deliver", "#/kitting", toDeliverQty ? "warn" : "") +
+      kpi(money(sales30), "Sales, last 30 days", "#/r/registers", "ok") + kpi(money(ar), "Receivable", "#/r/ar", ar ? "warn" : "") +
+      kpi(money(ap), "Payable", "#/r/ap") + kpi(poOpen, "POs awaiting receipt", "#/list/po") +
+      kpi(money(stockVal), "Stock value (last GRN rate)", "#/r/stock-balance") + kpi(red, "Items in red zone", "#/kitting", red ? "bad" : "ok") + kpi(drift, "BOM items with stock data issues", "#/k/stock", drift ? "warn" : "ok") +
+    "</div>" +
+    '<div class="card"><h2>Start something</h2><div class="launch">' +
+      '<a href="#/kitting"><b>✅ Check demand against stock</b><small>Open sales orders run through the Kitting 360 engine</small></a>' +
+      '<a href="#/new/so"><b>📑 New Sales Order</b><small>Customer order for fan models</small></a>' +
+      '<a href="#/new/mr"><b>📝 New Material Request</b><small>Or raise one from shortages</small></a>' +
+      '<a href="#/new/po"><b>🧾 New Purchase Order</b><small>Order components from a supplier</small></a>' +
+      '<a href="#/new/pay"><b>💰 Record a payment</b><small>Receive from a customer or pay a supplier</small></a>' +
+    "</div></div>" +
+    '<div class="card"><h2>Recent documents</h2>' + (recent.length ? '<div class="tbl-wrap"><table><tr><th>Document</th><th>Type</th><th>Party</th><th>Date</th><th class="num">Amount</th><th>Status</th></tr>' +
+      recent.slice(0, 12).map(function (r) { return '<tr class="click" onclick="location.hash=\'#/form/' + r.dt + "/" + encodeURIComponent(r.d.name) + '\'"><td>' + esc(r.d.name) + "</td><td>" + esc(DT[r.dt].label) + "</td><td>" + esc(r.d.partyName || r.d.model || "") + "</td><td>" + esc(r.d.date) + '</td><td class="num">' + (r.d.grand != null ? money(r.d.grand) : r.d.amount != null ? money(r.d.amount) : "") + "</td><td>" + statusPill(statusOf(r.dt, r.d)) + "</td></tr>"; }).join("") +
+      "</table></div>" : '<p class="hint">Nothing yet. Add a customer and a sales order to begin.</p>') + "</div>";
+}
+
+/* --------------------------------------------------- demand vs kitting */
+function openSOLines() {
+  var out = [];
+  docs("so").filter(function (d) { return d.docstatus === 1; }).forEach(function (d) {
+    d.lines.forEach(function (l, i) { var pend = r3(num(l.qty) - num(l.delivered)); if (pend > 0) out.push({ so: d, l: l, i: i, pend: pend }); });
+  });
+  return out.sort(function (a, b) { return String(a.so.schedule || "").localeCompare(String(b.so.schedule || "")); });
+}
+function shortageFor(reqBySku) {
+  return Object.keys(reqBySku).map(function (s) { var st = stockOf(s); return { sku: s, req: reqBySku[s], stock: st, short: r3(Math.max(0, reqBySku[s] - Math.max(st, 0))) }; })
+    .filter(function (x) { return x.short > 0; });
+}
+function shortageTable(rows) {
+  if (!rows.length) return '<p class="okc"><b>✓ Fully kitted</b> — every component is in stock for this demand.</p>';
+  return '<div class="tbl-wrap"><table><tr><th>SKU</th><th>Component</th><th class="num">Required</th><th class="num">In stock</th><th class="num">Short</th><th>Buffer</th><th class="num">Last rate</th></tr>' +
+    rows.map(function (x) { return "<tr><td>" + esc(x.sku) + "</td><td>" + esc(nameOf(x.sku)) + '</td><td class="num">' + qf(x.req) + '</td><td class="num ' + (x.stock <= 0 ? "danger" : "") + '">' + qf(x.stock) + '</td><td class="num danger"><b>' + qf(x.short) + "</b> " + esc(uomOf(x.sku)) + "</td><td>" + zonePill(x.sku) + '</td><td class="num">' + (valRate(x.sku) ? money(valRate(x.sku)) : "—") + "</td></tr>"; }).join("") + "</table></div>";
+}
+function viewKitting() {
+  setTitle("Demand vs Kitting");
+  var lines = openSOLines(), req = {};
+  lines.forEach(function (x) { var m = K.modelMap[x.l.code]; if (m) m.bom.forEach(function (b) { req[b.sku] = (req[b.sku] || 0) + num(b.qty) * x.pend; }); });
+  var short = shortageFor(req);
+  VIEW.innerHTML = '<div class="card"><h2>Open sales-order demand, run through the Kitting 360 engine</h2>' +
+    '<p class="hint">Each row is checked on its own against live Kitting 360 stock (as if it were the only order). The shortage list below adds all open demand together. Only positive stock is trusted, exactly as in Kitting 360.</p>' +
+    (lines.length ? '<div class="tbl-wrap"><table><tr><th>Sales Order</th><th>Customer</th><th>Delivery</th><th>Model</th><th class="num">To deliver</th><th class="num">Can build now</th><th>Kitting</th><th></th></tr>' +
+      lines.map(function (x) {
+        var m = K.modelMap[x.l.code], k = m ? computeKit(m, x.pend) : null;
+        var verdict = !k ? '<span class="pill bad">NO BOM</span>' : k.ok ? '<span class="pill ok">FULL KIT</span>' : k.maxBuild > 0 ? '<span class="pill warn">PARTIAL · ' + k.shortCount + " short</span>" : '<span class="pill bad">BLOCKED · ' + k.shortCount + " short</span>";
+        return '<tr><td><a href="#/form/so/' + encodeURIComponent(x.so.name) + '">' + esc(x.so.name) + "</a></td><td>" + esc(x.so.partyName) + "</td><td>" + esc(x.so.schedule || "") + "</td><td>" + esc(nameOf(x.l.code)) + '</td><td class="num">' + qf(x.pend) + '</td><td class="num">' + (k ? qf(k.maxBuild) : "—") + "</td><td>" + verdict + '</td><td><a class="btn sm ghost" href="#/new/wo/' + encodeURIComponent(x.so.name) + "/" + x.i + '">Work Order</a></td></tr>';
+      }).join("") + "</table></div>" : '<p class="hint">No open sales orders. <a href="#/new/so">Create one</a>.</p>') + "</div>" +
+    '<div class="card"><h2>Total shortage for all open orders</h2>' + shortageTable(short) +
+    (short.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="mkMR">📝 Raise Material Request for the shortage</button></div>' : "") + "</div>" +
+    '<div class="card"><h2>Kitting 360 buffer — items to replenish</h2><p class="hint">Items in the red zone (under a third of their buffer max) or with no stock, topped up to max — the Kitting 360 replenishment rule.</p>' + bufferTable() + "</div>";
+  var b = $("#mkMR"); if (b) b.onclick = function () { draftMR(short.map(function (x) { return { sku: x.sku, qty: x.short }; }), "Shortage against open sales orders"); };
+  var b2 = $("#mkMRbuf"); if (b2) b2.onclick = function () { draftMR(bufferNeeds().map(function (x) { return { sku: x.sku, qty: x.need }; }), "Kitting 360 buffer replenishment (red zone → max)"); };
+}
+function bufferNeeds() {
+  return Object.keys(K.comps).map(function (s) { var z = zoneOf(s), mx = maxOf(s); return { sku: s, z: z, need: r3(Math.max(0, mx - Math.max(0, stockOf(s)))) }; })
+    .filter(function (x) { return x.z.z === "red" && x.need > 0; })
+    .sort(function (a, b) { return (a.z.p || 0) - (b.z.p || 0); });
+}
+function dataIssues() { return Object.keys(K.comps).filter(function (s) { return usage()[s] && stockOf(s) <= 0; }); }
+function bufferTable() {
+  var n = bufferNeeds(), bad = dataIssues();
+  var badNote = bad.length ? '<p class="hint"><span class="pill bad">DATA</span> ' + bad.length + ' BOM items show zero or negative stock. Kitting 360 treats that as IMS tracking drift and leaves them out of its verdict, so they are not ordered here either — correct them in <a href="#/k/correct">Stock Correction</a> (see them in <a href="#/k/stock">Live Inventory</a>).</p>' : "";
+  if (!n.length) return '<p class="okc">✓ Nothing in the red zone.</p>' + badNote;
+  return '<div class="tbl-wrap" style="max-height:360px;overflow:auto"><table><tr><th>SKU</th><th>Item</th><th class="num">Stock</th><th class="num">Max</th><th class="num">Order</th><th>Zone</th></tr>' +
+    n.map(function (x) { return "<tr><td>" + esc(x.sku) + "</td><td>" + esc(nameOf(x.sku)) + '</td><td class="num">' + qf(stockOf(x.sku)) + '</td><td class="num">' + qf(maxOf(x.sku)) + '</td><td class="num"><b>' + qf(x.need) + "</b> " + esc(uomOf(x.sku)) + "</td><td>" + zonePill(x.sku) + "</td></tr>"; }).join("") +
+    '</table></div><div class="actions" style="margin-top:10px"><button class="btn" id="mkMRbuf">📝 Raise Material Request for ' + n.length + " items</button></div>" + badNote;
+}
+function draftMR(rows, remarks) {
+  var d = newDoc("mr"); d.remarks = remarks || "";
+  rows.forEach(function (r) { if (num(r.qty) > 0 && K.comps[r.sku]) d.lines.push(lineFor("mr", r.sku, Math.ceil(num(r.qty) * 1000) / 1000)); });
+  if (!d.lines.length) { toast("Nothing to request"); return; }
+  PENDING_NEW = d; go("#/new/mr/draft");
+}
+var PENDING_NEW = null;
+
+/* ------------------------------------------------------------- list view */
+function viewList(dt) {
+  var D = DT[dt]; setTitle(D.label + "s");
+  var all = docs(dt);
+  var statuses = {}; all.forEach(function (d) { statuses[statusOf(dt, d)] = 1; });
+  VIEW.innerHTML = '<div class="card"><div class="docbar"><h2>' + esc(D.label) + 's</h2><span class="mutedc">' + all.length + ' total</span><div style="flex:1"></div><a class="btn" href="#/new/' + dt + '">+ New ' + esc(D.label) + "</a></div>" +
+    '<div class="row" style="margin-bottom:10px"><div class="fld"><label>Search</label><input id="lq" placeholder="Name, party, item…"></div><div class="fld" style="max-width:220px"><label>Status</label><select id="ls"><option value="">All</option>' +
+    Object.keys(statuses).map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("") + '</select></div></div><div class="tbl-wrap" id="lt"></div></div>';
+  function draw() {
+    var q = $("#lq").value.trim().toLowerCase(), st = $("#ls").value;
+    var rows = all.filter(function (d) {
+      if (st && statusOf(dt, d) !== st) return false;
+      if (!q) return true;
+      return [d.name, d.partyName, d.model, d.remarks, d.modelName].concat((d.lines || []).map(function (l) { return l.code + " " + l.name; })).join(" ").toLowerCase().indexOf(q) >= 0;
+    });
+    var amt = function (d) { return d.grand != null ? money(d.grand) : d.amount != null ? money(d.amount) : d.qty != null ? qf(d.qty) + " nos" : ""; };
+    $("#lt").innerHTML = rows.length ? "<table><tr><th>Name</th><th>" + (D.party ? "Party" : dt === "wo" ? "Model" : "Detail") + "</th><th>Date</th><th class=\"num\">" + (dt === "wo" ? "Qty" : "Amount") + "</th>" + (D.invoice ? '<th class="num">Outstanding</th>' : "") + "<th>Status</th></tr>" +
+      rows.map(function (d) {
+        return '<tr class="click" data-n="' + esc(d.name) + '"><td><b>' + esc(d.name) + "</b></td><td>" + esc(d.partyName || d.modelName || d.remarks || (d.lines ? d.lines.length + " items" : "")) + "</td><td>" + esc(d.date) + '</td><td class="num">' + amt(d) + "</td>" +
+          (D.invoice ? '<td class="num">' + (d.docstatus === 1 ? money(outstanding(dt, d)) : "") + "</td>" : "") + "<td>" + statusPill(statusOf(dt, d)) + "</td></tr>";
+      }).join("") + "</table>" : '<p class="hint">No ' + esc(D.label.toLowerCase()) + "s" + (q || st ? " match." : " yet.") + "</p>";
+    $$("#lt tr.click").forEach(function (tr) { tr.onclick = function () { go("#/form/" + dt + "/" + encodeURIComponent(tr.getAttribute("data-n"))); }; });
+  }
+  $("#lq").oninput = draw; $("#ls").onchange = draw; draw();
+}
+
+/* ------------------------------------------------------------- forms */
+function openForm(dt, name, a, b) {
+  var d;
+  if (name) { d = getDoc(dt, name); if (!d) { VIEW.innerHTML = errBox(DT[dt].label + " " + name + " not found."); return; } d = clone(d); }
+  else if (a === "draft" && PENDING_NEW && PENDING_NEW.doctype === dt) { d = PENDING_NEW; PENDING_NEW = null; }
+  else if (a === "draft") { go("#/list/" + dt); return; }
+  else if (a && dt === "wo") { d = newWO(a, num(b)); }
+  else if (a === "from" && b) { var parts = b.split("~"); var src = getDoc(parts[0], parts[1]); d = src ? makeFrom(parts[0], src, dt) : newDoc(dt); }
+  else d = dt === "wo" ? newWO() : dt === "pay" ? newPay() : dt === "je" ? newJE() : newDoc(dt);
+  FORM = { dt: dt, doc: d, dirty: !name && !!(d.lines && d.lines.length) };
+  if (dt === "wo") return formWO();
+  if (dt === "pay") return formPay();
+  if (dt === "je") return formJE();
+  formTxn();
+}
+function markDirty() { if (FORM) FORM.dirty = true; }
+
+/* Validate, name and write one document (and, on submit, its stock + ledger) in one transaction. */
+async function commit(dt, d, submit) {
+    if (dt === "wo") validateWO(d); else if (dt === "pay") validatePay(d); else if (dt === "je") validateJE(d); else { calc(dt, d); validateTxn(dt, d); }
+    var ops = [];
+    if (!d.name) {
+      // shared database: the company's own series (PO/DEPL/26-27/0001 …), shared with Kraya and the portal
+      d.name = MAXDB.mode === "database" ? await MAXDB.sb.rpc("maxerp_next_code", { p_doctype: dt }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; })
+                                         : nextName(dt, ops);
+      d.created = Date.now(); d.owner = operator();
+    }
+    d.lines && d.lines.forEach(function (l, i) { l.idx = i; });
+    d.modified = Date.now();
+    if (submit) {
+      d.docstatus = 1; d.submittedBy = operator(); d.submittedAt = Date.now();
+      if (TXN.indexOf(dt) >= 0) ops = ops.concat(submitOps(dt, d));
+      else if (dt === "pay") ops = ops.concat(payOps(d));
+      else if (dt === "je") ops = ops.concat(jeOps(d));
+    }
+    ops.push({ path: docPath(dt, d.name), data: d });
+    await MAXDB.batch(ops);
+    C = {};
+    return d;
+}
+async function saveDoc(submit) {
+  var dt = FORM.dt, d = FORM.doc;
+  try {
+    await commit(dt, d, submit);
+    FORM.dirty = false;
+    toast(submit ? DT[dt].label + " " + d.name + " submitted ✓" : "Saved " + d.name);
+    var target = "#/form/" + dt + "/" + encodeURIComponent(d.name);
+    if (location.hash === target) { C = {}; render(); } else go(target);
+  } catch (e) {
+    if (submit && !getDoc(dt, d.name)) { /* never written */ }
+    if (submit) d.docstatus = 0;
+    if (!getDoc(dt, d.name)) d.name = "";
+    C = {};
+    showErr(e);
+  }
+}
+async function cancelDoc() {
+  var dt = FORM.dt, d = getDoc(dt, FORM.doc.name);
+  if (!d || d.docstatus !== 1) return;
+  if (!(await ask("Cancel " + DT[dt].label + " " + d.name + "? Its stock and ledger postings will be reversed.", { ok: "Cancel document", cancel: "Keep it", danger: true }))) return;
+  try {
+    var ops = TXN.indexOf(dt) >= 0 ? cancelOps(dt, d) : (function () { var deps = dependents(d); if (deps.length) throw new Error("Cancel these first:\n" + deps.join("\n")); var o = []; cancelGL(o, d.name); return o; })();
+    d.docstatus = 2; d.cancelledBy = operator(); d.cancelledAt = Date.now(); d.modified = Date.now();
+    ops.push({ path: docPath(dt, d.name), data: d });
+    await MAXDB.batch(ops);
+    toast(d.name + " cancelled"); C = {}; FORM.dirty = false; render();
+  } catch (e) { showErr(e); }
+}
+async function deleteDraft() {
+  var d = FORM.doc;
+  if (!d.name) { FORM.dirty = false; go("#/list/" + FORM.dt); return; }
+  if (!(await ask("Delete draft " + d.name + "?", { ok: "Delete", danger: true }))) return;
+  await MAXDB.batch([{ path: docPath(FORM.dt, d.name), data: undefined }]);
+  C = {}; FORM.dirty = false; toast("Deleted"); go("#/list/" + FORM.dt);
+}
+function docBar(dt, d, extra) {
+  var st = statusOf(dt, d), sub = d.docstatus === 1, draft = !d.docstatus;
+  var make = (MAKE[dt] || []).filter(function () { return sub; });
+  return '<div class="docbar"><a href="#/list/' + dt + '" class="btn sm ghost">←</a><h2>' + esc(d.name || "New " + DT[dt].label) + "</h2>" + statusPill(st) +
+    '<div style="flex:1"></div><div class="actions">' +
+    (draft ? '<button class="btn ghost" id="bSave">Save</button><button class="btn" id="bSubmit">Submit</button><button class="btn ghost" id="bDel">' + (d.name ? "Delete" : "Discard") + "</button>" : "") +
+    (extra || "") +
+    (make.length ? '<div class="menu" id="mkMenu"><button class="btn" id="mkBtn">Create ▾</button><div class="menu-pop">' + make.map(function (m) { return '<button data-mk="' + m[0] + '">' + esc(DT[m[0]].label) + "</button>"; }).join("") + "</div></div>" : "") +
+    ((sub || d.docstatus === 2) && !SANDBOX ? '<button class="btn ghost" id="bPrint">Print</button>' : "") +
+    (sub && dt !== "je" && dt !== "pay" ? '<button class="btn ghost" id="bTask">Assign in DomeBox</button>' : "") +
+    (sub ? '<button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="bCancel">Cancel</button>' : "") +
+    "</div></div><div id=\"formErr\"></div>";
+}
+function wireDocBar(dt, d) {
+  var x;
+  if ((x = $("#bSave"))) x.onclick = function () { saveDoc(false); };
+  if ((x = $("#bSubmit"))) x.onclick = function () { ask("Submit " + (d.name || "this " + DT[dt].label) + "? A submitted document cannot be edited, only cancelled.", { ok: "Submit" }).then(function (y) { if (y) saveDoc(true); }); };
+  if ((x = $("#bDel"))) x.onclick = deleteDraft;
+  if ((x = $("#bCancel"))) x.onclick = cancelDoc;
+  if ((x = $("#bTask"))) x.onclick = function () { assignInDomeBox(dt, getDoc(dt, d.name) || d); };
+  if ((x = $("#bPrint"))) x.onclick = function () { printDoc(dt, getDoc(dt, d.name) || d); };
+  if ((x = $("#mkBtn"))) x.onclick = function (e) { e.stopPropagation(); $("#mkMenu").classList.toggle("open"); };
+  $$("[data-mk]").forEach(function (bt) {
+    bt.onclick = function () {
+      var to = bt.getAttribute("data-mk");
+      if (to === "wo") { go("#/new/wo/" + encodeURIComponent(d.name) + "/0"); return; }
+      var nd = makeFrom(dt, d, to);
+      if (!nd.lines.length) { toast("Nothing left to " + (to === "pr" ? "receive" : to === "dn" ? "deliver" : to === "po" ? "order" : "bill") + " on " + d.name); return; }
+      PENDING_NEW = nd; go("#/new/" + to + "/draft");
+    };
+  });
+}
+document.addEventListener("click", function () { $$(".menu.open").forEach(function (m) { m.classList.remove("open"); }); });
+
+function connections(d) {
+  var out = [];
+  TXN.concat(["wo"]).forEach(function (dt) {
+    docs(dt).forEach(function (x) {
+      if (x.name === d.name || x.docstatus === 2) return;
+      var hit = (x.lines || []).some(function (l) { return [l.mr, l.root, l.src].some(function (r) { return r && r.name === d.name; }); }) || x.so === d.name;
+      if (!hit && d.lines) hit = d.lines.some(function (l) { return [l.mr, l.root, l.src].some(function (r) { return r && r.name === x.name; }); });
+      if (hit) out.push({ dt: dt, d: x });
+    });
+  });
+  docs("pay").forEach(function (p) { if (p.docstatus !== 2 && (p.refs || []).some(function (r) { return r.name === d.name && num(r.allocated) > 0; })) out.push({ dt: "pay", d: p }); });
+  var tk = tasksFor(d.name);
+  if (tk.length) return (out.length ? connections_list(out) : "") + '<div class="card"><h2>DomeBox tasks</h2><div class="flow">' + tk.map(function (t) { return "<span>✅ " + esc(t.title) + " → <b>" + esc(t.assigneeName) + "</b>" + (t.due ? " · due " + esc(t.due) : "") + "</span>"; }).join("") + "</div></div>";
+  if (!out.length) return "";
+  return connections_list(out);
+}
+function connections_list(out) {
+  return '<div class="card"><h2>Connections</h2><div class="flow">' + out.map(function (c) { return '<span><a href="#/form/' + c.dt + "/" + encodeURIComponent(c.d.name) + '">' + esc(DT[c.dt].label + " " + c.d.name) + "</a> " + statusPill(statusOf(c.dt, c.d)) + "</span>"; }).join("") + "</div></div>";
+}
+
+/* transaction form: MR, PO, PR, PI, SO, DN, SI */
+function progressCols(dt) { return { mr: ["ordered"], po: ["received", "billed"], so: ["delivered", "billed"], pr: ["billed"], dn: ["billed"] }[dt] || []; }
+function formTxn() {
+  var dt = FORM.dt, d = FORM.doc, D = DT[dt], ro = d.docstatus !== 0;
+  calc(dt, d);
+  setTitle((d.name || "New " + D.label));
+  var dis = ro ? " disabled" : "";
+  var prog = d.docstatus === 1 ? progressCols(dt) : [];
+  var f = function (label, html) { return '<div class="fld"><label>' + label + "</label>" + html + "</div>"; };
+  var hdr = "";
+  if (D.party) hdr += f(D.party === "supplier" ? "Supplier" : "Customer", '<input id="fParty" list="dl-' + D.party + '" value="' + esc(d.partyName) + '"' + dis + ' placeholder="Type to search">') +
+    f("GSTIN", '<input value="' + esc(d.gstin || "") + '" disabled id="fGstin">');
+  hdr += f("Date", '<input type="date" id="fDate" value="' + esc(d.date) + '"' + dis + ">");
+  if (D.sched) hdr += f(D.sched, '<input type="date" id="fSched" value="' + esc(d.schedule || "") + '"' + dis + ">");
+  if (D.invoice) hdr += f("Due date", '<input type="date" id="fDue" value="' + esc(d.due || "") + '"' + dis + ">");
+  if (dt === "pinv") hdr += f("Supplier invoice no.", '<input id="fBill" value="' + esc(d.billNo || "") + '"' + dis + ">") + f("Supplier invoice date", '<input type="date" id="fBillDate" value="' + esc(d.billDate || "") + '"' + dis + ">");
+  if (D.tax) hdr += f("GST %", '<input type="number" step="0.01" min="0" max="28" id="fTax" value="' + esc(d.taxRate) + '"' + dis + ">");
+  if (D.invoice) hdr += f("Update stock", '<label style="text-transform:none;font-weight:400;display:flex;gap:6px;align-items:center;padding:7px 0"><input type="checkbox" id="fUpd" style="width:auto"' + (d.updateStock ? " checked" : "") + dis + "> " +
+    (dt === "pinv" ? "Receive the goods on this invoice (no separate Purchase Receipt)" : "Deliver on this invoice (no separate Delivery Note)") + "</label>");
+  var flowNote = { pr: "Submitting posts a GRN to Kitting 360: stock goes up and the bill shows in its GRN register.",
+    dn: "Submitting posts a dispatch to Kitting 360: every BOM component of each fan is deducted (backflush).",
+    pinv: "Without “Update stock”, bill only what a Purchase Receipt has already brought in.",
+    sinv: "Without “Update stock”, deliver with a Delivery Note.",
+    mr: "Raise from Demand vs Kitting to fill it from shortages, then Create → Purchase Order." }[dt];
+  VIEW.innerHTML = datalists() + '<div class="card">' + docBar(dt, d) +
+    (flowNote && !ro ? '<div class="note">' + esc(flowNote) + "</div>" : "") +
+    (d.against ? '<p class="hint">Made from ' + esc(d.against) + "</p>" : "") +
+    '<div class="row">' + hdr + "</div></div>" +
+    '<div class="card"><h2>Items <span class="mutedc" style="font-weight:400;font-size:12px">— ' + (D.kind === "fg" ? "fan models from Kitting 360 BOMs" : "components from the Kitting 360 item master") + "</span></h2>" +
+    '<div class="tbl-wrap"><table id="lines"><thead><tr><th>#</th><th style="min-width:170px">' + (D.kind === "fg" ? "Model" : "SKU") + "</th><th>Description</th><th>UOM</th><th class=\"num\">Qty</th>" +
+    (D.rate ? '<th class="num">Rate</th><th class="num">Amount</th>' : "") + (D.kind === "item" ? '<th class="num">Stock</th>' : '<th class="num">Can build</th>') +
+    prog.map(function (p) { return '<th class="num">' + p + "</th>"; }).join("") + (ro ? "" : "<th></th>") + "</tr></thead><tbody></tbody></table></div>" +
+    (ro ? "" : '<div class="actions" style="margin-top:8px"><button class="btn sm ghost" id="addRow">+ Add row</button></div>') +
+    '<div class="row" style="margin-top:12px"><div class="fld"><label>Remarks</label><textarea id="fRem" rows="2"' + dis + ">" + esc(d.remarks || "") + '</textarea></div><table class="totals" id="tots"></table></div></div>' +
+    ((dt === "so" && d.docstatus === 1) || (dt === "dn" && d.docstatus === 0 && d.lines.length) ? kitPanel(d, dt === "so") : "") +
+    (d.name ? connections(d) : "");
+  drawLines(); drawTotals(); wireDocBar(dt, d);
+  if (ro) return;
+  var bind = function (id, fn) { var el = $(id); if (el) el.addEventListener("change", function () { fn(el); markDirty(); drawTotals(); }); };
+  bind("#fParty", function (el) { var p = findParty(D.party, el.value); setParty(d, p); $("#fGstin").value = d.gstin || ""; if ($("#fDue")) $("#fDue").value = d.due || ""; if (!p && el.value) showErr(new Error("“" + el.value + "” is not a " + D.party + ". Pick one from the list, or add it under " + (D.party === "supplier" ? "Suppliers." : "Customers."))); else $("#formErr").innerHTML = ""; calc(dt, d); });
+  bind("#fDate", function (el) { d.date = el.value; });
+  bind("#fSched", function (el) { d.schedule = el.value; });
+  bind("#fDue", function (el) { d.due = el.value; });
+  bind("#fBill", function (el) { d.billNo = el.value.trim(); });
+  bind("#fBillDate", function (el) { d.billDate = el.value; });
+  bind("#fTax", function (el) { d.taxRate = num(el.value); });
+  bind("#fUpd", function (el) { d.updateStock = el.checked; });
+  bind("#fRem", function (el) { d.remarks = el.value; });
+  $("#addRow").onclick = function () { d.lines.push({ code: "", name: "", uom: "", qty: 1, rate: 0 }); markDirty(); drawLines(); var ins = $$("#lines tbody input[data-f=code]"); if (ins.length) ins[ins.length - 1].focus(); };
+}
+function drawLines() {
+  var dt = FORM.dt, d = FORM.doc, D = DT[dt], ro = d.docstatus !== 0, dis = ro ? " disabled" : "";
+  var prog = d.docstatus === 1 ? progressCols(dt) : [];
+  var tb = $("#lines tbody");
+  tb.innerHTML = d.lines.map(function (l, i) {
+    var avail = D.kind === "item" ? '<span class="' + (stockOf(l.code) <= 0 ? "danger" : "") + '">' + (K.comps[l.code] ? qf(stockOf(l.code)) : "—") + "</span>" : (K.modelMap[l.code] ? qf(computeKit(K.modelMap[l.code], 1).maxBuild) : "—");
+    var locked = !!(l.root || l.src || l.mr);
+    return "<tr><td>" + (i + 1) + '</td><td><input data-i="' + i + '" data-f="code" list="dl-' + (D.kind === "fg" ? "fg" : "item") + '" value="' + esc(l.code) + '"' + (ro || locked ? " disabled" : "") + "></td>" +
+      "<td>" + esc(l.name) + (l.root && l.root.name !== d.against ? '<div class="mutedc" style="font-size:11px">' + esc(l.root.name) + "</div>" : "") + "</td><td>" + esc(l.uom) + "</td>" +
+      '<td class="num"><input type="number" step="any" min="0" data-i="' + i + '" data-f="qty" value="' + esc(l.qty) + '" style="width:100px;text-align:right"' + dis + "></td>" +
+      (D.rate ? '<td class="num"><input type="number" step="any" min="0" data-i="' + i + '" data-f="rate" value="' + esc(l.rate) + '" style="width:110px;text-align:right"' + dis + '></td><td class="num" data-amt="' + i + '">' + money(l.amount) + "</td>" : "") +
+      '<td class="num">' + avail + "</td>" +
+      prog.map(function (p) { return '<td class="num">' + qf(l[p] || 0) + "</td>"; }).join("") +
+      (ro ? "" : '<td><button class="btn sm ghost" data-del="' + i + '" title="Remove">×</button></td>') + "</tr>";
+  }).join("") || '<tr><td colspan="9" class="mutedc">No items yet.</td></tr>';
+  if (ro) return;
+  $$("#lines input").forEach(function (inp) {
+    var i = +inp.getAttribute("data-i"), f = inp.getAttribute("data-f");
+    inp.addEventListener("input", function () {
+      if (f === "code") return;
+      d.lines[i][f] = num(inp.value); markDirty(); calc(dt, d);
+      var a = $('[data-amt="' + i + '"]'); if (a) a.textContent = money(d.lines[i].amount); drawTotals();
+    });
+    if (f === "code") inp.addEventListener("change", function () {
+      var code = inp.value.trim(), up = code.toUpperCase();
+      if (D.kind === "item" && !K.comps[code]) { Object.keys(K.comps).some(function (s) { if (s.toUpperCase() === up || K.comps[s].name.toUpperCase() === up) { code = s; return true; } }); }
+      if (D.kind === "fg" && !K.modelMap[code]) { K.models.some(function (m) { if (m.id.toUpperCase() === up || m.name.toUpperCase() === up) { code = m.id; return true; } }); }
+      var keepQty = num(d.lines[i].qty) || 1;
+      d.lines[i] = lineFor(dt, code, keepQty);
+      if (!(D.kind === "fg" ? K.modelMap[code] : K.comps[code])) d.lines[i].name = "⚠ not in Kitting 360";
+      markDirty(); calc(dt, d); drawLines(); drawTotals();
+    });
+  });
+  $$("#lines [data-del]").forEach(function (b) { b.onclick = function () { d.lines.splice(+b.getAttribute("data-del"), 1); markDirty(); calc(dt, d); drawLines(); drawTotals(); }; });
+}
+function drawTotals() {
+  var dt = FORM.dt, d = FORM.doc, D = DT[dt]; calc(dt, d);
+  var t = $("#tots"); if (!t) return;
+  if (!D.rate) { t.innerHTML = "<tr><td>Total quantity</td><td class=\"num\"><b>" + qf(sum(d.lines, function (l) { return l.qty; })) + "</b></td></tr>"; return; }
+  t.innerHTML = "<tr><td>Net total</td><td class=\"num\">" + money(d.net) + "</td></tr>" +
+    d.taxes.map(function (x) { return "<tr><td>" + esc(x.account.replace(/^(Input|Output) /, "")) + " @ " + x.rate + "%</td><td class=\"num\">" + money(x.amount) + "</td></tr>"; }).join("") +
+    '<tr><td><b>Grand total</b></td><td class="num"><b>' + money(d.grand) + "</b></td></tr>" +
+    (D.invoice && d.docstatus === 1 ? '<tr><td>Outstanding</td><td class="num"><b>' + money(outstanding(dt, d)) + "</b></td></tr>" : "") +
+    (d.cogs ? '<tr><td class="mutedc">Cost of goods (BOM)</td><td class="num mutedc">' + money(d.cogs) + "</td></tr>" : "");
+}
+function kitPanel(d, pendingOnly) {
+  var req = {}, any = false;
+  d.lines.forEach(function (l) { var q = pendingOnly ? num(l.qty) - num(l.delivered) : num(l.qty); var m = K.modelMap[l.code]; if (m && q > 0) { any = true; m.bom.forEach(function (b) { req[b.sku] = (req[b.sku] || 0) + num(b.qty) * q; }); } });
+  if (!any || d.docstatus === 2) return "";
+  var short = shortageFor(req);
+  setTimeout(function () { var b = $("#kitMR"); if (b) b.onclick = function () { draftMR(short.map(function (x) { return { sku: x.sku, qty: x.short }; }), "Shortage for " + d.name); }; }, 0);
+  return '<div class="card"><h2>Kitting 360 check' + (pendingOnly ? " — quantity still to deliver" : "") + "</h2>" + shortageTable(short) +
+    (short.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="kitMR">📝 Material Request for this shortage</button></div>' : "") + "</div>";
+}
+
+/* ---------------------------------------------------------- work order */
+function newWO(soName, idx) {
+  var d = { doctype: "wo", name: "", docstatus: 0, date: today(), model: "", modelName: "", qty: 1, produced: 0, log: [], so: "", planned: addDays(today(), 1), remarks: "" };
+  var so = soName && getDoc("so", soName);
+  if (so && so.lines[idx]) { var l = so.lines[idx]; d.so = so.name; d.model = l.code; d.modelName = l.name; d.qty = Math.max(1, r3(num(l.qty) - num(l.delivered))); d.planned = so.schedule || d.planned; }
+  return d;
+}
+function validateWO(d) {
+  var e = [];
+  if (!K.modelMap[d.model]) e.push("Choose a fan model that has a Kitting 360 BOM.");
+  if (!(num(d.qty) > 0)) e.push("Quantity must be more than zero.");
+  if (e.length) throw new Error(e.join("\n"));
+}
+function formWO() {
+  var d = FORM.doc, ro = d.docstatus !== 0, dis = ro ? " disabled" : "";
+  setTitle(d.name || "New Work Order");
+  var m = K.modelMap[d.model], k = m ? computeKit(m, Math.max(0, num(d.qty) - num(d.produced))) : null;
+  var canProduce = d.docstatus === 1 && num(d.produced) < num(d.qty);
+  VIEW.innerHTML = datalists() + '<div class="card">' + docBar("wo", d, canProduce ? '<button class="btn ok" id="bProd">Record production</button>' : "") +
+    '<div class="note">Kitting 360 backflushes components when fans are <b>dispatched</b>, so a Work Order checks the kit and tracks production but does not move stock — the Delivery Note does. This keeps stock identical in both screens.</div>' +
+    '<div class="row"><div class="fld"><label>Model</label><input id="wModel" list="dl-fg" value="' + esc(d.model) + '"' + dis + '></div><div class="fld"><label>Description</label><input disabled value="' + esc(d.modelName) + '"></div>' +
+    '<div class="fld"><label>Quantity</label><input type="number" min="1" step="1" id="wQty" value="' + esc(d.qty) + '"' + dis + '></div><div class="fld"><label>Planned start</label><input type="date" id="wPlan" value="' + esc(d.planned) + '"' + dis + ">" +
+    '</div><div class="fld"><label>Sales Order</label><input disabled value="' + esc(d.so || "—") + '"></div><div class="fld"><label>Produced</label><input disabled value="' + qf(d.produced) + " of " + qf(d.qty) + '"></div></div>' +
+    '<div class="row" style="margin-top:10px"><div class="fld"><label>Remarks</label><textarea id="wRem" rows="2"' + dis + ">" + esc(d.remarks || "") + "</textarea></div></div></div>" +
+    (k ? '<div class="card"><h2>Kitting 360 check — ' + qf(Math.max(0, num(d.qty) - num(d.produced))) + " to build · can build " + qf(k.maxBuild) + " now</h2>" +
+      '<div class="tbl-wrap" style="max-height:420px;overflow:auto"><table><tr><th>SKU</th><th>Component</th><th class="num">Per fan</th><th class="num">Required</th><th class="num">Stock</th><th class="num">Short</th></tr>' +
+      k.lines.map(function (l) { return "<tr><td>" + esc(l.sku) + "</td><td>" + esc(l.name) + '</td><td class="num">' + qf(l.per) + " " + esc(l.unit) + '</td><td class="num">' + qf(l.required) + '</td><td class="num ' + (l.stock <= 0 ? "danger" : "") + '">' + qf(l.stock) + '</td><td class="num ' + (l.short > 0 ? "danger" : "okc") + '">' + (l.short > 0 ? qf(l.short) : "✓") + "</td></tr>"; }).join("") +
+      "</table></div>" + (k.shortCount ? '<div class="actions" style="margin-top:10px"><button class="btn" id="woMR">📝 Material Request for ' + k.shortCount + " short items</button></div>" : "") + "</div>" : "") +
+    (d.log && d.log.length ? '<div class="card"><h2>Production log</h2><table><tr><th>Date</th><th class="num">Qty</th><th>By</th></tr>' + d.log.map(function (x) { return "<tr><td>" + esc(x.date) + '</td><td class="num">' + qf(x.qty) + "</td><td>" + esc(x.by) + "</td></tr>"; }).join("") + "</table></div>" : "") +
+    (d.name ? connections(d) : "");
+  wireDocBar("wo", d);
+  var x;
+  if ((x = $("#woMR"))) x.onclick = function () { draftMR(k.lines.filter(function (l) { return l.short > 0; }).map(function (l) { return { sku: l.sku, qty: l.short }; }), "Shortage for Work Order " + (d.name || d.modelName)); };
+  if ((x = $("#bProd"))) x.onclick = async function () {
+    var left = num(d.qty) - num(d.produced), v = await ask("Fans produced (up to " + qf(left) + "):", { input: true, type: "number", value: left, ok: "Record" }); if (v == null) return;
+    var q = num(v); if (!(q > 0) || q > left + 1e-9) { toast("Enter between 1 and " + qf(left)); return; }
+    var cur = getDoc("wo", d.name); cur.produced = r3(num(cur.produced) + q); cur.log = (cur.log || []).concat([{ date: today(), qty: q, by: operator() }]); cur.modified = Date.now();
+    await MAXDB.batch([{ path: docPath("wo", d.name), data: cur }]); toast("Recorded " + qf(q)); C = {}; render();
+  };
+  if (ro) return;
+  $("#wModel").onchange = function (e) { var v = e.target.value.trim(), m2 = K.modelMap[v] || K.models.filter(function (mm) { return mm.name.toUpperCase() === v.toUpperCase(); })[0]; d.model = m2 ? m2.id : v; d.modelName = m2 ? m2.name : "⚠ not in Kitting 360"; markDirty(); formWO(); };
+  $("#wQty").onchange = function (e) { d.qty = num(e.target.value); markDirty(); formWO(); };
+  $("#wPlan").onchange = function (e) { d.planned = e.target.value; markDirty(); };
+  $("#wRem").onchange = function (e) { d.remarks = e.target.value; markDirty(); };
+}
+
+/* -------------------------------------------------------- payment entry */
+function newPay() { return { doctype: "pay", name: "", docstatus: 0, date: today(), ptype: "Receive", party: "", partyName: "", account: "Bank", amount: 0, refNo: "", refDate: today(), refs: [], remarks: "" }; }
+function payPartyType(d) { return d.ptype === "Receive" ? "customer" : "supplier"; }
+function openInvoices(d) {
+  var dt = d.ptype === "Receive" ? "sinv" : "pinv";
+  return docs(dt).filter(function (x) { return x.docstatus === 1 && x.party === d.party && outstanding(dt, x) > 0.005; }).sort(function (a, b) { return String(a.due || a.date).localeCompare(String(b.due || b.date)); })
+    .map(function (x) { return { dt: dt, name: x.name, date: x.date, due: x.due, grand: x.grand, out: outstanding(dt, x) }; });
+}
+function validatePay(d) {
+  var e = [];
+  if (!(payPartyType(d) === "supplier" ? suppliers() : customers())[d.party]) e.push("Choose a " + payPartyType(d) + ".");
+  if (!(num(d.amount) > 0)) e.push("Amount must be more than zero.");
+  if (["Cash", "Bank"].indexOf(d.account) < 0) e.push("Paid through Cash or Bank.");
+  var alloc = 0;
+  (d.refs || []).forEach(function (r) {
+    if (num(r.allocated) < 0) e.push(r.name + ": allocation cannot be negative.");
+    var inv = getDoc(r.dt, r.name); var out = inv ? outstanding(r.dt, inv) : 0;
+    if (num(r.allocated) > out + 0.005) e.push(r.name + ": allocating " + money(r.allocated) + " but only " + money(out) + " is outstanding.");
+    alloc += num(r.allocated);
+  });
+  if (alloc > num(d.amount) + 0.005) e.push("Allocated " + money(alloc) + " is more than the payment " + money(d.amount) + ".");
+  if (e.length) throw new Error(e.join("\n"));
+  d.refs = (d.refs || []).filter(function (r) { return num(r.allocated) > 0; }).map(function (r) { return { dt: r.dt, name: r.name, allocated: r2(r.allocated) }; });
+  d.amount = r2(d.amount); d.unallocated = r2(d.amount - sum(d.refs, function (r) { return r.allocated; }));
+}
+function payOps(d) {
+  var ops = [];
+  if (d.ptype === "Receive") { gle(ops, d, "pay", d.account, d.amount, 0); gle(ops, d, "pay", "Debtors", 0, d.amount, d.party, "Customer"); }
+  else { gle(ops, d, "pay", "Creditors", d.amount, 0, d.party, "Supplier"); gle(ops, d, "pay", d.account, 0, d.amount); }
+  return ops;
+}
+function formPay() {
+  var d = FORM.doc, ro = d.docstatus !== 0, dis = ro ? " disabled" : "", pt = payPartyType(d);
+  setTitle(d.name || "New Payment Entry");
+  var inv = ro ? (d.refs || []).map(function (r) { var x = getDoc(r.dt, r.name) || {}; return { dt: r.dt, name: r.name, date: x.date, due: x.due, grand: x.grand, out: x.name ? outstanding(r.dt, x) : 0 }; }) : (d.party ? openInvoices(d) : []);
+  var allocOf = function (n) { var r = (d.refs || []).filter(function (x) { return x.name === n; })[0]; return r ? num(r.allocated) : 0; };
+  VIEW.innerHTML = datalists() + '<div class="card">' + docBar("pay", d) +
+    '<div class="row"><div class="fld"><label>Payment type</label><select id="pT"' + dis + "><option" + (d.ptype === "Receive" ? " selected" : "") + '>Receive</option><option' + (d.ptype === "Pay" ? " selected" : "") + ">Pay</option></select></div>" +
+    '<div class="fld"><label>' + (pt === "customer" ? "Customer" : "Supplier") + '</label><input id="pP" list="dl-' + pt + '" value="' + esc(d.partyName) + '"' + dis + "></div>" +
+    '<div class="fld"><label>Date</label><input type="date" id="pD" value="' + esc(d.date) + '"' + dis + '></div><div class="fld"><label>' + (d.ptype === "Receive" ? "Received into" : "Paid from") + '</label><select id="pA"' + dis + ">" + ["Bank", "Cash"].map(function (a) { return "<option" + (d.account === a ? " selected" : "") + ">" + a + "</option>"; }).join("") + "</select></div>" +
+    '<div class="fld"><label>Amount</label><input type="number" step="0.01" min="0" id="pAmt" value="' + esc(d.amount) + '"' + dis + "></div>" +
+    '<div class="fld"><label>Reference no. (UTR / cheque)</label><input id="pRef" value="' + esc(d.refNo) + '"' + dis + '></div><div class="fld"><label>Reference date</label><input type="date" id="pRD" value="' + esc(d.refDate) + '"' + dis + "></div></div></div>" +
+    '<div class="card"><h2>Against invoices</h2>' + (inv.length ? '<table><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="num">Total</th><th class="num">Outstanding</th><th class="num">Allocate</th></tr>' +
+      inv.map(function (x) { return '<tr><td><a href="#/form/' + x.dt + "/" + encodeURIComponent(x.name) + '">' + esc(x.name) + "</a></td><td>" + esc(x.date || "") + "</td><td>" + esc(x.due || "") + '</td><td class="num">' + money(x.grand) + '</td><td class="num">' + money(x.out) + '</td><td class="num"><input type="number" step="0.01" min="0" data-alloc="' + esc(x.name) + '" data-dt="' + x.dt + '" value="' + allocOf(x.name) + '" style="width:120px;text-align:right"' + dis + "></td></tr>"; }).join("") +
+      "</table>" + (ro ? "" : '<div class="actions" style="margin-top:8px"><button class="btn sm ghost" id="pAuto">Allocate oldest first</button></div>') : '<p class="hint">' + (d.party ? "No outstanding invoices — the whole amount will be held as an advance." : "Choose a party to see its outstanding invoices.") + "</p>") +
+    '<p id="pSum" class="hint"></p><div class="row"><div class="fld"><label>Remarks</label><textarea id="pRem" rows="2"' + dis + ">" + esc(d.remarks || "") + "</textarea></div></div></div>" + (d.name ? connections(d) : "");
+  wireDocBar("pay", d);
+  var showSum = function () { var a = sum(d.refs || [], function (r) { return r.allocated; }); $("#pSum").innerHTML = "Allocated " + money(a) + " · unallocated (advance) <b>" + money(num(d.amount) - a) + "</b>"; };
+  showSum();
+  if (ro) return;
+  var readAlloc = function () { d.refs = $$("[data-alloc]").map(function (i) { return { dt: i.getAttribute("data-dt"), name: i.getAttribute("data-alloc"), allocated: num(i.value) }; }); showSum(); };
+  $$("[data-alloc]").forEach(function (i) { i.oninput = function () { markDirty(); readAlloc(); }; });
+  $("#pT").onchange = function (e) { d.ptype = e.target.value; d.party = ""; d.partyName = ""; d.refs = []; markDirty(); formPay(); };
+  $("#pP").onchange = function (e) { var p = findParty(pt, e.target.value); d.party = p ? p.key : ""; d.partyName = p ? p.name : e.target.value; d.refs = []; markDirty(); formPay(); };
+  $("#pD").onchange = function (e) { d.date = e.target.value; markDirty(); };
+  $("#pA").onchange = function (e) { d.account = e.target.value; markDirty(); };
+  $("#pAmt").oninput = function (e) { d.amount = num(e.target.value); markDirty(); showSum(); };
+  $("#pRef").onchange = function (e) { d.refNo = e.target.value; markDirty(); };
+  $("#pRD").onchange = function (e) { d.refDate = e.target.value; markDirty(); };
+  $("#pRem").onchange = function (e) { d.remarks = e.target.value; markDirty(); };
+  var au = $("#pAuto"); if (au) au.onclick = function () {
+    var left = num(d.amount);
+    if (!left) { left = sum(inv, function (x) { return x.out; }); d.amount = r2(left); $("#pAmt").value = d.amount; }
+    $$("[data-alloc]").forEach(function (i) { var x = inv.filter(function (v) { return v.name === i.getAttribute("data-alloc"); })[0]; var a = r2(Math.min(left, x.out)); i.value = a; left = r2(left - a); });
+    markDirty(); readAlloc();
+  };
+}
+
+/* -------------------------------------------------------- journal entry */
+function newJE() { return { doctype: "je", name: "", docstatus: 0, date: today(), remarks: "", rows: [{ account: "", ptype: "", party: "", debit: 0, credit: 0 }, { account: "", ptype: "", party: "", debit: 0, credit: 0 }] }; }
+function validateJE(d) {
+  var e = [], dr = 0, cr = 0;
+  d.rows = d.rows.filter(function (r) { return r.account || num(r.debit) || num(r.credit); });
+  d.rows.forEach(function (r, i) {
+    if (!ROOT[r.account]) e.push("Row " + (i + 1) + ": choose an account.");
+    if (num(r.debit) && num(r.credit)) e.push("Row " + (i + 1) + ": debit or credit, not both.");
+    if (num(r.debit) < 0 || num(r.credit) < 0) e.push("Row " + (i + 1) + ": no negative amounts.");
+    if ((r.account === "Debtors" || r.account === "Creditors") && !r.party) e.push("Row " + (i + 1) + ": " + r.account + " needs a party.");
+    dr += num(r.debit); cr += num(r.credit);
+  });
+  if (d.rows.length < 2) e.push("A journal entry needs at least two rows.");
+  if (Math.abs(r2(dr) - r2(cr)) > 0.005) e.push("Debits " + money(dr) + " and credits " + money(cr) + " must be equal.");
+  if (!r2(dr)) e.push("Amounts are zero.");
+  if (d.source) { var dup = docs("je").filter(function (j) { return j.docstatus === 1 && j.source === d.source && j.name !== d.name; })[0]; if (dup) e.push(d.source + " is already posted as " + dup.name + ". Cancel that first."); }
+  if (e.length) throw new Error(e.join("\n"));
+  d.amount = r2(dr);
+}
+function jeOps(d) { var ops = []; d.rows.forEach(function (r) { gle(ops, d, "je", r.account, r.debit, r.credit, r.party, r.ptype); }); return ops; }
+function formJE() {
+  var d = FORM.doc, ro = d.docstatus !== 0, dis = ro ? " disabled" : "";
+  setTitle(d.name || "New Journal Entry");
+  var accOpts = function (sel) { return '<option value="">—</option>' + COA.map(function (a) { return "<option" + (a[0] === sel ? " selected" : "") + ">" + esc(a[0]) + "</option>"; }).join(""); };
+  VIEW.innerHTML = datalists() + '<div class="card">' + docBar("je", d) +
+    (d.source ? '<div class="note">' + esc(d.source) + " — totals read from HRMS. Check them against the HRMS payroll register before submitting.</div>" : "") +
+    '<div class="row"><div class="fld" style="max-width:200px"><label>Date</label><input type="date" id="jD" value="' + esc(d.date) + '"' + dis + '></div><div class="fld"><label>Narration</label><input id="jR" value="' + esc(d.remarks) + '"' + dis + "></div></div></div>" +
+    '<div class="card"><h2>Accounting entries</h2><div class="tbl-wrap"><table><tr><th>Account</th><th>Party type</th><th>Party</th><th class="num">Debit</th><th class="num">Credit</th>' + (ro ? "" : "<th></th>") + "</tr>" +
+    d.rows.map(function (r, i) {
+      return '<tr><td><select data-j="' + i + '" data-f="account"' + dis + ">" + accOpts(r.account) + '</select></td><td><select data-j="' + i + '" data-f="ptype"' + dis + ">" + ["", "Customer", "Supplier"].map(function (p) { return '<option value="' + p + '"' + (r.ptype === p ? " selected" : "") + ">" + (p || "—") + "</option>"; }).join("") + "</select></td>" +
+        '<td><input data-j="' + i + '" data-f="party" list="dl-' + (r.ptype === "Supplier" ? "supplier" : "customer") + '" value="' + esc(r.partyName || r.party) + '"' + dis + "></td>" +
+        '<td class="num"><input type="number" step="0.01" min="0" data-j="' + i + '" data-f="debit" value="' + esc(r.debit) + '" style="width:120px;text-align:right"' + dis + '></td><td class="num"><input type="number" step="0.01" min="0" data-j="' + i + '" data-f="credit" value="' + esc(r.credit) + '" style="width:120px;text-align:right"' + dis + "></td>" +
+        (ro ? "" : '<td><button class="btn sm ghost" data-jdel="' + i + '">×</button></td>') + "</tr>";
+    }).join("") + '<tfoot><tr><td colspan="3">Total</td><td class="num" id="jDr"></td><td class="num" id="jCr"></td>' + (ro ? "" : "<td></td>") + "</tr></tfoot></table></div>" +
+    (ro ? "" : '<div class="actions" style="margin-top:8px"><button class="btn sm ghost" id="jAdd">+ Add row</button></div>') + "</div>" + (d.name ? connections(d) : "");
+  wireDocBar("je", d);
+  var tot = function () { $("#jDr").textContent = money(sum(d.rows, function (r) { return r.debit; })); $("#jCr").textContent = money(sum(d.rows, function (r) { return r.credit; })); };
+  tot();
+  if (ro) return;
+  $$("[data-j]").forEach(function (el) {
+    el.addEventListener(el.tagName === "INPUT" && el.type === "number" ? "input" : "change", function () {
+      var r = d.rows[+el.getAttribute("data-j")], f = el.getAttribute("data-f");
+      if (f === "debit" || f === "credit") r[f] = num(el.value);
+      else if (f === "party") { var p = findParty(r.ptype === "Supplier" ? "supplier" : "customer", el.value); r.party = p ? p.key : ""; r.partyName = p ? p.name : ""; if (!p && el.value) toast("Not a known " + (r.ptype || "party")); }
+      else { r[f] = el.value; if (f === "ptype") { r.party = ""; r.partyName = ""; formJE(); } }
+      markDirty(); tot();
+    });
+  });
+  $$("[data-jdel]").forEach(function (b) { b.onclick = function () { d.rows.splice(+b.getAttribute("data-jdel"), 1); markDirty(); formJE(); }; });
+  $("#jAdd").onclick = function () { d.rows.push({ account: "", ptype: "", party: "", debit: 0, credit: 0 }); markDirty(); formJE(); };
+  $("#jD").onchange = function (e) { d.date = e.target.value; markDirty(); };
+  $("#jR").onchange = function (e) { d.remarks = e.target.value; markDirty(); };
+}
+
+/* ------------------------------------------------------------- parties */
+function viewParties(type) {
+  var isSup = type === "supplier", label = isSup ? "Suppliers" : "Customers";
+  setTitle(label);
+  var list = partyList(type);
+  VIEW.innerHTML = '<div class="card"><h2 id="pfT">New ' + (isSup ? "supplier" : "customer") + "</h2>" +
+    (isSup ? '<p class="hint">Suppliers are the Kitting 360 vendor master: vendors captured on a Kitting 360 GRN appear here, and suppliers saved here are offered in Kitting 360’s GRN vendor lookup.</p>' : "") +
+    '<div id="formErr"></div><div class="row"><div class="fld"><label>Name</label><input id="pN"></div><div class="fld"><label>GSTIN</label><input id="pG" maxlength="15" placeholder="15 characters"></div>' +
+    '<div class="fld" style="max-width:150px"><label>' + (isSup ? "Payment days" : "Credit days") + '</label><input type="number" min="0" id="pDays"></div></div>' +
+    '<div class="row" style="margin-top:10px"><div class="fld"><label>Phone</label><input id="pPh"></div><div class="fld"><label>Email</label><input id="pEm"></div><div class="fld"><label>Address</label><input id="pAd"></div></div>' +
+    '<div class="actions" style="margin-top:10px"><button class="btn" id="pSave">Save</button><button class="btn ghost" id="pClear">Clear</button></div></div>' +
+    '<div class="card"><div class="docbar"><h2>' + label + '</h2><span class="mutedc">' + list.length + '</span><div style="flex:1"></div><input id="pq" placeholder="Search" style="max-width:260px"></div><div class="tbl-wrap" id="pt"></div></div>';
+  var editing = null;
+  function draw() {
+    var q = $("#pq").value.trim().toLowerCase();
+    var rows = list.filter(function (p) { return !q || (p.name + " " + p.gstin + " " + (p.phone || "")).toLowerCase().indexOf(q) >= 0; });
+    var inv = isSup ? "pinv" : "sinv";
+    var bal = {}; docs(inv).filter(function (d) { return d.docstatus === 1; }).forEach(function (d) { bal[d.party] = (bal[d.party] || 0) + outstanding(inv, d); });
+    $("#pt").innerHTML = rows.length ? "<table><tr><th>Name</th><th>GSTIN</th><th>State</th><th class=\"num\">" + (isSup ? "Payment" : "Credit") + ' days</th><th>Phone</th><th class="num">Outstanding</th>' + (isSup ? "<th>Source</th>" : "") + "</tr>" +
+      rows.map(function (p) { return '<tr class="click" data-k="' + esc(p.key) + '"><td><b>' + esc(p.name) + "</b></td><td>" + esc(p.gstin || "") + "</td><td>" + esc(stateOf(p.gstin)) + '</td><td class="num">' + esc(p.paymentDays || p.creditDays || "") + "</td><td>" + esc(p.phone || "") + '</td><td class="num">' + (bal[p.key] ? money(bal[p.key]) : "") + "</td>" + (isSup ? "<td>" + (p.fromK360 ? '<span class="pill info">Kitting 360</span>' : '<span class="pill muted">ERP</span>') + "</td>" : "") + "</tr>"; }).join("") + "</table>"
+      : '<p class="hint">' + (q ? "No match." : "None yet — add one above.") + "</p>";
+    $$("#pt tr.click").forEach(function (tr) { tr.onclick = function () { load((isSup ? suppliers() : customers())[tr.getAttribute("data-k")]); }; });
+  }
+  function load(p) {
+    editing = p || null;
+    $("#pfT").textContent = p ? "Edit " + p.name : "New " + (isSup ? "supplier" : "customer");
+    $("#pN").value = p ? p.name : ""; $("#pG").value = p ? p.gstin || "" : ""; $("#pDays").value = p ? (p.paymentDays || p.creditDays || "") : "";
+    $("#pPh").value = p ? p.phone || "" : ""; $("#pEm").value = p ? p.email || "" : ""; $("#pAd").value = p ? p.address || "" : "";
+    $("#formErr").innerHTML = ""; window.scrollTo(0, 0);
+  }
+  $("#pClear").onclick = function () { load(null); };
+  $("#pq").oninput = draw;
+  $("#pSave").onclick = async function () {
+    var name = $("#pN").value.trim(), gst = $("#pG").value.trim().toUpperCase(), days = num($("#pDays").value);
+    try {
+      if (!name) throw new Error("Name is required.");
+      if (gst && !/^[0-9]{2}[A-Z0-9]{13}$/.test(gst)) throw new Error("A GSTIN is 15 characters and starts with the two-digit state code.");
+      // Kitting 360 keys a vendor by GSTIN, else name — keep the same key so both modules agree
+      var key = editing ? editing.key : (gst || name).toUpperCase();
+      if (!editing && (isSup ? suppliers() : customers())[key]) throw new Error("A " + type + " with this " + (gst ? "GSTIN" : "name") + " already exists.");
+      var rec = { key: key, name: name, gstin: gst, phone: $("#pPh").value.trim(), email: $("#pEm").value.trim(), address: $("#pAd").value.trim(), modified: Date.now() };
+      if (isSup) rec.paymentDays = days; else rec.creditDays = days;
+      var ops = [{ path: (isSup ? "erp_supplier/" : "erp_customer/") + vendorDocId(key), data: rec }];
+      if (isSup) ops.push({ path: "vendors/" + (vendorDocId(key) || "v" + Date.now()), data: { key: key, vendor: name, gst: gst, paymentDays: days } });
+      await MAXDB.batch(ops); toast("Saved " + name); C = {}; viewParties(type);
+    } catch (e) { $("#formErr").innerHTML = errBox(e.message); }
+  };
+  draw();
+}
+var STATES = { "01": "Jammu & Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "11": "Sikkim", "12": "Arunachal Pradesh", "13": "Nagaland", "14": "Manipur", "15": "Mizoram", "16": "Tripura", "17": "Meghalaya", "18": "Assam", "19": "West Bengal", "20": "Jharkhand", "21": "Odisha", "22": "Chhattisgarh", "23": "Madhya Pradesh", "24": "Gujarat", "26": "Dadra & Nagar Haveli and Daman & Diu", "27": "Maharashtra", "29": "Karnataka", "30": "Goa", "32": "Kerala", "33": "Tamil Nadu", "34": "Puducherry", "36": "Telangana", "37": "Andhra Pradesh", "38": "Ladakh" };
+function stateOf(g) { return STATES[String(g || "").slice(0, 2)] || ""; }
+
+/* -------------------------------------------------------------- items */
+function viewProducts() {
+  setTitle("Products, BOM & Prices");
+  VIEW.innerHTML = '<div class="card"><h2>Fan models <span class="mutedc" style="font-weight:400">— ' + K.models.length + " BOMs from Kitting 360</span></h2>" +
+    '<p class="hint">BOM cost uses the last purchase rate of each component. The selling price is the default rate on sales documents.</p>' +
+    '<div class="row" style="margin-bottom:10px"><div class="fld"><label>Search</label><input id="mq" placeholder="Model, brand, size"></div></div><div class="tbl-wrap" id="mt"></div></div>';
+  function draw() {
+    var q = $("#mq").value.trim().toLowerCase();
+    var rows = K.models.filter(function (m) { return !q || (m.id + " " + m.name + " " + fgOf(m)).toLowerCase().indexOf(q) >= 0; });
+    $("#mt").innerHTML = '<table><tr><th>Model</th><th>FG code</th><th class="num">BOM lines</th><th class="num">BOM cost</th><th class="num">Selling price</th><th class="num">Margin</th><th class="num">Can build</th><th></th></tr>' +
+      rows.map(function (m) { var c = bomCost(m), p = priceOf(m.id), mg = p ? (p - c) / p * 100 : null; return "<tr><td><b>" + esc(m.name) + '</b><div class="mutedc" style="font-size:11px">' + esc(m.id) + "</div></td><td>" + esc(fgOf(m) || "—") + '</td><td class="num">' + m.bom.length + '</td><td class="num">' + money(c) + '</td><td class="num"><input type="number" min="0" step="0.01" data-price="' + esc(m.id) + '" value="' + (p || "") + '" style="width:110px;text-align:right"></td><td class="num ' + (mg != null && mg < 0 ? "danger" : "") + '">' + (mg == null ? "—" : mg.toFixed(1) + "%") + '</td><td class="num">' + qf(computeKit(m, 1).maxBuild) + '</td><td><a class="btn sm ghost" href="#/m/bom/' + encodeURIComponent(m.id) + '">BOM</a></td></tr>'; }).join("") + "</table>";
+    $$("[data-price]").forEach(function (i) { i.onchange = async function () { await MAXDB.batch([{ path: "erp_price/" + vendorDocId(i.getAttribute("data-price")), data: { model: i.getAttribute("data-price"), rate: num(i.value), ts: Date.now() } }]); C = {}; toast("Price saved"); draw(); }; });
+  }
+  $("#mq").oninput = draw; draw();
+}
+function viewBom(id) {
+  var m = K.modelMap[id]; if (!m) { VIEW.innerHTML = errBox("No such model"); return; }
+  setTitle("BOM — " + m.name);
+  var k = computeKit(m, 1);
+  VIEW.innerHTML = '<div class="card"><div class="docbar"><a class="btn sm ghost" href="#/m/products">←</a><h2>' + esc(m.name) + '</h2><span class="pill info">' + esc(fgOf(m) || m.id) + '</span><div style="flex:1"></div><a class="btn" href="#/new/wo">New Work Order</a></div>' +
+    '<p class="hint">Maintained in Kitting 360. ' + m.bom.length + " components · cost per fan " + money(bomCost(m)) + " · can build " + qf(k.maxBuild) + " now.</p>" +
+    '<div class="tbl-wrap"><table><tr><th>SKU</th><th>Component</th><th class="num">Qty / fan</th><th>UOM</th><th class="num">Rate</th><th class="num">Cost</th><th class="num">Stock</th><th class="num">Fans this covers</th></tr>' +
+    m.bom.map(function (b, i) { var l = k.lines[i]; return "<tr><td>" + esc(b.sku) + "</td><td>" + esc(b.item) + '</td><td class="num">' + qf(b.qty) + "</td><td>" + esc(b.unit) + '</td><td class="num">' + (valRate(b.sku) ? money(valRate(b.sku)) : "—") + '</td><td class="num">' + money(num(b.qty) * valRate(b.sku)) + '</td><td class="num ' + (l.stock <= 0 ? "danger" : "") + '">' + qf(l.stock) + '</td><td class="num">' + (l.reliable ? qf(l.buildable) : '<span class="pill bad">DATA</span>') + "</td></tr>"; }).join("") +
+    "</table></div></div>";
+}
+
+/* ------------------------------------------------------------- reports */
+function glRows() { return memo("gl", function () { return MAXDB.all("erp_gl").filter(function (g) { return !g.cancelled; }).sort(function (a, b) { return a.date === b.date ? num(a.ts) - num(b.ts) : a.date < b.date ? -1 : 1; }); }); }
+function balances(to) {
+  var b = {}; COA.forEach(function (a) { b[a[0]] = { dr: 0, cr: 0 }; });
+  glRows().forEach(function (g) { if (to && g.date > to) return; var x = b[g.account] || (b[g.account] = { dr: 0, cr: 0 }); x.dr += num(g.debit); x.cr += num(g.credit); });
+  return b;
+}
+function dateFilter(id, from, to) { return '<div class="row" style="margin-bottom:10px">' + (from !== null ? '<div class="fld" style="max-width:180px"><label>From</label><input type="date" id="' + id + 'F" value="' + (from || "") + '"></div>' : "") + '<div class="fld" style="max-width:180px"><label>To</label><input type="date" id="' + id + 'T" value="' + (to || today()) + '"></div></div>'; }
+var REPORTS = {
+  "stock-balance": function () {
+    setTitle("Stock Valuation");
+    var rows = Object.keys(K.comps).map(function (s) { var st = stockOf(s); return { s: s, st: st, v: Math.max(0, st) * valRate(s) }; }).sort(function (a, b) { return b.v - a.v; });
+    var tot = sum(rows, function (r) { return r.v; });
+    var b = balances(), gl = r2(b["Stock In Hand"].dr - b["Stock In Hand"].cr);
+    VIEW.innerHTML = '<div class="card"><h2>Stock valuation — live stock at the last purchase rate</h2><p class="hint">Valued at the last GRN rate; click a rate to set a starting one. Total ' + money(tot) + ". " +
+      "Stock In Hand in the ledger moves only with ERP postings (" + money(gl) + "); Kitting 360 corrections and its own GRNs/dispatches are stock-only, so the two will differ until opening stock is journalled.</p>" +
+      '<div class="tbl-wrap"><table><tr><th>SKU</th><th>Item</th><th>UOM</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Value</th><th>Zone</th></tr>' +
+      rows.map(function (r) { return "<tr><td>" + esc(r.s) + "</td><td>" + esc(nameOf(r.s)) + "</td><td>" + esc(uomOf(r.s)) + '</td><td class="num ' + (r.st <= 0 ? "danger" : "") + '">' + qf(r.st) + '</td><td class="num"><a href="#" data-rate="' + esc(r.s) + '" title="Set the rate used until a GRN brings a newer one">' + (valRate(r.s) ? money(valRate(r.s)) : "set") + '</a></td><td class="num">' + money(r.v) + "</td><td>" + zonePill(r.s) + "</td></tr>"; }).join("") +
+      '<tfoot><tr><td colspan="5">Total</td><td class="num">' + money(tot) + "</td><td></td></tr></tfoot></table></div></div>";
+    $$("[data-rate]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var sk = a.getAttribute("data-rate");
+      var v = await ask("Valuation rate for " + sk + " " + nameOf(sk) + " (used until a GRN brings a newer rate):", { input: true, type: "number", value: valRate(sk) || "", ok: "Save rate" }); if (v == null) return;
+      await MAXDB.batch([{ path: "erp_item_rate/" + invKey(sk), data: { sku: sk, rate: num(v), ts: Date.now() } }]); C = {}; REPORTS["stock-balance"](); }; });
+  },
+  "stock-moves": function () {
+    setTitle("Stock Movements");
+    var rows = [];
+    MAXDB.all("grn").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: num(g.qty) < 0 ? "GRN reversal" : "GRN in", ref: g.billId, what: g.sku + " " + (g.name || nameOf(g.sku)), qty: num(g.qty), party: g.vendor, src: g.source || "Kitting 360" }); });
+    MAXDB.all("dispatch").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: num(g.qty) < 0 ? "Dispatch reversal" : "Dispatch (BOM backflush)", ref: g.ref, what: g.fgName || g.fgId, qty: -num(g.qty), party: "", src: g.source || "Kitting 360" }); });
+    MAXDB.all("corrections").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: "Correction", ref: g.reason, what: g.sku + " " + (g.name || ""), qty: num(g.delta), party: "", src: "Kitting 360" }); });
+    rows.sort(function (a, b) { return b.ts - a.ts; });
+    VIEW.innerHTML = '<div class="card"><h2>Material in and out — Kitting 360 and ERP</h2><p class="hint">Every GRN, dispatch and correction, whichever screen it came from. Dispatch quantities are fans; their components are deducted by BOM.</p>' +
+      (rows.length ? '<div class="tbl-wrap"><table><tr><th>Date</th><th>Type</th><th>Item / model</th><th class="num">Qty</th><th>Reference</th><th>Party</th><th>Source</th></tr>' +
+        rows.slice(0, 500).map(function (r) { return "<tr><td>" + esc(r.date) + "</td><td>" + esc(r.type) + "</td><td>" + esc(r.what) + '</td><td class="num ' + (r.qty < 0 ? "danger" : "okc") + '">' + (r.qty > 0 ? "+" : "") + qf(r.qty) + "</td><td>" + esc(r.ref || "") + "</td><td>" + esc(r.party || "") + "</td><td>" + esc(r.src) + "</td></tr>"; }).join("") + "</table></div>" : '<p class="hint">No movements recorded yet.</p>') + "</div>";
+  },
+  gl: function () {
+    setTitle("General Ledger");
+    VIEW.innerHTML = '<div class="card"><h2>General ledger</h2><div class="row" style="margin-bottom:10px"><div class="fld"><label>Account</label><select id="ga"><option value="">All accounts</option>' + COA.map(function (a) { return "<option>" + esc(a[0]) + "</option>"; }).join("") + '</select></div><div class="fld"><label>Party / voucher</label><input id="gp"></div><div class="fld" style="max-width:170px"><label>From</label><input type="date" id="gf"></div><div class="fld" style="max-width:170px"><label>To</label><input type="date" id="gt" value="' + today() + '"></div></div><div class="tbl-wrap" id="gtb"></div></div>';
+    function draw() {
+      var a = $("#ga").value, p = $("#gp").value.trim().toLowerCase(), f = $("#gf").value, t = $("#gt").value, bal = 0;
+      var rows = glRows().filter(function (g) { return (!a || g.account === a) && (!f || g.date >= f) && (!t || g.date <= t) && (!p || (g.party + " " + g.vno + " " + partyName(g)).toLowerCase().indexOf(p) >= 0); });
+      $("#gtb").innerHTML = rows.length ? '<table><tr><th>Date</th><th>Account</th><th>Party</th><th>Voucher</th><th class="num">Debit</th><th class="num">Credit</th>' + (a ? '<th class="num">Balance</th>' : "") + "</tr>" +
+        rows.map(function (g) { bal += num(g.debit) - num(g.credit); return "<tr><td>" + esc(g.date) + "</td><td>" + esc(g.account) + "</td><td>" + esc(partyName(g)) + '</td><td><a href="#/form/' + g.dt + "/" + encodeURIComponent(g.vno) + '">' + esc(g.vtype + " " + g.vno) + '</a></td><td class="num">' + (g.debit ? money(g.debit) : "") + '</td><td class="num">' + (g.credit ? money(g.credit) : "") + "</td>" + (a ? '<td class="num">' + money(bal) + "</td>" : "") + "</tr>"; }).join("") +
+        '<tfoot><tr><td colspan="4">Total</td><td class="num">' + money(sum(rows, function (g) { return g.debit; })) + '</td><td class="num">' + money(sum(rows, function (g) { return g.credit; })) + "</td>" + (a ? "<td></td>" : "") + "</tr></tfoot></table>" : '<p class="hint">No entries.</p>';
+    }
+    ["#ga", "#gf", "#gt"].forEach(function (i) { $(i).onchange = draw; }); $("#gp").oninput = draw; draw();
+  },
+  tb: function () {
+    setTitle("Trial Balance");
+    VIEW.innerHTML = '<div class="card"><h2>Trial balance</h2>' + dateFilter("tb", null, today()) + '<div class="tbl-wrap" id="tbt"></div></div>';
+    function draw() {
+      var b = balances($("#tbT").value), dr = 0, cr = 0;
+      $("#tbt").innerHTML = '<table><tr><th>Account</th><th>Type</th><th class="num">Debit</th><th class="num">Credit</th></tr>' +
+        COA.map(function (a) { var x = b[a[0]], n = r2(x.dr - x.cr); if (!r2(x.dr) && !r2(x.cr)) return ""; if (n > 0) dr += n; else cr -= n; return "<tr><td>" + esc(a[0]) + "</td><td>" + a[1] + '</td><td class="num">' + (n > 0 ? money(n) : "") + '</td><td class="num">' + (n < 0 ? money(-n) : "") + "</td></tr>"; }).join("") +
+        '<tfoot><tr><td colspan="2">Total ' + (Math.abs(dr - cr) < 0.01 ? '<span class="pill ok">balanced</span>' : '<span class="pill bad">out by ' + money(dr - cr) + "</span>") + '</td><td class="num">' + money(dr) + '</td><td class="num">' + money(cr) + "</td></tr></tfoot></table>";
+    }
+    $("#tbT").onchange = draw; draw();
+  },
+  pnl: function () {
+    setTitle("Profit & Loss");
+    var y = today().slice(0, 4), m = +today().slice(5, 7), fyStart = (m >= 4 ? y : y - 1) + "-04-01";
+    VIEW.innerHTML = '<div class="card"><h2>Profit &amp; loss</h2>' + dateFilter("pl", fyStart, today()) + '<div id="plt"></div></div>';
+    function draw() {
+      var f = $("#plF").value, t = $("#plT").value, b = {};
+      glRows().forEach(function (g) { if ((f && g.date < f) || (t && g.date > t)) return; b[g.account] = (b[g.account] || 0) + num(g.credit) - num(g.debit); });
+      var sec = function (type, sign) { var rows = COA.filter(function (a) { return a[1] === type && r2(b[a[0]]); }); var tot = sum(rows, function (a) { return sign * b[a[0]]; }); return { html: rows.map(function (a) { return "<tr><td style=\"padding-left:20px\">" + esc(a[0]) + '</td><td class="num">' + money(sign * b[a[0]]) + "</td></tr>"; }).join(""), tot: tot }; };
+      var inc = sec("Income", 1), exp = sec("Expense", -1), np = inc.tot - exp.tot;
+      $("#plt").innerHTML = '<table style="max-width:560px"><tr><th colspan="2">Income</th></tr>' + inc.html + '<tr><td><b>Total income</b></td><td class="num"><b>' + money(inc.tot) + '</b></td></tr><tr><th colspan="2">Expenses</th></tr>' + exp.html +
+        '<tr><td><b>Total expenses</b></td><td class="num"><b>' + money(exp.tot) + '</b></td></tr><tfoot><tr><td>Net ' + (np >= 0 ? "profit" : "loss") + '</td><td class="num ' + (np < 0 ? "danger" : "okc") + '">' + money(np) + "</td></tr></tfoot></table>";
+    }
+    $("#plF").onchange = draw; $("#plT").onchange = draw; draw();
+  },
+  bs: function () {
+    setTitle("Balance Sheet");
+    VIEW.innerHTML = '<div class="card"><h2>Balance sheet</h2>' + dateFilter("bs", null, today()) + '<div id="bst"></div></div>';
+    function draw() {
+      var b = balances($("#bsT").value);
+      var val = function (a, sign) { return sign * (b[a].dr - b[a].cr); };
+      var sec = function (type, sign) { var rows = COA.filter(function (a) { return a[1] === type && r2(val(a[0], sign)); }); return { rows: rows.map(function (a) { return "<tr><td style=\"padding-left:20px\">" + esc(a[0]) + '</td><td class="num">' + money(val(a[0], sign)) + "</td></tr>"; }).join(""), tot: sum(rows, function (a) { return val(a[0], sign); }) }; };
+      var as = sec("Asset", 1), li = sec("Liability", -1), eq = sec("Equity", -1);
+      var profit = sum(COA.filter(function (a) { return a[1] === "Income" || a[1] === "Expense"; }), function (a) { return b[a[0]].cr - b[a[0]].dr; });
+      var rhs = li.tot + eq.tot + profit;
+      $("#bst").innerHTML = '<table style="max-width:560px"><tr><th colspan="2">Assets</th></tr>' + as.rows + '<tr><td><b>Total assets</b></td><td class="num"><b>' + money(as.tot) + "</b></td></tr>" +
+        '<tr><th colspan="2">Liabilities</th></tr>' + li.rows + '<tr><td><b>Total liabilities</b></td><td class="num"><b>' + money(li.tot) + '</b></td></tr><tr><th colspan="2">Equity</th></tr>' + eq.rows +
+        '<tr><td style="padding-left:20px">Profit / loss to date</td><td class="num">' + money(profit) + '</td></tr><tfoot><tr><td>Liabilities + equity ' + (Math.abs(rhs - as.tot) < 0.01 ? '<span class="pill ok">balances</span>' : '<span class="pill bad">differs</span>') + '</td><td class="num">' + money(rhs) + "</td></tr></tfoot></table>";
+    }
+    $("#bsT").onchange = draw; draw();
+  },
+  ar: function () { ageing("sinv", "Accounts Receivable", "customer"); },
+  ap: function () { ageing("pinv", "Accounts Payable", "supplier"); },
+  registers: function () {
+    setTitle("Sales / Purchase Register");
+    var reg = function (dt) {
+      var rows = docs(dt).filter(function (d) { return d.docstatus === 1; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var tax = function (d, k) { return sum(d.taxes.filter(function (t) { return t.account.indexOf(k) >= 0; }), function (t) { return t.amount; }); };
+      return rows.length ? '<div class="tbl-wrap"><table><tr><th>Invoice</th><th>Date</th><th>Party</th><th>GSTIN</th><th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total</th></tr>' +
+        rows.map(function (d) { return '<tr><td><a href="#/form/' + dt + "/" + encodeURIComponent(d.name) + '">' + esc(d.name) + "</a>" + (d.billNo ? '<div class="mutedc" style="font-size:11px">' + esc(d.billNo) + "</div>" : "") + "</td><td>" + esc(d.date) + "</td><td>" + esc(d.partyName) + "</td><td>" + esc(d.gstin || "—") + '</td><td class="num">' + money(d.net) + '</td><td class="num">' + money(tax(d, "CGST")) + '</td><td class="num">' + money(tax(d, "SGST")) + '</td><td class="num">' + money(tax(d, "IGST")) + '</td><td class="num">' + money(d.grand) + "</td></tr>"; }).join("") +
+        '<tfoot><tr><td colspan="4">Total</td><td class="num">' + money(sum(rows, function (d) { return d.net; })) + '</td><td class="num">' + money(sum(rows, function (d) { return tax(d, "CGST"); })) + '</td><td class="num">' + money(sum(rows, function (d) { return tax(d, "SGST"); })) + '</td><td class="num">' + money(sum(rows, function (d) { return tax(d, "IGST"); })) + '</td><td class="num">' + money(sum(rows, function (d) { return d.grand; })) + "</td></tr></tfoot></table></div>" : '<p class="hint">None.</p>';
+    };
+    VIEW.innerHTML = '<div class="card"><h2>Sales register (outward supplies)</h2>' + reg("sinv") + '</div><div class="card"><h2>Purchase register (inward supplies)</h2>' + reg("pinv") + "</div>";
+  }
+};
+function partyName(g) { if (!g.party) return ""; var p = (g.partyType === "Supplier" ? suppliers() : customers())[g.party]; return p ? p.name : g.party; }
+function ageing(dt, title, type) {
+  setTitle(title);
+  var t = today();
+  var rows = docs(dt).filter(function (d) { return d.docstatus === 1 && outstanding(dt, d) > 0.005; }).map(function (d) { var age = daysBetween(d.due || d.date, t); return { d: d, out: outstanding(dt, d), age: age }; });
+  var adv = {}; docs("pay").filter(function (p) { return p.docstatus === 1 && num(p.unallocated) > 0 && payPartyType(p) === type; }).forEach(function (p) { adv[p.party] = (adv[p.party] || 0) + num(p.unallocated); });
+  var bucket = function (a) { return a <= 0 ? 0 : a <= 30 ? 1 : a <= 60 ? 2 : a <= 90 ? 3 : 4; };
+  var tot = [0, 0, 0, 0, 0]; rows.forEach(function (r) { tot[bucket(r.age)] += r.out; });
+  VIEW.innerHTML = '<div class="card"><h2>' + esc(title) + '</h2><div class="tbl-wrap"><table><tr><th>Invoice</th><th>' + (type === "customer" ? "Customer" : "Supplier") + '</th><th>Date</th><th>Due</th><th class="num">Invoiced</th><th class="num">Outstanding</th><th class="num">Not due</th><th class="num">1–30</th><th class="num">31–60</th><th class="num">61–90</th><th class="num">90+</th></tr>' +
+    rows.map(function (r) { var b = bucket(r.age); return '<tr><td><a href="#/form/' + dt + "/" + encodeURIComponent(r.d.name) + '">' + esc(r.d.name) + "</a></td><td>" + esc(r.d.partyName) + "</td><td>" + esc(r.d.date) + "</td><td>" + esc(r.d.due || "") + '</td><td class="num">' + money(r.d.grand) + '</td><td class="num"><b>' + money(r.out) + "</b></td>" + [0, 1, 2, 3, 4].map(function (i) { return '<td class="num ' + (i >= 3 && i === b ? "danger" : "") + '">' + (i === b ? money(r.out) : "") + "</td>"; }).join("") + "</tr>"; }).join("") +
+    '<tfoot><tr><td colspan="5">Total</td><td class="num">' + money(sum(tot)) + "</td>" + tot.map(function (x) { return '<td class="num">' + money(x) + "</td>"; }).join("") + "</tr></tfoot></table></div>" +
+    (Object.keys(adv).length ? '<h2 style="margin-top:14px">Unallocated ' + (type === "customer" ? "advances received" : "advances paid") + "</h2><table><tr><th>Party</th><th class=\"num\">Amount</th></tr>" + Object.keys(adv).map(function (k) { return "<tr><td>" + esc(partyName({ party: k, partyType: type === "customer" ? "Customer" : "Supplier" })) + '</td><td class="num">' + money(adv[k]) + "</td></tr>"; }).join("") + "</table>" : "") + "</div>";
+}
+
+/* ------------------------------------------------------------- settings */
+function dbCard() {
+  var me = MAXDB.me() || {};
+  return '<div class="card"><h2>Shared database</h2><p class="hint">MAX ERP is running on the DEPL portal’s database: everyone signed in sees the same orders, stock and accounts, live. ' +
+    'Items, BOMs and stock come from the IMS; MAX ERP’s own receipts and dispatches are kept as stock movements on top of it. Document numbers follow the company series (PO/DEPL/26-27/0001…).</p>' +
+    '<table style="max-width:520px"><tr><td>Signed in as</td><td><b>' + esc(me.name || "") + "</b> · " + esc(me.email || "") + "</td></tr>" +
+    "<tr><td>Role</td><td>" + esc(me.role || "") + "</td></tr><tr><td>MAX ERP access</td><td>" + (me.admin ? "view, add, admin" : me.add ? "view, add" : "view only") + "</td></tr></table>" +
+    '<p class="hint">Access is set per person in DEPL Admin (module “MAX ERP”). Company settings above need admin.</p>' +
+    '<div class="actions"><button class="btn ghost" id="dbOut" onclick="MAXDB.signOut()">Sign out</button></div></div>';
+}
+function viewSettings() {
+  setTitle("Company & Settings");
+  var s = settings();
+  VIEW.innerHTML = '<div class="card"><h2>Company</h2><div id="formErr"></div><div class="row"><div class="fld"><label>Company name</label><input id="sC" value="' + esc(s.company) + '"></div><div class="fld"><label>Company GSTIN</label><input id="sG" maxlength="15" value="' + esc(s.gstin) + '"></div></div>' +
+    '<div class="row" style="margin-top:10px"><div class="fld"><label>Address (printed on documents)</label><input id="sA" value="' + esc(s.address) + '"></div></div>' +
+    '<div class="row" style="margin-top:10px"><div class="fld" style="max-width:160px"><label>Default GST %</label><input type="number" id="sR" min="0" max="28" step="0.01" value="' + esc(s.gstRate) + '"></div><div class="fld" style="max-width:180px"><label>Default credit days</label><input type="number" id="sD" min="0" value="' + esc(s.creditDays) + '"></div>' +
+    '<div class="fld"><label>Negative stock</label><label style="text-transform:none;font-weight:400;display:flex;gap:6px;align-items:center;padding:7px 0"><input type="checkbox" id="sN" style="width:auto"' + (s.allowNegative ? " checked" : "") + "> Allow a delivery even when a component would go below zero. On by default, because Kitting 360 never blocks a dispatch; turn it off to make every delivery wait for the stock.</label></div></div>" +
+    '<p class="hint">GST is split CGST + SGST when the party’s GSTIN is in the same state as the company’s (or has no GSTIN), and IGST otherwise.</p><div class="actions"><button class="btn" id="sSave">Save</button></div></div>' +
+    (MAXDB.mode === "database" ? dbCard() : (
+    '<div class="card"><h2>Operator</h2><p class="hint">Recorded on every document and on the Kitting 360 GRN / dispatch logs this module writes.</p><div class="row"><div class="fld" style="max-width:320px"><label>Your name</label><input id="sOp" value="' + esc(operator()) + '"></div></div><div class="actions" style="margin-top:10px"><button class="btn ghost" id="sOpSave">Save name</button></div></div>' +
+    '<div class="card"><h2>Sample data</h2><p class="hint">Load a made-up month of trading (three customers, three suppliers, orders, receipts, deliveries, invoices and payments) to try the system. Resetting wipes <b>everything</b> in this browser, Kitting 360 stock movements included.</p><div class="actions"><button class="btn" id="smpLoad">Reset and load sample data</button><button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="smpClear">Wipe everything</button></div></div>' +
+    (SANDBOX ? "" : '<div class="card"><h2>Backup</h2><p class="hint">Everything — Kitting 360 stock, GRNs, dispatches and all ERP documents — lives in this browser’s database (' + (MAXDB.persistent() ? "IndexedDB, persistent" : "<b class=danger>memory only: this browser blocks storage, so nothing survives a reload</b>") + "). Download a backup regularly; restore it on another computer to move the data.</p>" +
+    '<div class="actions"><button class="btn" id="bkOut">⬇ Download backup</button><label class="btn ghost">⬆ Restore backup<input type="file" id="bkIn" accept=".json" style="display:none"></label></div></div>')));
+  if ($("#smpLoad")) $("#smpLoad").onclick = async function () { if (!(await ask("Wipe all data in this browser and load the sample month?", { ok: "Reset and load", danger: true }))) return; await resetAll(true); toast("Sample data loaded"); go("#/dashboard"); render(); };
+  if ($("#smpClear")) $("#smpClear").onclick = async function () { if (!(await ask("Wipe every record in this browser — ERP documents and Kitting 360 stock movements? This cannot be undone.", { ok: "Wipe everything", danger: true }))) return; await resetAll(false); toast("All data wiped"); render(); };
+  $("#sSave").onclick = async function () {
+    var g = $("#sG").value.trim().toUpperCase();
+    if (g && !/^[0-9]{2}[A-Z0-9]{13}$/.test(g)) { $("#formErr").innerHTML = errBox("A GSTIN is 15 characters and starts with the two-digit state code."); return; }
+    try { await MAXDB.batch([{ path: "erp_settings/main", data: { company: $("#sC").value.trim() || SETTINGS_DEF.company, gstin: g, address: $("#sA").value.trim(), gstRate: num($("#sR").value), creditDays: num($("#sD").value), allowNegative: $("#sN").checked } }]); }
+    catch (e) { $("#formErr").innerHTML = errBox(e.message || String(e)); return; }
+    C = {}; toast("Settings saved"); $("#formErr").innerHTML = "";
+  };
+  if ($("#sOpSave")) $("#sOpSave").onclick = function () { MAXUSER.setName($("#sOp").value); $("#opName").textContent = operator(); toast("Saved"); };
+  if (!$("#bkOut")) return;          // sample and shared-database modes have no file backup
+  $("#bkOut").onclick = function () {
+    var blob = new Blob([JSON.stringify({ app: "MAX ERP", version: 1, exported: new Date().toISOString(), data: MAXDB.exportAll() })], { type: "application/json" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "maxerp-backup-" + today() + ".json"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  };
+  $("#bkIn").onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = async function () {
+      try {
+        var j = JSON.parse(rd.result); if (!j || j.app !== "MAX ERP" || !j.data) throw new Error("This is not a MAX ERP backup file.");
+        if (!(await ask("Restore this backup from " + (j.exported || "unknown date") + "? Records in it overwrite the same records here; records only here are kept.", { ok: "Restore" }))) return;
+        await MAXDB.importAll(j.data); C = {}; toast("Restored"); render();
+      } catch (err) { ask(err.message || String(err), { ok: "OK", noCancel: true }); }
+    };
+    rd.readAsText(f);
+  };
+}
+
+/* ---------------------------------------------------------------- print */
+function inWords(n) {
+  var a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  var b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  function w(x) { if (x < 20) return a[x]; if (x < 100) return b[Math.floor(x / 10)] + (x % 10 ? " " + a[x % 10] : ""); return a[Math.floor(x / 100)] + " Hundred" + (x % 100 ? " " + w(x % 100) : ""); }
+  function ind(x) { var s = [], cr = Math.floor(x / 1e7); x %= 1e7; var l = Math.floor(x / 1e5); x %= 1e5; var t = Math.floor(x / 1000); x %= 1000; if (cr) s.push(ind(cr) + " Crore"); if (l) s.push(w(l) + " Lakh"); if (t) s.push(w(t) + " Thousand"); if (x) s.push(w(x)); return s.join(" "); }
+  var r = Math.floor(r2(n)), p = Math.round((r2(n) - r) * 100);
+  return "Rupees " + (ind(r) || "Zero") + (p ? " and " + w(p) + " Paise" : "") + " Only";
+}
+function printDoc(dt, d) {
+  var s = settings(), D = DT[dt], P = $("#printArea");
+  var party = D.party ? (D.party === "supplier" ? suppliers() : customers())[d.party] || {} : {};
+  var head = '<div style="display:flex;justify-content:space-between;border-bottom:2px solid #0b3d91;padding-bottom:8px;margin-bottom:10px"><div><div style="font-size:18px;font-weight:800;color:#0b3d91">' + esc(s.company) + "</div><div>" + esc(s.address) + "</div>" + (s.gstin ? "<div>GSTIN: " + esc(s.gstin) + "</div>" : "") +
+    '</div><div style="text-align:right"><div style="font-size:16px;font-weight:700">' + esc(dt === "sinv" ? "Tax Invoice" : D.label) + "</div><div>" + esc(d.name) + "</div><div>Date: " + esc(d.date) + "</div>" + (d.docstatus === 2 ? '<div style="color:#c62828;font-weight:800">CANCELLED</div>' : "") + "</div></div>";
+  var body = "";
+  if (d.lines) {
+    body = (D.party ? '<div style="margin-bottom:10px"><b>' + (D.party === "supplier" ? "Supplier" : "Bill to") + ":</b> " + esc(d.partyName) + (party.address ? "<br>" + esc(party.address) : "") + (d.gstin ? "<br>GSTIN: " + esc(d.gstin) + " (" + esc(stateOf(d.gstin)) + ")" : "") + "</div>" : "") +
+      (d.billNo ? "<div>Supplier invoice: " + esc(d.billNo) + " dated " + esc(d.billDate || "") + "</div>" : "") +
+      '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="4"><tr><th>#</th><th>Code</th><th>Description</th><th>UOM</th><th>Qty</th>' + (D.rate ? "<th>Rate</th><th>Amount</th>" : "") + "</tr>" +
+      d.lines.map(function (l, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(l.code) + "</td><td>" + esc(l.name) + "</td><td>" + esc(l.uom) + '</td><td style="text-align:right">' + qf(l.qty) + "</td>" + (D.rate ? '<td style="text-align:right">' + money(l.rate) + '</td><td style="text-align:right">' + money(l.amount) + "</td>" : "") + "</tr>"; }).join("") + "</table>" +
+      (D.rate ? '<table style="margin-left:auto;margin-top:8px"><tr><td>Taxable value</td><td style="text-align:right">' + money(d.net) + "</td></tr>" + (d.taxes || []).map(function (t) { return "<tr><td>" + esc(t.account.replace(/^(Input|Output) /, "")) + " @ " + t.rate + '%</td><td style="text-align:right">' + money(t.amount) + "</td></tr>"; }).join("") + '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + money(d.grand) + "</b></td></tr></table><p><b>" + esc(inWords(d.grand)) + "</b></p>" : "");
+  } else if (dt === "pay") {
+    body = "<p>" + (d.ptype === "Receive" ? "Received from" : "Paid to") + " <b>" + esc(d.partyName) + "</b> the sum of <b>" + money(d.amount) + "</b> (" + esc(inWords(d.amount)) + ") by " + esc(d.account) + (d.refNo ? ", reference " + esc(d.refNo) + " dated " + esc(d.refDate) : "") + ".</p>" +
+      ((d.refs || []).length ? "<p>Against: " + d.refs.map(function (r) { return esc(r.name) + " (" + money(r.allocated) + ")"; }).join(", ") + "</p>" : "");
+  } else if (dt === "je") {
+    body = '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="4"><tr><th>Account</th><th>Party</th><th>Debit</th><th>Credit</th></tr>' + d.rows.map(function (r) { return "<tr><td>" + esc(r.account) + "</td><td>" + esc(r.partyName || r.party || "") + '</td><td style="text-align:right">' + (num(r.debit) ? money(r.debit) : "") + '</td><td style="text-align:right">' + (num(r.credit) ? money(r.credit) : "") + "</td></tr>"; }).join("") + "</table>";
+  } else if (dt === "wo") {
+    body = "<p>Model: <b>" + esc(d.modelName) + "</b> (" + esc(d.model) + ")<br>Quantity: " + qf(d.qty) + " · Produced: " + qf(d.produced) + "<br>Sales Order: " + esc(d.so || "—") + "</p>";
+  }
+  P.innerHTML = head + body + (d.remarks ? "<p>Remarks: " + esc(d.remarks) + "</p>" : "") + '<div style="display:flex;justify-content:space-between;margin-top:50px"><div>Prepared by: ' + esc(d.owner || "") + "</div><div>For " + esc(s.company) + "<br><br>Authorised signatory</div></div>";
+  window.print();
+}
+
+
+/* ------------------------------------------------------------ sample data
+   A small, believable month of trading for a demo. Every document goes
+   through commit(), so the sample obeys exactly the same rules as real
+   entries: stock lands in Kitting 360, the ledger balances, statuses are
+   earned. Parties, prices and rates are made up; items, BOMs and stock are
+   the real Kitting 360 master.                                           */
+var SANDBOX = !!window.MAXERP_SANDBOX;
+function sampleRate(sku) {
+  var c = K.comps[sku] || {}, u = String(c.uom || "").toLowerCase(), cat = String(c.cat || "").toUpperCase();
+  var n = String(c.name || "").toLowerCase();
+  if (cat === "CORE") return 145;
+  if (cat === "WIRE") return 760;
+  if (u === "kg") return 140;
+  if (u === "ltr") return 240;
+  if (/washer|scr|screw|nut|rivet|cable tie|circlip|label|sticker/.test(n)) return 0.6;
+  if (u === "mtr" || u === "sqmtr") return 9;
+  if (u === "gm" || u === "ml") return 1.2;
+  return 7.5;
+}
+async function loadSample(progress) {
+  var say = progress || function () {};
+  var keepOp = operator(); if (window.MAXUSER) MAXUSER.setName("Sample data");
+  try {
+    var t = today(), ago = function (n) { return addDays(t, -n); };
+    say("company and parties");
+    var ops = [{ path: "erp_settings/main", data: Object.assign({}, SETTINGS_DEF, { gstin: "19ABCDE1234F1Z5", address: "Sample address, Kolkata 700001" }) }];
+    var sup = [["Bengal Copper Works", "19AAKCB1111A1Z1", 30, "033 5550 1101"], ["Precision Stampings", "27AAPCP2222B1Z2", 45, "022 5550 2202"], ["Kolkata Packaging Co.", "19AAHCK3333C1Z3", 15, "033 5550 3303"]];
+    var cus = [["Sharma Electricals", "19ABBPS4444D1Z4", 15, "033 5550 4404"], ["Patel Distributors", "24AACFP5555E1Z5", 15, "079 5550 5505"], ["Northern Fans Depot", "07AADFN6666F1Z6", 30, "011 5550 6606"]];
+    sup.forEach(function (x) {
+      ops.push({ path: "erp_supplier/" + x[1], data: { key: x[1], name: x[0], gstin: x[1], paymentDays: x[2], phone: x[3], email: "", address: "" } });
+      ops.push({ path: "vendors/" + x[1], data: { key: x[1], vendor: x[0], gst: x[1], paymentDays: x[2] } });
+    });
+    cus.forEach(function (x) { ops.push({ path: "erp_customer/" + x[1], data: { key: x[1], name: x[0], gstin: x[1], creditDays: x[2], phone: x[3], email: "", address: "" } }); });
+    // fans that can really be built from today's stock, so the sample deliveries are believable
+    var models = K.models.map(function (m) { return { m: m, b: computeKit(m, 1).maxBuild }; })
+      .filter(function (x) { return x.m.bom.length > 5; })
+      .sort(function (a, b) { return b.b - a.b; }).slice(0, 4).map(function (x) { return x.m; });
+    if (models.length < 4) throw new Error("Kitting 360 has fewer than four buildable models");
+    var skus = {}; models.forEach(function (m) { m.bom.forEach(function (b) { skus[b.sku] = 1; }); });
+    Object.keys(skus).forEach(function (sk) { ops.push({ path: "erp_item_rate/" + invKey(sk), data: { sku: sk, rate: sampleRate(sk), ts: Date.now() } }); });
+    await MAXDB.batch(ops); C = {};
+    await MAXDB.batch(models.map(function (m) {
+      return { path: "erp_price/" + vendorDocId(m.id), data: { model: m.id, rate: Math.round(Math.max(bomCost(m) * 1.32, 900) / 10) * 10, ts: Date.now() } };
+    }));
+    C = {};
+    var S = suppliers(), CU = customers();
+    var mk = function (dt, party, date, lines, extra) {
+      var d = newDoc(dt); d.date = date;
+      if (party) setParty(d, (DT[dt].party === "supplier" ? S : CU)[party]);
+      lines.forEach(function (l) { d.lines.push(lineFor(dt, l[0], l[1], l[2])); });
+      return Object.assign(d, extra || {});
+    };
+    var follow = async function (fromDt, src, toDt, date, edit) {
+      var d = makeFrom(fromDt, getDoc(fromDt, src.name), toDt); d.date = date;
+      if (d.due) d.due = addDays(date, 30);
+      if (edit) edit(d);
+      return commit(toDt, d, true);
+    };
+    var payDoc = function (type, party, name, date, amount, ref, refs) {
+      var p = newPay(); p.ptype = type; p.party = party; p.partyName = name; p.date = date; p.amount = amount; p.refNo = ref; p.refDate = date; p.refs = refs; return p;
+    };
+
+    say("opening balances");
+    var je = newJE(); je.date = ago(46); je.remarks = "Opening capital introduced (sample)";
+    je.rows = [{ account: "Bank", ptype: "", party: "", debit: 2500000, credit: 0 }, { account: "Capital", ptype: "", party: "", debit: 0, credit: 2500000 }];
+    await commit("je", je, true);
+
+    say("buying");
+    var cw = ["CW18035B", "CW18034B"].filter(function (k) { return K.comps[k]; });
+    var mr = await commit("mr", mk("mr", null, ago(30), cw.map(function (k) { return [k, 250]; }), { remarks: "Copper for the month (sample)" }), true);
+    var po1 = makeFrom("mr", getDoc("mr", mr.name), "po"); po1.date = ago(29); setParty(po1, S["19AAKCB1111A1Z1"]);
+    po1.lines.forEach(function (l) { l.rate = 780; });
+    po1 = await commit("po", po1, true);
+    var pr1 = await follow("po", po1, "pr", ago(24));
+    var pi1 = await follow("pr", pr1, "pinv", ago(23), function (d) { d.billNo = "BCW/2026/1187"; d.billDate = ago(24); d.due = ago(-7); });
+    await commit("pay", payDoc("Pay", "19AAKCB1111A1Z1", "Bengal Copper Works", ago(10), 250000, "UTR SBIN000123", [{ dt: "pinv", name: pi1.name, allocated: 250000 }]), true);
+    var po2 = await commit("po", mk("po", "27AAPCP2222B1Z2", ago(12), models[0].bom.slice(0, 3).map(function (b) { return [b.sku, 2000, sampleRate(b.sku)]; }), { schedule: ago(-3) }), true);
+    await follow("po", po2, "pr", ago(5), function (d) { d.lines.forEach(function (l) { l.qty = 1500; }); });   // part-received
+    var pk = [["CB18001K", 1200, 38], ["CB18011K", 1200, 21]].filter(function (x) { return K.comps[x[0]]; });
+    if (pk.length) await commit("po", mk("po", "19AAHCK3333C1Z3", ago(2), pk, { schedule: ago(-5) }), true);
+    var buf = bufferNeeds().slice(0, 6);
+    if (buf.length) await commit("mr", mk("mr", null, ago(1), buf.map(function (x) { return [x.sku, x.need]; }), { remarks: "Kitting 360 buffer replenishment (sample)" }), true);
+
+    say("selling");
+    var so1 = await commit("so", mk("so", "19ABBPS4444D1Z4", ago(28), [[models[0].id, 60]], { schedule: ago(22) }), true);
+    var dn1 = await follow("so", so1, "dn", ago(22));
+    var si1 = await follow("dn", dn1, "sinv", ago(22), function (d) { d.due = ago(7); });
+    var g1 = getDoc("sinv", si1.name).grand;
+    await commit("pay", payDoc("Receive", "19ABBPS4444D1Z4", "Sharma Electricals", ago(6), g1, "NEFT HDFC778812", [{ dt: "sinv", name: si1.name, allocated: g1 }]), true);
+    var so2 = await commit("so", mk("so", "24AACFP5555E1Z5", ago(45), [[models[1].id, 120], [models[2].id, 80]], { schedule: ago(35) }), true);
+    var dn2 = await follow("so", so2, "dn", ago(40), function (d) { d.lines = d.lines.slice(0, 1); d.lines[0].qty = 100; });
+    await follow("dn", dn2, "sinv", ago(40), function (d) { d.due = ago(25); });                    // left unpaid, now overdue
+    var so3 = await commit("so", mk("so", "07AADFN6666F1Z6", ago(3), [[models[3].id, 300], [models[0].id, 150]], { schedule: ago(-10) }), true);
+    var wo = newWO(so3.name, 0); wo.date = ago(2); wo = await commit("wo", wo, true);
+    var w = getDoc("wo", wo.name); w.produced = 120; w.log = [{ date: ago(1), qty: 120, by: "Sample data" }]; w.modified = Date.now();
+    await MAXDB.batch([{ path: docPath("wo", w.name), data: w }]);
+    await commit("so", mk("so", "19ABBPS4444D1Z4", t, [[models[2].id, 40]], { schedule: ago(-14), remarks: "Draft, not yet submitted (sample)" }), false);
+    C = {}; say("done");
+  } finally {
+    if (window.MAXUSER) MAXUSER.setName(keepOp === "Sample data" ? "operator" : keepOp);
+  }
+}
+async function resetAll(withSample) {
+  await MAXDB.clearAll(); C = {};
+  try { localStorage.removeItem("depl_maxovr_v1"); } catch (e) {}
+  if (withSample) await loadSample(function (m) { VIEW.innerHTML = '<div class="card">Loading sample data: ' + esc(m) + "…</div>"; });
+  C = {};
+}
+
+
+/* ============================================================ CONNECTIONS
+   HRMS (hrms.dynamicengineers.me) and DomeBox Lite (task.dynamicengineers.me),
+   used through their own sign-in — see ../shared/connectors.js.
+     • HRMS payroll  → a salary Journal Entry here (totals only, no one's pay slip)
+     • HRMS people   → DomeBox team (adds the ones DomeBox does not have)
+     • HRMS leave    → DomeBox leave (so leave is not scored as lateness)
+     • ERP documents → DomeBox tasks ("Assign in DomeBox")
+     • HRMS sign-in  → the operator name on ERP documents                     */
+var CX = window.MAXCONNECT || null;
+var CXC = {};                                   // per-page cache of remote reads
+function cxReady(which) { return !!(CX && CX[which].session()); }
+function cxErr(id, e) {
+  var m = e && e.message ? e.message : String(e);
+  // a session that ended mid-way: redraw so the card offers sign-in again, and say why there
+  if (/HRMS session ended/.test(m) && location.hash === "#/connections") { viewConnections(); id = "#hErr"; }
+  else if (/^DomeBox:/.test(m) && CX && !CX.DOMEBOX.session() && location.hash === "#/connections") { viewConnections(); id = "#dErr"; }
+  var b = $(id); if (b) b.innerHTML = errBox(m);
+}
+function cxOk(id, html) { var b = $(id); if (b) b.innerHTML = '<div class="note" style="background:var(--ok-bg);color:var(--ok)">' + html + "</div>"; }
+function cxBusy(id, msg) { var b = $(id); if (b) b.innerHTML = '<p class="hint">' + esc(msg) + "…</p>"; }
+function hrmsWorkspace(force) {
+  if (!force && CXC.ws) return Promise.resolve(CXC.ws);
+  return CX.HRMS.workspace().then(function (w) { CXC.ws = w || {}; return CXC.ws; });
+}
+function domeboxUsers(force) {
+  if (!force && CXC.dbu) return Promise.resolve(CXC.dbu);
+  return CX.DOMEBOX.users().then(function (u) { CXC.dbu = u; return u; });
+}
+function activeEmployees(ws) {
+  return (ws.employees || []).filter(function (e) {
+    return !e.exit_date && !/^(inactive|left|resigned|terminated|exited)$/i.test(String(e.status || ""));
+  });
+}
+function lastMonth() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+
+/* ---- payroll → journal entry */
+function payrollTotals(rows) {
+  var t = { n: rows.length, gross: 0, net: 0, pf: 0, esi: 0, pt: 0, tds: 0, pfE: 0, esiE: 0, other: 0 };
+  rows.forEach(function (r) {
+    t.gross += num(r.gross); t.net += num(r.net); t.pf += num(r.pf); t.esi += num(r.esi); t.pt += num(r.pt); t.tds += num(r.tds);
+    t.pfE += num(r.pf_employer); t.esiE += num(r.esi_employer);
+  });
+  Object.keys(t).forEach(function (k) { if (k !== "n") t[k] = r2(t[k]); });
+  t.other = r2(t.gross - t.net - t.pf - t.esi - t.pt - t.tds);   // advances, loans, canteen … whatever else HRMS deducted
+  return t;
+}
+function payrollJE(month, t) {
+  var d = newJE();
+  d.date = month + "-" + String(new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate()).padStart(2, "0");   // month end
+  d.source = "HRMS payroll " + month;
+  d.remarks = "Salaries for " + month + " from HRMS (" + t.n + " employees)";
+  var rows = [];
+  var add = function (a, dr, cr) { if (r2(dr) || r2(cr)) rows.push({ account: a, ptype: "", party: "", debit: r2(dr), credit: r2(cr) }); };
+  add("Salaries & Wages", t.gross + Math.max(0, -t.other), 0);
+  add("Employer PF & ESI", t.pfE + t.esiE, 0);
+  add("Salary Payable", 0, t.net);
+  add("PF Payable", 0, t.pf + t.pfE);
+  add("ESI Payable", 0, t.esi + t.esiE);
+  add("Professional Tax Payable", 0, t.pt);
+  add("TDS Payable", 0, t.tds);
+  add("Other Salary Deductions", 0, Math.max(0, t.other));
+  d.rows = rows;
+  return d;
+}
+function payrollPosted(month) {
+  return docs("je").filter(function (j) { return j.docstatus !== 2 && j.source === "HRMS payroll " + month; })[0] || null;
+}
+
+/* ---- DomeBox tasks from ERP documents */
+function taskTemplate(dt, d) {
+  var lines = (d.lines || []).slice(0, 15).map(function (l) { return "• " + l.code + " " + l.name + " — " + qf(l.qty) + " " + (l.uom || ""); }).join("\n");
+  var more = d.lines && d.lines.length > 15 ? "\n… and " + (d.lines.length - 15) + " more" : "";
+  var t = {
+    mr: ["Raise purchase orders for " + d.name + " (" + (d.lines || []).length + ((d.lines || []).length === 1 ? " item)" : " items)"), d.schedule],
+    po: ["Follow up delivery of " + d.name + " from " + d.partyName, d.schedule],
+    pr: ["Bill " + d.name + " from " + d.partyName, addDays(today(), 3)],
+    so: ["Deliver " + d.name + " to " + d.partyName, d.schedule],
+    dn: ["Invoice " + d.name + " for " + d.partyName, addDays(today(), 2)],
+    sinv: ["Collect " + money(d.docstatus === 1 ? outstanding("sinv", d) : d.grand) + " from " + d.partyName + " (" + d.name + ")", d.due],
+    pinv: ["Pay " + d.partyName + " " + money(d.docstatus === 1 ? outstanding("pinv", d) : d.grand) + " (" + d.name + ", bill " + (d.billNo || "—") + ")", d.due],
+    wo: ["Produce " + qf(num(d.qty) - num(d.produced)) + " × " + d.modelName + " (" + d.name + ")", d.planned]
+  }[dt] || [DT[dt].label + " " + d.name, addDays(today(), 3)];
+  var due = t[1] && t[1] >= today() ? t[1] : addDays(today(), 2);
+  var desc = "From MAX ERP — " + DT[dt].label + " " + d.name + (d.partyName ? " · " + d.partyName : "") + "\n" + (lines ? lines + more : "") + (d.remarks ? "\n\n" + d.remarks : "");
+  return { title: t[0].slice(0, 140), due: due, desc: desc };
+}
+function tasksFor(name) { return MAXDB.all("erp_sync").filter(function (s) { return s.kind === "task" && s.doc === name; }); }
+async function assignInDomeBox(dt, d) {
+  if (!cxReady("DOMEBOX")) { go("#/connections"); toast("Sign in to DomeBox first"); return; }
+  var users;
+  try { users = (await domeboxUsers()).filter(function (u) { return u.active !== false; }); }
+  catch (e) { showErr(e); return; }
+  var me = CX.DOMEBOX.session().user || {};
+  var tpl = taskTemplate(dt, d);
+  var w = document.createElement("div"); w.className = "dlg-back";
+  w.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" style="max-width:520px"><h2 style="margin:0 0 10px;font-size:16px">Assign in DomeBox</h2>' +
+    '<div id="tkErr"></div><div class="fld"><label>Task</label><input id="tkTitle" maxlength="140"></div>' +
+    '<div class="row" style="margin-top:8px"><div class="fld"><label>Assign to</label><select id="tkWho">' +
+    users.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (u) { return '<option value="' + esc(u.username) + '"' + (u.username === me.username ? " selected" : "") + ">" + esc(u.name + (u.dept ? " · " + u.dept : "")) + "</option>"; }).join("") +
+    '</select></div><div class="fld" style="max-width:170px"><label>Due</label><input type="date" id="tkDue"></div><div class="fld" style="max-width:130px"><label>Priority</label><select id="tkPri"><option>High</option><option selected>Medium</option><option>Low</option></select></div></div>' +
+    '<div class="fld" style="margin-top:8px"><label>Details</label><textarea id="tkDesc" rows="6"></textarea></div>' +
+    '<p class="hint">DomeBox applies its own rules: a Doer can only raise work to their manager or a head of department.</p>' +
+    '<div class="actions" style="justify-content:flex-end"><button class="btn ghost" id="tkNo">Cancel</button><button class="btn" id="tkGo">Create task</button></div></div>';
+  document.body.appendChild(w);
+  $("#tkTitle").value = tpl.title; $("#tkDue").value = tpl.due; $("#tkDesc").value = tpl.desc; $("#tkTitle").focus();
+  $("#tkNo").onclick = function () { w.remove(); };
+  $("#tkGo").onclick = async function () {
+    var who = $("#tkWho").value, b = $("#tkGo");
+    b.disabled = true; b.textContent = "Creating…";
+    try {
+      var r = await CX.DOMEBOX.createTask({ title: $("#tkTitle").value.trim(), desc: $("#tkDesc").value, assignTo: who, dueDate: $("#tkDue").value, priority: $("#tkPri").value, jobCategory: "MAX ERP" });
+      if (r.refused && r.refused.length && !(r.created && r.created.length)) throw new Error(r.refused.map(function (x) { return x.name + ": " + x.reason; }).join("\n"));
+      var u = users.filter(function (x) { return x.username === who; })[0] || {};
+      await MAXDB.batch([{ path: "erp_sync/task-" + uid(), data: { kind: "task", dt: dt, doc: d.name, assignee: who, assigneeName: u.name || who, title: $("#tkTitle").value.trim(), due: $("#tkDue").value, at: Date.now(), by: operator(), message: r.message || "" } }]);
+      C = {}; w.remove(); toast("DomeBox task created for " + (u.name || who)); render();
+    } catch (e) { $("#tkErr").innerHTML = errBox(e.message || e); b.disabled = false; b.textContent = "Create task"; }
+  };
+}
+
+/* ---- the page */
+function viewConnections() {
+  setTitle("Connections");
+  if (!CX) { VIEW.innerHTML = errBox("connectors.js did not load."); return; }
+  var H = CX.HRMS.session(), D = CX.DOMEBOX.session();
+  var signIn = function (p, label, userLabel, s, extra) {
+    return s ? '<p><span class="pill ok">Connected</span> as <b>' + esc(s.email || (s.user && (s.user.name + " (" + s.user.role + ")")) || "") + "</b>" + (s.role ? " · role " + esc(s.role) : "") + (s.company ? " · " + esc(s.company) : "") +
+        ' <button class="btn sm ghost" id="' + p + 'Out">Sign out</button></p>'
+      : '<div class="row"><div class="fld"><label>' + userLabel + '</label><input id="' + p + 'User" autocomplete="username"></div><div class="fld"><label>Password</label><input id="' + p + 'Pass" type="password" autocomplete="current-password"></div><div style="flex:0"><button class="btn" id="' + p + 'In">Sign in</button></div></div>' +
+        '<p class="hint">Your ' + label + ' account. The password goes to ' + label + ' only to sign in and is not kept; the session lasts until this tab closes.</p>';
+  };
+  VIEW.innerHTML =
+    (window.MAXCONNECT_DEMO ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Simulated in this sample.</b> A shared sample cannot reach other servers, so HRMS and DomeBox here are stand-ins with made-up people: sign in with any email and password, and press <b>Find it</b> for DomeBox. In the real ERP these sign in to hrms.dynamicengineers.me and task.dynamicengineers.me.</div>' : "") +
+    '<div class="note">MAX ERP works with the two systems you already run, through their own sign-in. It can only do what your account can do there, and neither system needs changing.</div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-bottom:14px">' +
+      '<div class="card" style="margin:0"><h2>👥 HRMS — hrms.dynamicengineers.me</h2><div id="hErr"></div>' + signIn("h", "HRMS", "Email", H) +
+        '<details><summary class="hint" style="cursor:pointer">Server address</summary><div class="row" style="margin-top:6px"><div class="fld"><input id="hUrl" value="' + esc(CX.HRMS.url()) + '"></div><div style="flex:0"><button class="btn ghost sm" id="hUrlSave">Save</button></div></div></details></div>' +
+      '<div class="card" style="margin:0"><h2>✅ DomeBox Lite — task.dynamicengineers.me</h2><div id="dErr"></div>' +
+        (CX.DOMEBOX.url() ? signIn("d", "DomeBox", "Email or username", D) : '<p class="hint">First, the DomeBox Lite web-app address (it ends in <b>/exec</b>).</p>') +
+        '<details' + (CX.DOMEBOX.url() ? "" : " open") + '><summary class="hint" style="cursor:pointer">Server address</summary><div class="row" style="margin-top:6px"><div class="fld"><input id="dUrl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(CX.DOMEBOX.url()) + '"></div><div style="flex:0" class="actions"><button class="btn ghost sm" id="dFind">Find it</button><button class="btn sm" id="dUrlSave">Save</button></div></div></details></div>' +
+    "</div>" +
+    '<div class="card"><h2>Payroll → Accounts</h2><p class="hint">Post a month’s salary from HRMS as one journal entry: salaries and employer PF/ESI as expenses, and net pay, PF, ESI, professional tax and TDS as payables. Only the totals come across — no one’s individual pay.</p>' +
+      (H ? '<div class="row"><div class="fld" style="max-width:200px"><label>Month</label><input type="month" id="payM" value="' + lastMonth() + '"></div><div style="flex:0"><button class="btn" id="payLoad">Load payroll</button></div></div><div id="payOut"></div>' : '<p class="mutedc">Sign in to HRMS to use this.</p>') + "</div>" +
+    '<div class="card"><h2>HRMS people → DomeBox team</h2><p class="hint">Everyone active in HRMS with an email address, checked against the DomeBox team by email. Add the ones DomeBox is missing. DomeBox Lite holds up to 50 people.</p>' +
+      (H && D ? '<div class="actions"><button class="btn ghost" id="teamLoad">Compare</button></div><div id="teamOut"></div>' : '<p class="mutedc">Sign in to both to use this.</p>') + "</div>" +
+    '<div class="card"><h2>HRMS leave → DomeBox</h2><p class="hint">Approved leave in HRMS is recorded in DomeBox, so days on leave are not counted as late work in DomeBox scores. Leave already in DomeBox is skipped.</p>' +
+      (H && D ? '<div class="row"><div class="fld" style="max-width:200px"><label>Month</label><input type="month" id="lvM" value="' + today().slice(0, 7) + '"></div><div style="flex:0"><button class="btn ghost" id="lvLoad">Check</button></div></div><div id="lvOut"></div>' : '<p class="mutedc">Sign in to both to use this.</p>') + "</div>" +
+    '<div class="card"><h2>ERP → DomeBox tasks</h2><p class="hint">Open any submitted document — a material request, purchase order, sales order, work order or an unpaid invoice — and press <b>Assign in DomeBox</b>. The task carries the document’s items and due date, and the document shows who it went to.</p>' +
+      recentTasks() + "</div>";
+  wireConnections();
+}
+function recentTasks() {
+  var t = MAXDB.all("erp_sync").filter(function (s) { return s.kind === "task"; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 10);
+  if (!t.length) return "";
+  return '<div class="tbl-wrap"><table><tr><th>Sent</th><th>Document</th><th>Task</th><th>To</th><th>Due</th></tr>' + t.map(function (x) {
+    return "<tr><td>" + esc(new Date(x.at).toLocaleDateString("en-IN")) + '</td><td><a href="#/form/' + x.dt + "/" + encodeURIComponent(x.doc) + '">' + esc(x.doc) + "</a></td><td>" + esc(x.title) + "</td><td>" + esc(x.assigneeName) + "</td><td>" + esc(x.due || "") + "</td></tr>";
+  }).join("") + "</table></div>";
+}
+function wireConnections() {
+  var on = function (id, fn) { var e = $(id); if (e) e.onclick = fn; };
+  var signInBtn = function (p, sys, errId) {
+    on("#" + p + "In", async function () {
+      var b = $("#" + p + "In"); b.disabled = true; b.textContent = "Signing in…";
+      try {
+        var s = await CX[sys].login($("#" + p + "User").value.trim(), $("#" + p + "Pass").value);
+        CXC = {};
+        if (sys === "HRMS") await useHrmsName(s); else if (s.user && s.user.name && operator() === "operator") MAXUSER.setName(s.user.name);
+        $("#opName").textContent = operator(); viewConnections();
+      } catch (e) { cxErr(errId, e); b.disabled = false; b.textContent = "Sign in"; }
+    });
+    var pass = $("#" + p + "Pass"); if (pass) pass.onkeydown = function (e) { if (e.key === "Enter") $("#" + p + "In").click(); };
+    on("#" + p + "Out", function () { CX[sys].logout(); CXC = {}; viewConnections(); });
+  };
+  signInBtn("h", "HRMS", "#hErr"); signInBtn("d", "DOMEBOX", "#dErr");
+  on("#hUrlSave", function () { var u = $("#hUrl").value.trim(); if (!/^https:\/\//.test(u)) return cxErr("#hErr", "The address must start with https://"); CX.HRMS.setUrl(u); CX.HRMS.logout(); toast("Saved"); viewConnections(); });
+  on("#dUrlSave", function () { var u = $("#dUrl").value.trim(); if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) return cxErr("#dErr", "That is not a DomeBox address. It looks like https://script.google.com/macros/s/…/exec"); CX.DOMEBOX.setUrl(u); CX.DOMEBOX.logout(); toast("Saved"); viewConnections(); });
+  on("#dFind", async function () { try { $("#dUrl").value = await CX.DOMEBOX.discover(); toast("Found — press Save"); } catch (e) { cxErr("#dErr", e); } });
+  on("#payLoad", loadPayroll); on("#teamLoad", loadTeam); on("#lvLoad", loadLeave);
+}
+async function useHrmsName(s) {
+  try {
+    var ws = await hrmsWorkspace(true);
+    var me = (ws.employees || []).filter(function (e) { return (s.emp_code && e.emp_code === s.emp_code) || (e.email && String(e.email).toLowerCase() === String(s.email).toLowerCase()); })[0];
+    MAXUSER.setName(me && me.name ? me.name : s.email);
+  } catch (e) { MAXUSER.setName(s.email); }
+}
+async function loadPayroll() {
+  var m = $("#payM").value; if (!/^\d{4}-\d{2}$/.test(m)) return;
+  cxBusy("#payOut", "Reading payroll from HRMS");
+  try {
+    var ws = await hrmsWorkspace(true);
+    var rows = (ws.payroll || []).filter(function (r) { return String(r.month) === m; });
+    if (!rows.length) { $("#payOut").innerHTML = '<p class="hint">HRMS has no payroll run for ' + esc(m) + " that your account can see.</p>"; return; }
+    var t = payrollTotals(rows), done = payrollPosted(m);
+    var line = function (k, v) { return "<tr><td>" + k + '</td><td class="num">' + money(v) + "</td></tr>"; };
+    $("#payOut").innerHTML = '<div class="tbl-wrap" style="margin-top:10px"><table style="max-width:460px"><tr><th>' + t.n + ' employees</th><th class="num">' + esc(m) + "</th></tr>" +
+      line("Gross pay", t.gross) + line("Employee PF", t.pf) + line("Employee ESI", t.esi) + line("Professional tax", t.pt) + line("TDS", t.tds) + (t.other ? line("Other deductions", t.other) : "") +
+      "<tfoot>" + line("Net pay", t.net) + "</tfoot>" + line("Employer PF", t.pfE) + line("Employer ESI", t.esiE) + "</table></div>" +
+      (done ? '<p class="note">Already posted as <a href="#/form/je/' + encodeURIComponent(done.name) + '">' + esc(done.name) + "</a>" + (done.docstatus ? "" : " (draft)") + ".</p>"
+        : '<div class="actions" style="margin-top:10px"><button class="btn" id="payPost">Make the journal entry</button><span class="hint">It opens as a draft for you to check and submit.</span></div>');
+    var b = $("#payPost"); if (b) b.onclick = function () { PENDING_NEW = payrollJE(m, t); go("#/new/je/draft"); };
+  } catch (e) { cxErr("#payOut", e); }
+}
+async function loadTeam() {
+  cxBusy("#teamOut", "Reading both teams");
+  try {
+    var both = await Promise.all([hrmsWorkspace(true), domeboxUsers(true)]);
+    var emps = activeEmployees(both[0]), dbu = both[1];
+    var have = {}; dbu.forEach(function (u) { if (u.email) have[String(u.email).toLowerCase()] = u; });
+    var noMail = emps.filter(function (e) { return !e.email; });
+    var missing = emps.filter(function (e) { return e.email && !have[String(e.email).toLowerCase()]; });
+    var hrmsMail = {}; emps.forEach(function (e) { if (e.email) hrmsMail[String(e.email).toLowerCase()] = 1; });
+    var extra = dbu.filter(function (u) { return u.active !== false && u.email && !hrmsMail[String(u.email).toLowerCase()]; });
+    var room = Math.max(0, 50 - dbu.filter(function (u) { return u.active !== false; }).length);
+    $("#teamOut").innerHTML = '<p style="margin-top:10px">HRMS: <b>' + emps.length + "</b> active · DomeBox: <b>" + dbu.length + "</b> · in DomeBox already: <b>" + (emps.length - missing.length - noMail.length) + "</b> · room for " + room + " more</p>" +
+      (missing.length ? '<div class="tbl-wrap"><table><tr><th><input type="checkbox" id="tmAll" checked style="width:auto"></th><th>Name</th><th>Email</th><th>Department</th><th>Designation</th><th>DomeBox role</th></tr>' +
+        missing.map(function (e, i) { return '<tr><td><input type="checkbox" data-tm="' + i + '" checked style="width:auto"></td><td>' + esc(e.name) + "</td><td>" + esc(e.email) + "</td><td>" + esc(e.department || "") + "</td><td>" + esc(e.designation || "") +
+          '</td><td><select data-tr="' + i + '"><option>Doer</option><option>HOD</option></select></td></tr>'; }).join("") + "</table></div>" +
+        '<div class="row" style="margin-top:10px"><div class="fld" style="max-width:280px"><label>Starting password for them</label><input id="tmPass" type="text" minlength="8" placeholder="at least 8 characters"></div><div style="flex:0"><button class="btn" id="tmGo">Add to DomeBox</button></div></div>' +
+        '<p class="hint">DomeBox emails each person a welcome; ask them to change the password when they first sign in.</p>' : '<p class="okc">✓ Everyone active in HRMS with an email is already in DomeBox.</p>') +
+      (noMail.length ? '<p class="hint">' + noMail.length + " active employees have no email in HRMS and cannot be added: " + esc(noMail.slice(0, 8).map(function (e) { return e.name; }).join(", ")) + (noMail.length > 8 ? "…" : "") + "</p>" : "") +
+      (extra.length ? '<p class="hint">In DomeBox but not active in HRMS (left, or a different email): ' + esc(extra.map(function (u) { return u.name; }).join(", ")) + ".</p>" : "") +
+      '<div id="tmRes"></div>';
+    var all = $("#tmAll"); if (all) all.onchange = function () { $$("[data-tm]").forEach(function (c) { c.checked = all.checked; }); };
+    var go2 = $("#tmGo"); if (go2) go2.onclick = async function () {
+      var pass = $("#tmPass").value;
+      if (pass.length < 8) return cxErr("#tmRes", "Give a starting password of at least 8 characters.");
+      var pick = $$("[data-tm]").filter(function (c) { return c.checked; }).map(function (c) { var i = +c.getAttribute("data-tm"), e = missing[i];
+        return { row: i + 1, name: e.name, email: e.email, dept: e.department || "", jobProfile: e.designation || "", phone: e.phone || "", role: $('[data-tr="' + i + '"]').value }; });
+      if (!pick.length) return cxErr("#tmRes", "Tick at least one person.");
+      if (pick.length > room) return cxErr("#tmRes", "DomeBox Lite has room for " + room + " more people; you ticked " + pick.length + ".");
+      go2.disabled = true; go2.textContent = "Adding…";
+      try {
+        var res = [];
+        for (var k = 0; k < pick.length; k += 50) { var r = await CX.DOMEBOX.importUsers(pick.slice(k, k + 50), pass); res = res.concat(r.results || []); }
+        var ok = res.filter(function (x) { return x.status === "added"; }), bad = res.filter(function (x) { return x.status !== "added"; });
+        CXC.dbu = null;
+        $("#tmRes").innerHTML = '<div class="note" style="background:var(--ok-bg);color:var(--ok)">Added ' + ok.length + " of " + pick.length + " to DomeBox.</div>" +
+          (bad.length ? errBox(bad.map(function (x) { return x.name + ": " + x.message; }).join("\n")) : "");
+        go2.textContent = "Done";
+      } catch (e) { cxErr("#tmRes", e); go2.disabled = false; go2.textContent = "Add to DomeBox"; }
+    };
+  } catch (e) { cxErr("#teamOut", e); }
+}
+async function loadLeave() {
+  var m = $("#lvM").value; if (!/^\d{4}-\d{2}$/.test(m)) return;
+  cxBusy("#lvOut", "Reading leave from both");
+  try {
+    var both = await Promise.all([hrmsWorkspace(true), domeboxUsers(true), CX.DOMEBOX.leave()]);
+    var ws = both[0], byMail = {}, emp = {};
+    both[1].forEach(function (u) { if (u.email) byMail[String(u.email).toLowerCase()] = u; });
+    (ws.employees || []).forEach(function (e) { emp[e.emp_code] = e; });
+    var there = {}; both[2].forEach(function (l) { there[l.username + "|" + String(l.from).slice(0, 10)] = 1; });
+    var sent = {}; MAXDB.all("erp_sync").forEach(function (s) { if (s.kind === "leave") sent[s.hrmsId] = 1; });
+    var rows = (ws.leave || []).filter(function (l) {
+      return l.status === "Approved" && String(l.from_date || "").slice(0, 7) <= m && String(l.to_date || l.from_date || "").slice(0, 7) >= m;
+    }).map(function (l) {
+      var e = emp[l.emp_code] || {}, u = e.email ? byMail[String(e.email).toLowerCase()] : null;
+      var st = !u ? "not in DomeBox" : (there[u.username + "|" + String(l.from_date).slice(0, 10)] || sent[l.id]) ? "already there" : "to send";
+      return { l: l, e: e, u: u, st: st };
+    });
+    var todo = rows.filter(function (r) { return r.st === "to send"; });
+    $("#lvOut").innerHTML = rows.length ? '<div class="tbl-wrap" style="margin-top:10px"><table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>DomeBox</th></tr>' +
+      rows.map(function (r) { return "<tr><td>" + esc(r.e.name || r.l.emp_code) + "</td><td>" + esc(r.l.type || "") + "</td><td>" + esc(r.l.from_date) + "</td><td>" + esc(r.l.to_date || r.l.from_date) + '</td><td class="num">' + esc(r.l.days || "") + "</td><td>" +
+        (r.st === "to send" ? '<span class="pill info">to send</span>' : r.st === "already there" ? '<span class="pill ok">already there</span>' : '<span class="pill muted">not in DomeBox</span>') + "</td></tr>"; }).join("") + "</table></div>" +
+      (todo.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="lvGo">Send ' + todo.length + " to DomeBox</button></div>" : "") + '<div id="lvRes"></div>'
+      : '<p class="hint">No approved leave in HRMS for ' + esc(m) + ".</p>";
+    var b = $("#lvGo"); if (b) b.onclick = async function () {
+      b.disabled = true; var ok = 0, bad = [];
+      for (var i = 0; i < todo.length; i++) {
+        var r = todo[i]; b.textContent = "Sending " + (i + 1) + " of " + todo.length + "…";
+        try {
+          await CX.DOMEBOX.setLeave(r.u.username, String(r.l.from_date).slice(0, 10), String(r.l.to_date || r.l.from_date).slice(0, 10), (r.l.type || "Leave") + " (from HRMS)");
+          await MAXDB.batch([{ path: "erp_sync/leave-" + vendorDocId(String(r.l.id || uid())), data: { kind: "leave", hrmsId: r.l.id, username: r.u.username, from: r.l.from_date, to: r.l.to_date, at: Date.now() } }]);
+          ok++;
+        } catch (e) { bad.push((r.e.name || r.l.emp_code) + ": " + e.message); }
+      }
+      b.textContent = "Done";
+      $("#lvRes").innerHTML = '<div class="note" style="background:var(--ok-bg);color:var(--ok)">Sent ' + ok + " leave record(s) to DomeBox.</div>" + (bad.length ? errBox(bad.join("\n")) : "");
+    };
+  } catch (e) { cxErr("#lvOut", e); }
+}
+
+
+/* ------------------------------------------------ Kitting 360, inside the ERP
+   Kitting 360's screens run in a frame that fills the main area, loaded once and
+   kept alive. Its own sidebar and title bar are hidden (it sees data-maxerp on
+   its frame), so the ERP menu is the only menu. Both share one database. */
+var K360_TABS = { home: "Kitting Dashboard", kit: "Full Kitting", week: "Week Plan", forecast: "7-Day Forecast", vendor: "Vendor Analysis",
+  stock: "Live Inventory", master: "Item Master", grn: "GRN — Direct Material In", dispatch: "Dispatch — Direct Material Out", correct: "Stock Correction",
+  stop: "Line Stoppages", bom: "Bill of Materials", data: "Master Data / Sync" };
+function k360Frame() {
+  var f = $("#k360");
+  if (!f.getAttribute("src")) f.setAttribute("src", window.MAXERP_K360_URL || "../kitting360/index.html");
+  return f;
+}
+function k360Ready(f) {
+  try { var d = f.contentDocument, app = d && d.getElementById("app"); return !!(app && app.style.display === "block" && d.querySelector("#nav button[data-tab]")); }
+  catch (e) { return false; }
+}
+function sizeK360() { var f = $("#k360"); if (f && !f.hidden) f.style.height = Math.max(320, window.innerHeight - $(".topbar").offsetHeight) + "px"; }
+var k360Want = null;
+function showK360(tab) {
+  if (!K360_TABS[tab]) tab = "home";
+  setTitle(K360_TABS[tab]);
+  VIEW.hidden = true;
+  var f = k360Frame(); f.hidden = false; sizeK360();
+  k360Want = tab;
+  var tries = 0;
+  (function pick() {
+    if (k360Want !== tab) return;
+    if (!k360Ready(f)) { if (++tries < 300) setTimeout(pick, 100); return; }
+    var b = f.contentDocument.querySelector('#nav button[data-tab="' + tab + '"]');
+    if (b && !b.classList.contains("active")) b.click();
+    else if (b && tab !== "home") b.click();
+    try { f.contentWindow.scrollTo(0, 0); } catch (e) {}
+  })();
+}
+function hideK360() { var f = $("#k360"); if (f) f.hidden = true; VIEW.hidden = false; k360Want = null; }
+window.addEventListener("resize", sizeK360);
+
+/* ----------------------------------------------------------------- boot */
+var redrawT = null;
+function scheduleRedraw() {
+  C = {};
+  clearTimeout(redrawT);
+  redrawT = setTimeout(function () {
+    // never repaint over a form someone is typing into
+    if (FORM && (FORM.dirty || FORM.doc.docstatus === 0)) return;
+    // nor over Connections, whose panels hold results fetched from HRMS / DomeBox
+    if (/^#\/connections/.test(location.hash)) return;
+    var y = window.scrollY; render(); window.scrollTo(0, y);
+  }, 200);
+}
+/* Sign-in for the shared database: the same account as the DEPL portal. */
+function signInScreen() {
+  return new Promise(function (done) {
+    $("#nav").innerHTML = "";
+    VIEW.innerHTML = '<div class="card" style="max-width:420px;margin:40px auto"><h2 style="font-size:20px">Sign in to MAX ERP</h2>' +
+      '<p class="hint">Use your DEPL portal account. Your Admin decides what you can open.</p><div id="formErr"></div>' +
+      '<form id="siForm"><div class="fld" style="margin-bottom:10px"><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="username" required></div>' +
+      '<div class="fld" style="margin-bottom:14px"><label for="siPass">Password</label><input id="siPass" type="password" autocomplete="current-password" required></div>' +
+      '<div class="actions"><button class="btn" id="siGo" type="submit">Sign in</button><a href="#" id="siForgot">Forgot password?</a></div></form></div>';
+    $("#siEmail").focus();
+    $("#siForm").onsubmit = async function (e) {
+      e.preventDefault();
+      var b = $("#siGo"); b.disabled = true; b.textContent = "Signing in…";
+      try { await MAXDB.signIn($("#siEmail").value, $("#siPass").value); done(); }
+      catch (err) { $("#formErr").innerHTML = errBox(err.message); b.disabled = false; b.textContent = "Sign in"; }
+    };
+    $("#siForgot").onclick = async function (e) {
+      e.preventDefault();
+      var em = $("#siEmail").value.trim();
+      if (!em) { $("#formErr").innerHTML = errBox("Type your email first."); return; }
+      try { await MAXDB.resetPassword(em); $("#formErr").innerHTML = '<div class="note">If that address has an account, a reset link is on its way.</div>'; }
+      catch (err) { $("#formErr").innerHTML = errBox(err.message); }
+    };
+  });
+}
+async function boot() {
+  $("#hamb").onclick = function () { $("#sidebar").classList.toggle("open"); };
+  if (!window.MAXDB) { VIEW.innerHTML = errBox("The shared database did not load (../shared/maxdb.js)."); return; }
+  var ONLINE = MAXDB.mode === "database";
+  // on the DEPL portal the way back is the portal, not the launcher page
+  var back = document.querySelector('.side-foot a[href="../../index.html"]');
+  if (back && window.MAXERP_SUPABASE && window.MAXERP_SUPABASE.portal) { back.href = window.MAXERP_SUPABASE.portal + "#apps"; back.textContent = "← DEPL portal — all apps"; }
+  $("#opName").onclick = function (e) {
+    e.preventDefault();
+    if (ONLINE) { ask("Signed in as " + operator() + ". Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); return; }
+    ask("Your name (recorded on documents):", { input: true, value: operator(), ok: "Save" }).then(function (n) { if (n != null && n.trim()) { MAXUSER.setName(n); $("#opName").textContent = operator(); } });
+  };
+  if (ONLINE) {
+    setTitle("Sign in");
+    if (!(await MAXDB.hasSession())) await signInScreen();
+    VIEW.innerHTML = '<div class="card">Loading from the database…</div>';
+    try { await MAXDB.ready; }
+    catch (e) {
+      setTitle("No access");
+      VIEW.innerHTML = errBox(e.message || String(e)) + '<div class="actions"><button class="btn ghost" id="soBtn">Sign out</button>' +
+        (window.MAXERP_SUPABASE.portal ? '<a class="btn ghost" href="' + esc(window.MAXERP_SUPABASE.portal) + '">DEPL portal</a>' : "") + "</div>";
+      $("#soBtn").onclick = function () { MAXDB.signOut(); };
+      return;
+    }
+  } else await MAXDB.ready;
+  $("#opName").textContent = operator();
+  $("#dbState").innerHTML = ONLINE ? '<span style="color:#9df5c2">●</span> Shared database · ' + esc((MAXDB.me() || {}).role || "") + (MAXDB.me() && !MAXDB.me().add ? " · view only" : "")
+    : MAXDB.persistent() ? '<span style="color:#ffd27a">●</span> This browser only' : '<span style="color:#ffb4b4">●</span> Memory only — not saved';
+  try {
+    if (ONLINE) VIEW.innerHTML = '<div class="card">Reading items, BOMs and stock from the IMS…</div>';
+    var data = await MAXDB.master(window.MAXERP_DATA_URL || "../kitting360/data.json");
+    K.comps = data.components || {}; K.models = data.models || []; K.meta = data.meta || {};
+    K.models.forEach(function (m) { K.modelMap[m.id] = m; });
+  } catch (e) {
+    VIEW.innerHTML = errBox("Could not load the Kitting 360 master: " + (e.message || e) + (ONLINE ? "" : "\nOpen MAX ERP through a web server, not as a file — see README."));
+    setTitle("Master data missing"); return;
+  }
+  ["inv", "grn", "dispatch", "corrections", "vendors", "maxlevel", "erp_gl", "erp_settings", "erp_supplier", "erp_customer", "erp_price", "erp_item_rate", "erp_sync"].concat(Object.keys(DT).map(function (k) { return DT[k].coll; }))
+    .forEach(function (c) { var first = true; MAXDB.collection(c).onSnapshot(function () { if (first) { first = false; return; } scheduleRedraw(); }); });
+  if (SANDBOX && !MAXDB.getSync("erp_settings/main")) {
+    try { await resetAll(true); } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not load the sample data: " + (e.message || e)); return; }
+  }
+  window.addEventListener("hashchange", render);
+  window.addEventListener("beforeunload", function (e) { if (FORM && FORM.dirty) { e.preventDefault(); e.returnValue = ""; } });
+  render();
+}
+boot();
+
+// exposed for tests and the console
+window.MAXERP = { K: K, DT: DT, stockOf: stockOf, statusOf: statusOf, outstanding: outstanding, computeKit: computeKit, balances: balances, glRows: glRows, docs: docs, inWords: inWords, gstSplit: gstSplit, reset: function () { C = {}; } };
+})();
