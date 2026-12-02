@@ -417,7 +417,28 @@ var FORM = null;                 // { dt, doc, dirty }
 function setTitle(t) { $("#pageTitle").textContent = t; document.title = t + " — MAX ERP"; }
 function go(h) { location.hash = h; }
 function errBox(msg) { return '<div class="err">' + esc(msg) + "</div>"; }
-function showErr(e) { var b = $("#formErr"); var m = e && e.message ? e.message : String(e); if (b) { b.innerHTML = errBox(m); b.scrollIntoView({ block: "nearest" }); } else alert(m); }
+function showErr(e) { var b = $("#formErr"); var m = e && e.message ? e.message : String(e); if (b) { b.innerHTML = errBox(m); b.scrollIntoView({ block: "nearest" }); } else ask(m, { ok: "OK", noCancel: true }); }
+/* In-page dialog. Resolves true/false, or the typed text (null when cancelled) when opts.input is set.
+   Used instead of confirm()/prompt()/alert(), which sandboxed pages ignore. */
+function ask(msg, opts) {
+  opts = opts || {};
+  return new Promise(function (res) {
+    var w = document.createElement("div");
+    w.className = "dlg-back";
+    w.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><p></p>' + (opts.input ? '<input id="dlgIn">' : "") +
+      '<div class="actions" style="justify-content:flex-end;margin-top:14px">' + (opts.noCancel ? "" : '<button class="btn ghost" data-r="0">' + esc(opts.cancel || "Cancel") + "</button>") +
+      '<button class="btn' + (opts.danger ? " bad" : "") + '" data-r="1">' + esc(opts.ok || "OK") + "</button></div></div>";
+    w.querySelector("p").textContent = msg;
+    var inp = w.querySelector("#dlgIn");
+    if (inp) { inp.value = opts.value == null ? "" : String(opts.value); if (opts.type) inp.type = opts.type; }
+    var done = function (yes) { document.removeEventListener("keydown", key); w.remove(); res(opts.input ? (yes ? inp.value : null) : !!yes); };
+    var key = function (e) { if (e.key === "Escape") done(false); if (e.key === "Enter") done(true); };
+    w.addEventListener("click", function (e) { var b = e.target.closest("[data-r]"); if (b) done(b.getAttribute("data-r") === "1"); else if (e.target === w && !opts.noCancel) done(false); });
+    document.addEventListener("keydown", key);
+    document.body.appendChild(w);
+    (inp || w.querySelector('[data-r="1"]')).focus(); if (inp) inp.select();
+  });
+}
 function datalists() {
   return memo("dl", function () {
     var items = Object.keys(K.comps).map(function (s) { return '<option value="' + esc(s) + '">' + esc(K.comps[s].name) + "</option>"; }).join("");
@@ -430,7 +451,7 @@ function datalists() {
 
 var NAV = [
   [null, "dashboard", "🏠 Dashboard"],
-  [null, "@../kitting360/index.html", "⭐ Kitting 360 — Master"],
+  [null, "@" + (window.MAXERP_K360_URL || "../kitting360/index.html"), "⭐ Kitting 360 — Master"],
   ["Planning", "kitting", "✅ Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"],
   ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"],
@@ -452,7 +473,12 @@ function renderNav(active) {
 var SKIP_RENDER = false;
 function render() {
   if (SKIP_RENDER) { SKIP_RENDER = false; return; }
-  if (FORM && FORM.dirty && !confirm("Discard unsaved changes to this " + DT[FORM.dt].label + "?")) { SKIP_RENDER = true; history.back(); return; }
+  if (FORM && FORM.dirty) {
+    var target = location.hash, f = FORM;
+    SKIP_RENDER = true; history.back();
+    ask("Discard unsaved changes to this " + DT[f.dt].label + "?", { ok: "Discard", danger: true }).then(function (yes) { if (yes) { f.dirty = false; location.hash = target; } });
+    return;
+  }
   FORM = null;
   var h = (location.hash || "").replace(/^#\/?/, "") || "dashboard";
   var p = h.split("/").map(decodeURIComponent);
@@ -495,7 +521,8 @@ function viewDashboard() {
   TXN.concat(["wo", "pay", "je"]).forEach(function (dt) { docs(dt).forEach(function (d) { recent.push({ dt: dt, d: d }); }); });
   recent.sort(function (a, b) { return num(b.d.modified) - num(a.d.modified); });
   VIEW.innerHTML =
-    '<div class="note">Kitting 360 is the master: items, BOMs, stock and vendors come from it, and every receipt or delivery posted here lands in Kitting 360 as a GRN or a dispatch. <a href="../kitting360/index.html">Open Kitting 360 →</a></div>' +
+    '<div class="note">Kitting 360 is the master: items, BOMs, stock and vendors come from it, and every receipt or delivery posted here lands in Kitting 360 as a GRN or a dispatch. <a href="' + esc(window.MAXERP_K360_URL || "../kitting360/index.html") + '">Open Kitting 360 →</a></div>' +
+    (SANDBOX ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Sample company.</b> Customers, suppliers, prices and documents here are made up for trying the system; items, BOMs and stock are the real Kitting 360 master. Everything you do stays in your own browser. <a href="#/settings">Reset the sample</a></div>' : "") +
     '<div class="grid kpis" style="margin-bottom:14px">' +
       kpi(openSO.length, "Open sales orders", "#/list/so") + kpi(qf(toDeliverQty), "Fans to deliver", "#/kitting", toDeliverQty ? "warn" : "") +
       kpi(money(sales30), "Sales, last 30 days", "#/r/registers", "ok") + kpi(money(ar), "Receivable", "#/r/ar", ar ? "warn" : "") +
@@ -615,9 +642,8 @@ function openForm(dt, name, a, b) {
 }
 function markDirty() { if (FORM) FORM.dirty = true; }
 
-async function saveDoc(submit) {
-  var dt = FORM.dt, d = FORM.doc;
-  try {
+/* Validate, name and write one document (and, on submit, its stock + ledger) in one transaction. */
+async function commit(dt, d, submit) {
     if (dt === "wo") validateWO(d); else if (dt === "pay") validatePay(d); else if (dt === "je") validateJE(d); else { calc(dt, d); validateTxn(dt, d); }
     var ops = [];
     if (!d.name) { d.name = nextName(dt, ops); d.created = Date.now(); d.owner = operator(); }
@@ -631,7 +657,14 @@ async function saveDoc(submit) {
     }
     ops.push({ path: docPath(dt, d.name), data: d });
     await MAXDB.batch(ops);
-    C = {}; FORM.dirty = false;
+    C = {};
+    return d;
+}
+async function saveDoc(submit) {
+  var dt = FORM.dt, d = FORM.doc;
+  try {
+    await commit(dt, d, submit);
+    FORM.dirty = false;
     toast(submit ? DT[dt].label + " " + d.name + " submitted ✓" : "Saved " + d.name);
     var target = "#/form/" + dt + "/" + encodeURIComponent(d.name);
     if (location.hash === target) { C = {}; render(); } else go(target);
@@ -646,7 +679,7 @@ async function saveDoc(submit) {
 async function cancelDoc() {
   var dt = FORM.dt, d = getDoc(dt, FORM.doc.name);
   if (!d || d.docstatus !== 1) return;
-  if (!confirm("Cancel " + DT[dt].label + " " + d.name + "? Its stock and ledger postings will be reversed.")) return;
+  if (!(await ask("Cancel " + DT[dt].label + " " + d.name + "? Its stock and ledger postings will be reversed.", { ok: "Cancel document", cancel: "Keep it", danger: true }))) return;
   try {
     var ops = TXN.indexOf(dt) >= 0 ? cancelOps(dt, d) : (function () { var deps = dependents(d); if (deps.length) throw new Error("Cancel these first:\n" + deps.join("\n")); var o = []; cancelGL(o, d.name); return o; })();
     d.docstatus = 2; d.cancelledBy = operator(); d.cancelledAt = Date.now(); d.modified = Date.now();
@@ -658,7 +691,7 @@ async function cancelDoc() {
 async function deleteDraft() {
   var d = FORM.doc;
   if (!d.name) { FORM.dirty = false; go("#/list/" + FORM.dt); return; }
-  if (!confirm("Delete draft " + d.name + "?")) return;
+  if (!(await ask("Delete draft " + d.name + "?", { ok: "Delete", danger: true }))) return;
   await MAXDB.batch([{ path: docPath(FORM.dt, d.name), data: undefined }]);
   C = {}; FORM.dirty = false; toast("Deleted"); go("#/list/" + FORM.dt);
 }
@@ -670,14 +703,14 @@ function docBar(dt, d, extra) {
     (draft ? '<button class="btn ghost" id="bSave">Save</button><button class="btn" id="bSubmit">Submit</button><button class="btn ghost" id="bDel">' + (d.name ? "Delete" : "Discard") + "</button>" : "") +
     (extra || "") +
     (make.length ? '<div class="menu" id="mkMenu"><button class="btn" id="mkBtn">Create ▾</button><div class="menu-pop">' + make.map(function (m) { return '<button data-mk="' + m[0] + '">' + esc(DT[m[0]].label) + "</button>"; }).join("") + "</div></div>" : "") +
-    (sub || d.docstatus === 2 ? '<button class="btn ghost" id="bPrint">Print</button>' : "") +
+    ((sub || d.docstatus === 2) && !SANDBOX ? '<button class="btn ghost" id="bPrint">Print</button>' : "") +
     (sub ? '<button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="bCancel">Cancel</button>' : "") +
     "</div></div><div id=\"formErr\"></div>";
 }
 function wireDocBar(dt, d) {
   var x;
   if ((x = $("#bSave"))) x.onclick = function () { saveDoc(false); };
-  if ((x = $("#bSubmit"))) x.onclick = function () { if (confirm("Submit " + (d.name || "this " + DT[dt].label) + "? A submitted document cannot be edited, only cancelled.")) saveDoc(true); };
+  if ((x = $("#bSubmit"))) x.onclick = function () { ask("Submit " + (d.name || "this " + DT[dt].label) + "? A submitted document cannot be edited, only cancelled.", { ok: "Submit" }).then(function (y) { if (y) saveDoc(true); }); };
   if ((x = $("#bDel"))) x.onclick = deleteDraft;
   if ((x = $("#bCancel"))) x.onclick = cancelDoc;
   if ((x = $("#bPrint"))) x.onclick = function () { printDoc(dt, getDoc(dt, d.name) || d); };
@@ -848,7 +881,7 @@ function formWO() {
   var x;
   if ((x = $("#woMR"))) x.onclick = function () { draftMR(k.lines.filter(function (l) { return l.short > 0; }).map(function (l) { return { sku: l.sku, qty: l.short }; }), "Shortage for Work Order " + (d.name || d.modelName)); };
   if ((x = $("#bProd"))) x.onclick = async function () {
-    var left = num(d.qty) - num(d.produced), v = prompt("Fans produced (up to " + qf(left) + "):", String(left)); if (v == null) return;
+    var left = num(d.qty) - num(d.produced), v = await ask("Fans produced (up to " + qf(left) + "):", { input: true, type: "number", value: left, ok: "Record" }); if (v == null) return;
     var q = num(v); if (!(q > 0) || q > left + 1e-9) { toast("Enter between 1 and " + qf(left)); return; }
     var cur = getDoc("wo", d.name); cur.produced = r3(num(cur.produced) + q); cur.log = (cur.log || []).concat([{ date: today(), qty: q, by: operator() }]); cur.modified = Date.now();
     await MAXDB.batch([{ path: docPath("wo", d.name), data: cur }]); toast("Recorded " + qf(q)); C = {}; render();
@@ -1052,7 +1085,7 @@ function viewItems() {
     $("#it").innerHTML = '<table><tr><th>SKU</th><th>Item</th><th>Cat</th><th>UOM</th><th class="num">Lead days</th><th class="num">Stock</th><th class="num">Max</th><th>Zone</th><th class="num">Rate</th><th class="num">Value</th><th class="num">Used in</th></tr>' +
       shown.map(function (s) { var it = K.comps[s], st = stockOf(s), vr = valRate(s); return "<tr><td>" + esc(s) + "</td><td>" + esc(it.name) + "</td><td>" + esc(it.cat || "") + "</td><td>" + esc(it.uom) + '</td><td class="num">' + qf(it.lead) + '</td><td class="num ' + (st <= 0 ? "danger" : "") + '">' + qf(st) + '</td><td class="num">' + qf(maxOf(s)) + "</td><td>" + zonePill(s) + '</td><td class="num"><a href="#" data-rate="' + esc(s) + '">' + (vr ? money(vr) : "set") + '</a></td><td class="num">' + (vr ? money(Math.max(0, st) * vr) : "") + '</td><td class="num">' + (usage()[s] || 0) + " models</td></tr>"; }).join("") +
       "</table>" + (rows.length > shown.length ? '<p class="hint">Showing 300 of ' + rows.length + " — refine the search.</p>" : "");
-    $$("[data-rate]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var s = a.getAttribute("data-rate"); var v = prompt("Valuation rate for " + s + " " + nameOf(s) + " (used until a GRN brings a newer rate):", valRate(s) || ""); if (v == null) return; await MAXDB.batch([{ path: "erp_item_rate/" + invKey(s), data: { sku: s, rate: num(v), ts: Date.now() } }]); C = {}; draw(); }; });
+    $$("[data-rate]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var s = a.getAttribute("data-rate"); var v = await ask("Valuation rate for " + s + " " + nameOf(s) + " (used until a GRN brings a newer rate):", { input: true, type: "number", value: valRate(s) || "", ok: "Save rate" }); if (v == null) return; await MAXDB.batch([{ path: "erp_item_rate/" + invKey(s), data: { sku: s, rate: num(v), ts: Date.now() } }]); C = {}; draw(); }; });
   }
   $("#iq").oninput = draw; $("#ic").onchange = draw; $("#iz").onchange = draw; draw();
 }
@@ -1203,8 +1236,12 @@ function viewSettings() {
     '<div class="fld"><label>Negative stock</label><label style="text-transform:none;font-weight:400;display:flex;gap:6px;align-items:center;padding:7px 0"><input type="checkbox" id="sN" style="width:auto"' + (s.allowNegative ? " checked" : "") + "> Allow a delivery even when a component would go below zero. On by default, because Kitting 360 never blocks a dispatch; turn it off to make every delivery wait for the stock.</label></div></div>" +
     '<p class="hint">GST is split CGST + SGST when the party’s GSTIN is in the same state as the company’s (or has no GSTIN), and IGST otherwise.</p><div class="actions"><button class="btn" id="sSave">Save</button></div></div>' +
     '<div class="card"><h2>Operator</h2><p class="hint">Recorded on every document and on the Kitting 360 GRN / dispatch logs this module writes.</p><div class="row"><div class="fld" style="max-width:320px"><label>Your name</label><input id="sOp" value="' + esc(operator()) + '"></div></div><div class="actions" style="margin-top:10px"><button class="btn ghost" id="sOpSave">Save name</button></div></div>' +
-    '<div class="card"><h2>Backup</h2><p class="hint">Everything — Kitting 360 stock, GRNs, dispatches and all ERP documents — lives in this browser’s database (' + (MAXDB.persistent() ? "IndexedDB, persistent" : "<b class=danger>memory only: this browser blocks storage, so nothing survives a reload</b>") + "). Download a backup regularly; restore it on another computer to move the data.</p>" +
-    '<div class="actions"><button class="btn" id="bkOut">⬇ Download backup</button><label class="btn ghost">⬆ Restore backup<input type="file" id="bkIn" accept=".json" style="display:none"></label></div></div>';
+    '<div class="card"><h2>Sample data</h2><p class="hint">Load a made-up month of trading (three customers, three suppliers, orders, receipts, deliveries, invoices and payments) to try the system. Resetting wipes <b>everything</b> in this browser, Kitting 360 stock movements included.</p><div class="actions"><button class="btn" id="smpLoad">Reset and load sample data</button><button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="smpClear">Wipe everything</button></div></div>' +
+    (SANDBOX ? "" : '<div class="card"><h2>Backup</h2><p class="hint">Everything — Kitting 360 stock, GRNs, dispatches and all ERP documents — lives in this browser’s database (' + (MAXDB.persistent() ? "IndexedDB, persistent" : "<b class=danger>memory only: this browser blocks storage, so nothing survives a reload</b>") + "). Download a backup regularly; restore it on another computer to move the data.</p>" +
+    '<div class="actions"><button class="btn" id="bkOut">⬇ Download backup</button><label class="btn ghost">⬆ Restore backup<input type="file" id="bkIn" accept=".json" style="display:none"></label></div></div>');
+  $("#smpLoad").onclick = async function () { if (!(await ask("Wipe all data in this browser and load the sample month?", { ok: "Reset and load", danger: true }))) return; await resetAll(true); toast("Sample data loaded"); go("#/dashboard"); render(); };
+  $("#smpClear").onclick = async function () { if (!(await ask("Wipe every record in this browser — ERP documents and Kitting 360 stock movements? This cannot be undone.", { ok: "Wipe everything", danger: true }))) return; await resetAll(false); toast("All data wiped"); render(); };
+  if (SANDBOX) return;
   $("#sSave").onclick = async function () {
     var g = $("#sG").value.trim().toUpperCase();
     if (g && !/^[0-9]{2}[A-Z0-9]{13}$/.test(g)) { $("#formErr").innerHTML = errBox("A GSTIN is 15 characters and starts with the two-digit state code."); return; }
@@ -1222,9 +1259,9 @@ function viewSettings() {
     rd.onload = async function () {
       try {
         var j = JSON.parse(rd.result); if (!j || j.app !== "MAX ERP" || !j.data) throw new Error("This is not a MAX ERP backup file.");
-        if (!confirm("Restore this backup from " + (j.exported || "unknown date") + "? Records in it overwrite the same records here; records only here are kept.")) return;
+        if (!(await ask("Restore this backup from " + (j.exported || "unknown date") + "? Records in it overwrite the same records here; records only here are kept.", { ok: "Restore" }))) return;
         await MAXDB.importAll(j.data); C = {}; toast("Restored"); render();
-      } catch (err) { alert(err.message || err); }
+      } catch (err) { ask(err.message || String(err), { ok: "OK", noCancel: true }); }
     };
     rd.readAsText(f);
   };
@@ -1263,6 +1300,116 @@ function printDoc(dt, d) {
   window.print();
 }
 
+
+/* ------------------------------------------------------------ sample data
+   A small, believable month of trading for a demo. Every document goes
+   through commit(), so the sample obeys exactly the same rules as real
+   entries: stock lands in Kitting 360, the ledger balances, statuses are
+   earned. Parties, prices and rates are made up; items, BOMs and stock are
+   the real Kitting 360 master.                                           */
+var SANDBOX = !!window.MAXERP_SANDBOX;
+function sampleRate(sku) {
+  var c = K.comps[sku] || {}, u = String(c.uom || "").toLowerCase(), cat = String(c.cat || "").toUpperCase();
+  var n = String(c.name || "").toLowerCase();
+  if (cat === "CORE") return 145;
+  if (cat === "WIRE") return 760;
+  if (u === "kg") return 140;
+  if (u === "ltr") return 240;
+  if (/washer|scr|screw|nut|rivet|cable tie|circlip|label|sticker/.test(n)) return 0.6;
+  if (u === "mtr" || u === "sqmtr") return 9;
+  if (u === "gm" || u === "ml") return 1.2;
+  return 7.5;
+}
+async function loadSample(progress) {
+  var say = progress || function () {};
+  var keepOp = operator(); if (window.MAXUSER) MAXUSER.setName("Sample data");
+  try {
+    var t = today(), ago = function (n) { return addDays(t, -n); };
+    say("company and parties");
+    var ops = [{ path: "erp_settings/main", data: Object.assign({}, SETTINGS_DEF, { gstin: "19ABCDE1234F1Z5", address: "Sample address, Kolkata 700001" }) }];
+    var sup = [["Bengal Copper Works", "19AAKCB1111A1Z1", 30, "033 5550 1101"], ["Precision Stampings", "27AAPCP2222B1Z2", 45, "022 5550 2202"], ["Kolkata Packaging Co.", "19AAHCK3333C1Z3", 15, "033 5550 3303"]];
+    var cus = [["Sharma Electricals", "19ABBPS4444D1Z4", 15, "033 5550 4404"], ["Patel Distributors", "24AACFP5555E1Z5", 15, "079 5550 5505"], ["Northern Fans Depot", "07AADFN6666F1Z6", 30, "011 5550 6606"]];
+    sup.forEach(function (x) {
+      ops.push({ path: "erp_supplier/" + x[1], data: { key: x[1], name: x[0], gstin: x[1], paymentDays: x[2], phone: x[3], email: "", address: "" } });
+      ops.push({ path: "vendors/" + x[1], data: { key: x[1], vendor: x[0], gst: x[1], paymentDays: x[2] } });
+    });
+    cus.forEach(function (x) { ops.push({ path: "erp_customer/" + x[1], data: { key: x[1], name: x[0], gstin: x[1], creditDays: x[2], phone: x[3], email: "", address: "" } }); });
+    // fans that can really be built from today's stock, so the sample deliveries are believable
+    var models = K.models.map(function (m) { return { m: m, b: computeKit(m, 1).maxBuild }; })
+      .filter(function (x) { return x.m.bom.length > 5; })
+      .sort(function (a, b) { return b.b - a.b; }).slice(0, 4).map(function (x) { return x.m; });
+    if (models.length < 4) throw new Error("Kitting 360 has fewer than four buildable models");
+    var skus = {}; models.forEach(function (m) { m.bom.forEach(function (b) { skus[b.sku] = 1; }); });
+    Object.keys(skus).forEach(function (sk) { ops.push({ path: "erp_item_rate/" + invKey(sk), data: { sku: sk, rate: sampleRate(sk), ts: Date.now() } }); });
+    await MAXDB.batch(ops); C = {};
+    await MAXDB.batch(models.map(function (m) {
+      return { path: "erp_price/" + vendorDocId(m.id), data: { model: m.id, rate: Math.round(Math.max(bomCost(m) * 1.32, 900) / 10) * 10, ts: Date.now() } };
+    }));
+    C = {};
+    var S = suppliers(), CU = customers();
+    var mk = function (dt, party, date, lines, extra) {
+      var d = newDoc(dt); d.date = date;
+      if (party) setParty(d, (DT[dt].party === "supplier" ? S : CU)[party]);
+      lines.forEach(function (l) { d.lines.push(lineFor(dt, l[0], l[1], l[2])); });
+      return Object.assign(d, extra || {});
+    };
+    var follow = async function (fromDt, src, toDt, date, edit) {
+      var d = makeFrom(fromDt, getDoc(fromDt, src.name), toDt); d.date = date;
+      if (d.due) d.due = addDays(date, 30);
+      if (edit) edit(d);
+      return commit(toDt, d, true);
+    };
+    var payDoc = function (type, party, name, date, amount, ref, refs) {
+      var p = newPay(); p.ptype = type; p.party = party; p.partyName = name; p.date = date; p.amount = amount; p.refNo = ref; p.refDate = date; p.refs = refs; return p;
+    };
+
+    say("opening balances");
+    var je = newJE(); je.date = ago(46); je.remarks = "Opening capital introduced (sample)";
+    je.rows = [{ account: "Bank", ptype: "", party: "", debit: 2500000, credit: 0 }, { account: "Capital", ptype: "", party: "", debit: 0, credit: 2500000 }];
+    await commit("je", je, true);
+
+    say("buying");
+    var cw = ["CW18035B", "CW18034B"].filter(function (k) { return K.comps[k]; });
+    var mr = await commit("mr", mk("mr", null, ago(30), cw.map(function (k) { return [k, 250]; }), { remarks: "Copper for the month (sample)" }), true);
+    var po1 = makeFrom("mr", getDoc("mr", mr.name), "po"); po1.date = ago(29); setParty(po1, S["19AAKCB1111A1Z1"]);
+    po1.lines.forEach(function (l) { l.rate = 780; });
+    po1 = await commit("po", po1, true);
+    var pr1 = await follow("po", po1, "pr", ago(24));
+    var pi1 = await follow("pr", pr1, "pinv", ago(23), function (d) { d.billNo = "BCW/2026/1187"; d.billDate = ago(24); d.due = ago(-7); });
+    await commit("pay", payDoc("Pay", "19AAKCB1111A1Z1", "Bengal Copper Works", ago(10), 250000, "UTR SBIN000123", [{ dt: "pinv", name: pi1.name, allocated: 250000 }]), true);
+    var po2 = await commit("po", mk("po", "27AAPCP2222B1Z2", ago(12), models[0].bom.slice(0, 3).map(function (b) { return [b.sku, 2000, sampleRate(b.sku)]; }), { schedule: ago(-3) }), true);
+    await follow("po", po2, "pr", ago(5), function (d) { d.lines.forEach(function (l) { l.qty = 1500; }); });   // part-received
+    var pk = [["CB18001K", 1200, 38], ["CB18011K", 1200, 21]].filter(function (x) { return K.comps[x[0]]; });
+    if (pk.length) await commit("po", mk("po", "19AAHCK3333C1Z3", ago(2), pk, { schedule: ago(-5) }), true);
+    var buf = bufferNeeds().slice(0, 6);
+    if (buf.length) await commit("mr", mk("mr", null, ago(1), buf.map(function (x) { return [x.sku, x.need]; }), { remarks: "Kitting 360 buffer replenishment (sample)" }), true);
+
+    say("selling");
+    var so1 = await commit("so", mk("so", "19ABBPS4444D1Z4", ago(28), [[models[0].id, 60]], { schedule: ago(22) }), true);
+    var dn1 = await follow("so", so1, "dn", ago(22));
+    var si1 = await follow("dn", dn1, "sinv", ago(22), function (d) { d.due = ago(7); });
+    var g1 = getDoc("sinv", si1.name).grand;
+    await commit("pay", payDoc("Receive", "19ABBPS4444D1Z4", "Sharma Electricals", ago(6), g1, "NEFT HDFC778812", [{ dt: "sinv", name: si1.name, allocated: g1 }]), true);
+    var so2 = await commit("so", mk("so", "24AACFP5555E1Z5", ago(45), [[models[1].id, 120], [models[2].id, 80]], { schedule: ago(35) }), true);
+    var dn2 = await follow("so", so2, "dn", ago(40), function (d) { d.lines = d.lines.slice(0, 1); d.lines[0].qty = 100; });
+    await follow("dn", dn2, "sinv", ago(40), function (d) { d.due = ago(25); });                    // left unpaid, now overdue
+    var so3 = await commit("so", mk("so", "07AADFN6666F1Z6", ago(3), [[models[3].id, 300], [models[0].id, 150]], { schedule: ago(-10) }), true);
+    var wo = newWO(so3.name, 0); wo.date = ago(2); wo = await commit("wo", wo, true);
+    var w = getDoc("wo", wo.name); w.produced = 120; w.log = [{ date: ago(1), qty: 120, by: "Sample data" }]; w.modified = Date.now();
+    await MAXDB.batch([{ path: docPath("wo", w.name), data: w }]);
+    await commit("so", mk("so", "19ABBPS4444D1Z4", t, [[models[2].id, 40]], { schedule: ago(-14), remarks: "Draft, not yet submitted (sample)" }), false);
+    C = {}; say("done");
+  } finally {
+    if (window.MAXUSER) MAXUSER.setName(keepOp === "Sample data" ? "operator" : keepOp);
+  }
+}
+async function resetAll(withSample) {
+  await MAXDB.clearAll(); C = {};
+  try { localStorage.removeItem("depl_maxovr_v1"); } catch (e) {}
+  if (withSample) await loadSample(function (m) { VIEW.innerHTML = '<div class="card">Loading sample data: ' + esc(m) + "…</div>"; });
+  C = {};
+}
+
 /* ----------------------------------------------------------------- boot */
 var redrawT = null;
 function scheduleRedraw() {
@@ -1276,13 +1423,13 @@ function scheduleRedraw() {
 }
 async function boot() {
   $("#hamb").onclick = function () { $("#sidebar").classList.toggle("open"); };
-  $("#opName").onclick = function (e) { e.preventDefault(); var n = prompt("Your name (recorded on documents):", operator()); if (n != null && n.trim()) { MAXUSER.setName(n); $("#opName").textContent = operator(); } };
+  $("#opName").onclick = function (e) { e.preventDefault(); ask("Your name (recorded on documents):", { input: true, value: operator(), ok: "Save" }).then(function (n) { if (n != null && n.trim()) { MAXUSER.setName(n); $("#opName").textContent = operator(); } }); };
   if (!window.MAXDB) { VIEW.innerHTML = errBox("The shared database did not load (../shared/maxdb.js)."); return; }
   await MAXDB.ready;
   $("#opName").textContent = operator();
   $("#dbState").innerHTML = MAXDB.persistent() ? '<span style="color:#9df5c2">●</span> Shared with Kitting 360' : '<span style="color:#ffb4b4">●</span> Memory only — not saved';
   try {
-    var r = await fetch("../kitting360/data.json");
+    var r = await fetch(window.MAXERP_DATA_URL || "../kitting360/data.json");
     if (!r.ok) throw new Error("HTTP " + r.status);
     var data = await r.json();
     K.comps = data.components || {}; K.models = data.models || []; K.meta = data.meta || {};
@@ -1293,6 +1440,9 @@ async function boot() {
   }
   ["inv", "grn", "dispatch", "corrections", "vendors", "maxlevel", "erp_gl", "erp_settings", "erp_supplier", "erp_customer", "erp_price", "erp_item_rate"].concat(Object.keys(DT).map(function (k) { return DT[k].coll; }))
     .forEach(function (c) { var first = true; MAXDB.collection(c).onSnapshot(function () { if (first) { first = false; return; } scheduleRedraw(); }); });
+  if (SANDBOX && !MAXDB.getSync("erp_settings/main")) {
+    try { await resetAll(true); } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not load the sample data: " + (e.message || e)); return; }
+  }
   window.addEventListener("hashchange", render);
   window.addEventListener("beforeunload", function (e) { if (FORM && FORM.dirty) { e.preventDefault(); e.returnValue = ""; } });
   render();

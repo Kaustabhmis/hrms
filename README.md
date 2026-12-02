@@ -125,6 +125,22 @@ GRNs, dispatches and stock corrections move stock but post nothing to the
 ledger, so journal the opening stock once, and expect *Stock In Hand* to differ
 from the stock valuation by whatever Kitting 360 moved on its own.
 
+### Sample data and the shareable sample
+
+*Company & Settings → Sample data* wipes this browser's records and loads a
+made-up month of trading: three customers, three suppliers, purchase and sales
+orders, part-receipts, deliveries, an overdue invoice, payments, a work order
+in progress and a Kitting 360 buffer request. Every sample document is posted
+through the same rules as a real one, so the ledger balances and every status
+is genuine. Parties, prices and rates are invented; items, BOMs and stock are
+the real Kitting 360 master.
+
+`tools/sample-artifact/build.py <dir>` packages the ERP and Kitting 360 as a
+self-contained sample that loads that data on first open. Each viewer gets a
+private copy in their own browser. The build leaves out the links to the
+internal Google Sheets, and drops Print and Backup, which a sandboxed page
+cannot use.
+
 ### Before relying on it
 
 Everything lives in the browser's IndexedDB: **per browser, per computer.** Two

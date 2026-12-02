@@ -26,7 +26,11 @@
    ========================================================================== */
 (function () {
   "use strict";
-  if (window.claude && typeof window.claude.use === "function") { window.MAXDB_EXTERNAL = true; return; }
+  // Inside a host that supplies its own store, step aside — unless the page asks for
+  // the local one (MAXDB_FORCE_LOCAL), e.g. a self-contained sample where every viewer
+  // gets a private playground in their own browser.
+  var HOST = window.claude;
+  if (HOST && typeof HOST.use === "function" && !window.MAXDB_FORCE_LOCAL) { window.MAXDB_EXTERNAL = true; return; }
 
   var DB_NAME = "maxerp", STORE = "docs", USER_KEY = "maxerp-operator-v1";
   var cache = {};          // coll -> { id -> data }
@@ -98,6 +102,7 @@
   }
   if (chan) chan.onmessage = function (ev) {
     var m = ev.data || {};
+    if (m.reset) { var cs = Object.keys(cache); cache = {}; cs.forEach(notify); return; }
     if (!m.coll) return;
     if (m.data === undefined) { if (cache[m.coll]) delete cache[m.coll][m.id]; }
     else (cache[m.coll] = cache[m.coll] || {})[m.id] = m.data;
@@ -216,7 +221,16 @@
       Object.keys(data || {}).forEach(function (c) { Object.keys(data[c] || {}).forEach(function (id) { ops.push({ path: c + "/" + id, data: data[c][id] }); }); });
       return api.batch(ops);
     },
-    persistent: function () { return !!idb; }
+    persistent: function () { return !!idb; },
+    /* Wipe every record (used by "Reset sample data"). */
+    clearAll: function () {
+      var cs = Object.keys(cache);
+      var done = !idb ? Promise.resolve() : new Promise(function (res, rej) {
+        var tx = idb.transaction(STORE, "readwrite"); tx.objectStore(STORE).clear();
+        tx.oncomplete = function () { res(); }; tx.onerror = function () { rej(tx.error); };
+      });
+      return done.then(function () { cache = {}; cs.forEach(notify); if (chan) try { chan.postMessage({ reset: true }); } catch (e) {} });
+    }
   };
 
   var user = {
@@ -230,13 +244,20 @@
 
   window.MAXDB = api;
   window.MAXUSER = user;
-  window.claude = {
+  var shim = {
     use: function (name) {
       return ready.then(function () {
         if (name === "db") return api;
         if (name === "user") return user;
-        return null; // e.g. "sample" (AI photo read) is not available outside claude.ai
+        // anything else (e.g. "sample", the AI photo read) only exists inside a host
+        return HOST && typeof HOST.use === "function" ? HOST.use(name) : null;
       });
     }
   };
+  try {
+    window.claude = HOST ? Object.assign(Object.create(Object.getPrototypeOf(HOST) || null), HOST, shim) : shim;
+    if (!window.claude || window.claude.use !== shim.use) throw new Error("not writable");
+  } catch (e) {
+    try { Object.defineProperty(HOST, "use", { value: shim.use, configurable: true, writable: true }); } catch (e2) { console.warn("maxdb: could not install the local store", e2); }
+  }
 })();
