@@ -451,24 +451,26 @@ function datalists() {
   });
 }
 
+/* One menu for the whole system. Entries starting "k/" are Kitting 360 screens,
+   shown inside this page; Kitting 360 stays the master of items, BOMs and stock.
+   Where both had the same job, one entry remains, and Kitting 360's screen wins. */
 var NAV = [
-  [null, "dashboard", "🏠 Dashboard"],
-  [null, "@" + (window.MAXERP_K360_URL || "../kitting360/index.html"), "⭐ Kitting 360 — Master"],
-  ["Planning", "kitting", "✅ Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"],
-  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
-  ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"],
-  ["Stock", "m/items", "📒 Items"], ["Stock", "m/products", "🌀 Products, BOM & Prices"], ["Stock", "r/stock-balance", "📦 Stock Balance"], ["Stock", "r/stock-moves", "🔁 Stock Movements"],
+  [null, "dashboard", "🏠 Dashboard"], [null, "k/home", "📊 Kitting Dashboard"],
+  ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
+  ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
+  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
+  ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
+  ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 Bill of Materials"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
+  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"],
   ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
-  ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "⚙ Company & Settings"]
+  ["Setup", "k/data", "⚙️ Master Data / Sync"], ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "🏢 Company & Settings"]
 ];
 function renderNav(active) {
   var g = null, h = "";
   NAV.forEach(function (n) {
-    if (SANDBOX && n[1] === "connections") return;   // a sandboxed page cannot reach other servers
     if (n[0] !== g) { g = n[0]; if (g) h += '<div class="navgroup">' + esc(g) + "</div>"; }
-    if (n[1].charAt(0) === "@") h += '<a class="master" href="' + esc(n[1].slice(1)) + '">' + esc(n[2]) + "</a>";
-    else h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '">' + esc(n[2]) + "</a>";
+    h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '">' + esc(n[2]) + "</a>";
   });
   $("#nav").innerHTML = h;
 }
@@ -485,6 +487,8 @@ function render() {
   FORM = null;
   var h = (location.hash || "").replace(/^#\/?/, "") || "dashboard";
   var p = h.split("/").map(decodeURIComponent);
+  if (p[0] === "k") { renderNav("k/" + (p[1] || "home")); $("#sidebar").classList.remove("open"); FORM = null; showK360(p[1] || "home"); return; }
+  hideK360();
   var navKey = p[0] === "list" || p[0] === "new" || p[0] === "form" ? "list/" + p[1] : p[0] === "m" || p[0] === "r" ? p[0] + "/" + p[1] : p[0];
   if (p[0] === "m" && p[1] === "bom") navKey = "m/products";
   renderNav(navKey);
@@ -497,7 +501,7 @@ function render() {
     else if (p[0] === "form" && DT[p[1]]) openForm(p[1], p[2]);
     else if (p[0] === "m" && p[1] === "suppliers") viewParties("supplier");
     else if (p[0] === "m" && p[1] === "customers") viewParties("customer");
-    else if (p[0] === "m" && p[1] === "items") viewItems();
+    else if (p[0] === "m" && p[1] === "items") { location.replace("#/k/master"); return; }
     else if (p[0] === "m" && p[1] === "products") viewProducts();
     else if (p[0] === "m" && p[1] === "bom") viewBom(p[2]);
     else if (p[0] === "r" && REPORTS[p[1]]) REPORTS[p[1]]();
@@ -525,13 +529,13 @@ function viewDashboard() {
   TXN.concat(["wo", "pay", "je"]).forEach(function (dt) { docs(dt).forEach(function (d) { recent.push({ dt: dt, d: d }); }); });
   recent.sort(function (a, b) { return num(b.d.modified) - num(a.d.modified); });
   VIEW.innerHTML =
-    '<div class="note">Kitting 360 is the master: items, BOMs, stock and vendors come from it, and every receipt or delivery posted here lands in Kitting 360 as a GRN or a dispatch. <a href="' + esc(window.MAXERP_K360_URL || "../kitting360/index.html") + '">Open Kitting 360 →</a></div>' +
+    '<div class="note">Kitting 360 is the master: items, BOMs, stock and vendors come from it, and every receipt or delivery posted here lands in Kitting 360 as a GRN or a dispatch. <a href="#/k/home">Kitting dashboard →</a></div>' +
     (SANDBOX ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Sample company.</b> Customers, suppliers, prices and documents here are made up for trying the system; items, BOMs and stock are the real Kitting 360 master. Everything you do stays in your own browser. <a href="#/settings">Reset the sample</a></div>' : "") +
     '<div class="grid kpis" style="margin-bottom:14px">' +
       kpi(openSO.length, "Open sales orders", "#/list/so") + kpi(qf(toDeliverQty), "Fans to deliver", "#/kitting", toDeliverQty ? "warn" : "") +
       kpi(money(sales30), "Sales, last 30 days", "#/r/registers", "ok") + kpi(money(ar), "Receivable", "#/r/ar", ar ? "warn" : "") +
       kpi(money(ap), "Payable", "#/r/ap") + kpi(poOpen, "POs awaiting receipt", "#/list/po") +
-      kpi(money(stockVal), "Stock value (last GRN rate)", "#/r/stock-balance") + kpi(red, "Items in red zone", "#/kitting", red ? "bad" : "ok") + kpi(drift, "BOM items with stock data issues", "#/m/items", drift ? "warn" : "ok") +
+      kpi(money(stockVal), "Stock value (last GRN rate)", "#/r/stock-balance") + kpi(red, "Items in red zone", "#/kitting", red ? "bad" : "ok") + kpi(drift, "BOM items with stock data issues", "#/k/stock", drift ? "warn" : "ok") +
     "</div>" +
     '<div class="card"><h2>Start something</h2><div class="launch">' +
       '<a href="#/kitting"><b>✅ Check demand against stock</b><small>Open sales orders run through the Kitting 360 engine</small></a>' +
@@ -589,7 +593,7 @@ function bufferNeeds() {
 function dataIssues() { return Object.keys(K.comps).filter(function (s) { return usage()[s] && stockOf(s) <= 0; }); }
 function bufferTable() {
   var n = bufferNeeds(), bad = dataIssues();
-  var badNote = bad.length ? '<p class="hint"><span class="pill bad">DATA</span> ' + bad.length + ' BOM items show zero or negative stock. Kitting 360 treats that as IMS tracking drift and leaves them out of its verdict, so they are not ordered here either — correct them in <a href="../kitting360/index.html">Kitting 360 → Stock Correction</a> (or <a href="#/m/items">see them in Items</a>, zone “Red / data”).</p>' : "";
+  var badNote = bad.length ? '<p class="hint"><span class="pill bad">DATA</span> ' + bad.length + ' BOM items show zero or negative stock. Kitting 360 treats that as IMS tracking drift and leaves them out of its verdict, so they are not ordered here either — correct them in <a href="#/k/correct">Stock Correction</a> (see them in <a href="#/k/stock">Live Inventory</a>).</p>' : "";
   if (!n.length) return '<p class="okc">✓ Nothing in the red zone.</p>' + badNote;
   return '<div class="tbl-wrap" style="max-height:360px;overflow:auto"><table><tr><th>SKU</th><th>Item</th><th class="num">Stock</th><th class="num">Max</th><th class="num">Order</th><th>Zone</th></tr>' +
     n.map(function (x) { return "<tr><td>" + esc(x.sku) + "</td><td>" + esc(nameOf(x.sku)) + '</td><td class="num">' + qf(stockOf(x.sku)) + '</td><td class="num">' + qf(maxOf(x.sku)) + '</td><td class="num"><b>' + qf(x.need) + "</b> " + esc(uomOf(x.sku)) + "</td><td>" + zonePill(x.sku) + "</td></tr>"; }).join("") +
@@ -708,7 +712,7 @@ function docBar(dt, d, extra) {
     (extra || "") +
     (make.length ? '<div class="menu" id="mkMenu"><button class="btn" id="mkBtn">Create ▾</button><div class="menu-pop">' + make.map(function (m) { return '<button data-mk="' + m[0] + '">' + esc(DT[m[0]].label) + "</button>"; }).join("") + "</div></div>" : "") +
     ((sub || d.docstatus === 2) && !SANDBOX ? '<button class="btn ghost" id="bPrint">Print</button>' : "") +
-    (sub && dt !== "je" && dt !== "pay" && !SANDBOX ? '<button class="btn ghost" id="bTask">Assign in DomeBox</button>' : "") +
+    (sub && dt !== "je" && dt !== "pay" ? '<button class="btn ghost" id="bTask">Assign in DomeBox</button>' : "") +
     (sub ? '<button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="bCancel">Cancel</button>' : "") +
     "</div></div><div id=\"formErr\"></div>";
 }
@@ -1079,29 +1083,6 @@ var STATES = { "01": "Jammu & Kashmir", "02": "Himachal Pradesh", "03": "Punjab"
 function stateOf(g) { return STATES[String(g || "").slice(0, 2)] || ""; }
 
 /* -------------------------------------------------------------- items */
-function viewItems() {
-  setTitle("Items — Kitting 360 item master");
-  var cats = {}; Object.keys(K.comps).forEach(function (s) { cats[K.comps[s].cat || "—"] = 1; });
-  VIEW.innerHTML = '<div class="card"><h2>Item master <span class="mutedc" style="font-weight:400">— read from Kitting 360 (' + Object.keys(K.comps).length + " items)</span></h2>" +
-    '<p class="hint">Item names, units, lead times and buffers are maintained in Kitting 360 (Data / Sync). Valuation is the last rate paid on a GRN. Set a starting rate for an item that has never been received here.</p>' +
-    '<div class="row" style="margin-bottom:10px"><div class="fld"><label>Search</label><input id="iq" placeholder="SKU or name"></div><div class="fld" style="max-width:200px"><label>Category</label><select id="ic"><option value="">All</option>' +
-    Object.keys(cats).sort().map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + '</select></div><div class="fld" style="max-width:200px"><label>Zone</label><select id="iz"><option value="">All</option><option value="red">Red / data</option><option value="yellow">Yellow</option><option value="green">Green</option></select></div></div>' +
-    '<div class="tbl-wrap" id="it"></div></div>';
-  function draw() {
-    var q = $("#iq").value.trim().toLowerCase(), c = $("#ic").value, z = $("#iz").value;
-    var rows = Object.keys(K.comps).filter(function (s) {
-      var it = K.comps[s]; if (c && (it.cat || "—") !== c) return false;
-      if (z) { var zz = zoneOf(s).z; if (z === "red" ? !(zz === "red" || zz === "bad") : zz !== z) return false; }
-      return !q || (s + " " + it.name).toLowerCase().indexOf(q) >= 0;
-    });
-    var shown = rows.slice(0, 300);
-    $("#it").innerHTML = '<table><tr><th>SKU</th><th>Item</th><th>Cat</th><th>UOM</th><th class="num">Lead days</th><th class="num">Stock</th><th class="num">Max</th><th>Zone</th><th class="num">Rate</th><th class="num">Value</th><th class="num">Used in</th></tr>' +
-      shown.map(function (s) { var it = K.comps[s], st = stockOf(s), vr = valRate(s); return "<tr><td>" + esc(s) + "</td><td>" + esc(it.name) + "</td><td>" + esc(it.cat || "") + "</td><td>" + esc(it.uom) + '</td><td class="num">' + qf(it.lead) + '</td><td class="num ' + (st <= 0 ? "danger" : "") + '">' + qf(st) + '</td><td class="num">' + qf(maxOf(s)) + "</td><td>" + zonePill(s) + '</td><td class="num"><a href="#" data-rate="' + esc(s) + '">' + (vr ? money(vr) : "set") + '</a></td><td class="num">' + (vr ? money(Math.max(0, st) * vr) : "") + '</td><td class="num">' + (usage()[s] || 0) + " models</td></tr>"; }).join("") +
-      "</table>" + (rows.length > shown.length ? '<p class="hint">Showing 300 of ' + rows.length + " — refine the search.</p>" : "");
-    $$("[data-rate]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var s = a.getAttribute("data-rate"); var v = await ask("Valuation rate for " + s + " " + nameOf(s) + " (used until a GRN brings a newer rate):", { input: true, type: "number", value: valRate(s) || "", ok: "Save rate" }); if (v == null) return; await MAXDB.batch([{ path: "erp_item_rate/" + invKey(s), data: { sku: s, rate: num(v), ts: Date.now() } }]); C = {}; draw(); }; });
-  }
-  $("#iq").oninput = draw; $("#ic").onchange = draw; $("#iz").onchange = draw; draw();
-}
 function viewProducts() {
   setTitle("Products, BOM & Prices");
   VIEW.innerHTML = '<div class="card"><h2>Fan models <span class="mutedc" style="font-weight:400">— ' + K.models.length + " BOMs from Kitting 360</span></h2>" +
@@ -1137,15 +1118,18 @@ function balances(to) {
 function dateFilter(id, from, to) { return '<div class="row" style="margin-bottom:10px">' + (from !== null ? '<div class="fld" style="max-width:180px"><label>From</label><input type="date" id="' + id + 'F" value="' + (from || "") + '"></div>' : "") + '<div class="fld" style="max-width:180px"><label>To</label><input type="date" id="' + id + 'T" value="' + (to || today()) + '"></div></div>'; }
 var REPORTS = {
   "stock-balance": function () {
-    setTitle("Stock Balance");
+    setTitle("Stock Valuation");
     var rows = Object.keys(K.comps).map(function (s) { var st = stockOf(s); return { s: s, st: st, v: Math.max(0, st) * valRate(s) }; }).sort(function (a, b) { return b.v - a.v; });
     var tot = sum(rows, function (r) { return r.v; });
     var b = balances(), gl = r2(b["Stock In Hand"].dr - b["Stock In Hand"].cr);
-    VIEW.innerHTML = '<div class="card"><h2>Stock balance — live Kitting 360 stock</h2><p class="hint">Valued at the last GRN rate. Total ' + money(tot) + ". " +
+    VIEW.innerHTML = '<div class="card"><h2>Stock valuation — live stock at the last purchase rate</h2><p class="hint">Valued at the last GRN rate; click a rate to set a starting one. Total ' + money(tot) + ". " +
       "Stock In Hand in the ledger moves only with ERP postings (" + money(gl) + "); Kitting 360 corrections and its own GRNs/dispatches are stock-only, so the two will differ until opening stock is journalled.</p>" +
       '<div class="tbl-wrap"><table><tr><th>SKU</th><th>Item</th><th>UOM</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Value</th><th>Zone</th></tr>' +
-      rows.map(function (r) { return "<tr><td>" + esc(r.s) + "</td><td>" + esc(nameOf(r.s)) + "</td><td>" + esc(uomOf(r.s)) + '</td><td class="num ' + (r.st <= 0 ? "danger" : "") + '">' + qf(r.st) + '</td><td class="num">' + (valRate(r.s) ? money(valRate(r.s)) : "—") + '</td><td class="num">' + money(r.v) + "</td><td>" + zonePill(r.s) + "</td></tr>"; }).join("") +
+      rows.map(function (r) { return "<tr><td>" + esc(r.s) + "</td><td>" + esc(nameOf(r.s)) + "</td><td>" + esc(uomOf(r.s)) + '</td><td class="num ' + (r.st <= 0 ? "danger" : "") + '">' + qf(r.st) + '</td><td class="num"><a href="#" data-rate="' + esc(r.s) + '" title="Set the rate used until a GRN brings a newer one">' + (valRate(r.s) ? money(valRate(r.s)) : "set") + '</a></td><td class="num">' + money(r.v) + "</td><td>" + zonePill(r.s) + "</td></tr>"; }).join("") +
       '<tfoot><tr><td colspan="5">Total</td><td class="num">' + money(tot) + "</td><td></td></tr></tfoot></table></div></div>";
+    $$("[data-rate]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var sk = a.getAttribute("data-rate");
+      var v = await ask("Valuation rate for " + sk + " " + nameOf(sk) + " (used until a GRN brings a newer rate):", { input: true, type: "number", value: valRate(sk) || "", ok: "Save rate" }); if (v == null) return;
+      await MAXDB.batch([{ path: "erp_item_rate/" + invKey(sk), data: { sku: sk, rate: num(v), ts: Date.now() } }]); C = {}; REPORTS["stock-balance"](); }; });
   },
   "stock-moves": function () {
     setTitle("Stock Movements");
@@ -1555,6 +1539,7 @@ function viewConnections() {
         '<p class="hint">Your ' + label + ' account. The password goes to ' + label + ' only to sign in and is not kept; the session lasts until this tab closes.</p>';
   };
   VIEW.innerHTML =
+    (window.MAXCONNECT_DEMO ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Simulated in this sample.</b> A shared sample cannot reach other servers, so HRMS and DomeBox here are stand-ins with made-up people: sign in with any email and password, and press <b>Find it</b> for DomeBox. In the real ERP these sign in to hrms.dynamicengineers.me and task.dynamicengineers.me.</div>' : "") +
     '<div class="note">MAX ERP works with the two systems you already run, through their own sign-in. It can only do what your account can do there, and neither system needs changing.</div>' +
     '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-bottom:14px">' +
       '<div class="card" style="margin:0"><h2>👥 HRMS — hrms.dynamicengineers.me</h2><div id="hErr"></div>' + signIn("h", "HRMS", "Email", H) +
@@ -1705,6 +1690,44 @@ async function loadLeave() {
   } catch (e) { cxErr("#lvOut", e); }
 }
 
+
+/* ------------------------------------------------ Kitting 360, inside the ERP
+   Kitting 360's screens run in a frame that fills the main area, loaded once and
+   kept alive. Its own sidebar and title bar are hidden (it sees data-maxerp on
+   its frame), so the ERP menu is the only menu. Both share one database. */
+var K360_TABS = { home: "Kitting Dashboard", kit: "Full Kitting", week: "Week Plan", forecast: "7-Day Forecast", vendor: "Vendor Analysis",
+  stock: "Live Inventory", master: "Item Master", grn: "GRN — Direct Material In", dispatch: "Dispatch — Direct Material Out", correct: "Stock Correction",
+  stop: "Line Stoppages", bom: "Bill of Materials", data: "Master Data / Sync" };
+function k360Frame() {
+  var f = $("#k360");
+  if (!f.getAttribute("src")) f.setAttribute("src", window.MAXERP_K360_URL || "../kitting360/index.html");
+  return f;
+}
+function k360Ready(f) {
+  try { var d = f.contentDocument, app = d && d.getElementById("app"); return !!(app && app.style.display === "block" && d.querySelector("#nav button[data-tab]")); }
+  catch (e) { return false; }
+}
+function sizeK360() { var f = $("#k360"); if (f && !f.hidden) f.style.height = Math.max(320, window.innerHeight - $(".topbar").offsetHeight) + "px"; }
+var k360Want = null;
+function showK360(tab) {
+  if (!K360_TABS[tab]) tab = "home";
+  setTitle(K360_TABS[tab]);
+  VIEW.hidden = true;
+  var f = k360Frame(); f.hidden = false; sizeK360();
+  k360Want = tab;
+  var tries = 0;
+  (function pick() {
+    if (k360Want !== tab) return;
+    if (!k360Ready(f)) { if (++tries < 300) setTimeout(pick, 100); return; }
+    var b = f.contentDocument.querySelector('#nav button[data-tab="' + tab + '"]');
+    if (b && !b.classList.contains("active")) b.click();
+    else if (b && tab !== "home") b.click();
+    try { f.contentWindow.scrollTo(0, 0); } catch (e) {}
+  })();
+}
+function hideK360() { var f = $("#k360"); if (f) f.hidden = true; VIEW.hidden = false; k360Want = null; }
+window.addEventListener("resize", sizeK360);
+
 /* ----------------------------------------------------------------- boot */
 var redrawT = null;
 function scheduleRedraw() {
@@ -1713,6 +1736,8 @@ function scheduleRedraw() {
   redrawT = setTimeout(function () {
     // never repaint over a form someone is typing into
     if (FORM && (FORM.dirty || FORM.doc.docstatus === 0)) return;
+    // nor over Connections, whose panels hold results fetched from HRMS / DomeBox
+    if (/^#\/connections/.test(location.hash)) return;
     var y = window.scrollY; render(); window.scrollTo(0, y);
   }, 200);
 }
@@ -1722,7 +1747,7 @@ async function boot() {
   if (!window.MAXDB) { VIEW.innerHTML = errBox("The shared database did not load (../shared/maxdb.js)."); return; }
   await MAXDB.ready;
   $("#opName").textContent = operator();
-  $("#dbState").innerHTML = MAXDB.persistent() ? '<span style="color:#9df5c2">●</span> Shared with Kitting 360' : '<span style="color:#ffb4b4">●</span> Memory only — not saved';
+  $("#dbState").innerHTML = MAXDB.persistent() ? '<span style="color:#9df5c2">●</span> Database connected' : '<span style="color:#ffb4b4">●</span> Memory only — not saved';
   try {
     var r = await fetch(window.MAXERP_DATA_URL || "../kitting360/data.json");
     if (!r.ok) throw new Error("HTTP " + r.status);

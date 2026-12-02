@@ -8,6 +8,20 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<!-- MAX ERP: Kitting 360 is part of MAX ERP. Inside the ERP (a frame marked data-maxerp) it drops its
+     own sidebar and title bar; opened on its own, it forwards into MAX ERP (add ?standalone=1 to bypass). -->
+<script>
+(function(){
+  var inErp=false; try{ inErp=!!(window.frameElement&&window.frameElement.hasAttribute("data-maxerp")); }catch(e){}
+  if(inErp){ document.documentElement.classList.add("in-maxerp"); return; }
+  if(!/[?&]standalone=1/.test(location.search)){ location.replace((window.MAXERP_HOME_URL||"../erp/index.html")+"#/k/home"); }
+})();
+</script>
+<style>
+  .in-maxerp .sidebar,.in-maxerp .topbar,.in-maxerp .maxerp-links{display:none!important}
+  .in-maxerp .content{margin-left:0!important}
+  .in-maxerp body{background:#f4f7fc}
+</style>
 <!-- MAX ERP: shared document database (no-op inside claude.ai, where the host supplies one) -->
 <script src="../shared/maxdb.js"></script>
 <style>

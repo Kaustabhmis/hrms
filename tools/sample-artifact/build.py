@@ -27,7 +27,7 @@ style = re.search(r"<style>.*?</style>", erp, re.S).group(0)
 body = re.search(r"<body>(.*)</body>", erp, re.S).group(1)
 body = body.replace('<div style="margin-top:6px"><a href="../../index.html">← Back to MAX ERP</a></div>', "")
 body = body.replace('<script src="erp.js"></script>', '<script src="shared/maxdb.js"></script>\n<script src="erp.js"></script>')
-body = body.replace('<script src="../shared/connectors.js"></script>', '<script src="shared/connectors.js"></script>')
+body = body.replace('<script src="../shared/connectors.js"></script>', '<script src="shared/connectors-demo.js"></script>\n<script src="shared/connectors.js"></script>')
 assert "shared/maxdb.js" in body and "../shared/" not in body and "Back to MAX ERP" not in body
 page = ('<title>MAX ERP Sample</title>\n'
         '<meta name="claude:viewport-fit-sides" content="cover">\n'
@@ -38,14 +38,16 @@ open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
 shutil.copy(os.path.join(REPO, "modules/erp/erp.js"), os.path.join(OUT, "erp.js"))
 shutil.copy(os.path.join(REPO, "modules/shared/maxdb.js"), os.path.join(OUT, "shared/maxdb.js"))
 shutil.copy(os.path.join(REPO, "modules/shared/connectors.js"), os.path.join(OUT, "shared/connectors.js"))
+shutil.copy(os.path.join(REPO, "tools/sample-artifact/connectors-demo.js"), os.path.join(OUT, "shared/connectors-demo.js"))
 
 # ---- Kitting 360: its own full page, sharing the same local store
 k = open(os.path.join(REPO, "modules/kitting360/index.html"), encoding="utf-8").read()
+k = k.replace('<!-- MAX ERP: Kitting 360 is part of MAX ERP.', '<script>window.MAXERP_HOME_URL="../index.html";</script>\n<!-- MAX ERP: Kitting 360 is part of MAX ERP.', 1)
 k = k.replace('<script src="../shared/maxdb.js"></script>', CONFIG.replace('window.MAXERP_SANDBOX=true;', '') + '<script src="../shared/maxdb.js"></script>', 1)
 k = k.replace('<a href="../erp/index.html" style="color:#fff;text-decoration:none">🏭 ERP — Buying · Selling · Accounts →</a>',
               '<a href="../index.html" style="color:#fff;text-decoration:none">🏭 MAX ERP — Buying · Selling · Accounts →</a>')
 k = k.replace('      <a href="../../index.html" style="color:#9fc0ff;text-decoration:none">← Back to MAX ERP</a>\n', "")
-assert "MAXDB_FORCE_LOCAL" in k and "../index.html" in k and "../../index.html" not in k
+assert "MAXERP_HOME_URL" in k and "MAXDB_FORCE_LOCAL" in k and "../index.html" in k and "../../index.html" not in k
 # A sample can be shared beyond the company: keep links to the internal Google Sheets out of it.
 SHEET = re.compile(r"https://docs\.google\.com/spreadsheets/d/[A-Za-z0-9_-]+/edit")
 k = SHEET.sub("#", k)

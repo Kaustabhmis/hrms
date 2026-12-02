@@ -93,6 +93,9 @@
   .dlg-back{position:fixed;inset:0;background:rgba(10,24,50,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
   .dlg{background:#fff;border-radius:12px;padding:18px;max-width:440px;width:100%;box-shadow:0 12px 40px rgba(10,24,50,.3)}
   .dlg p{margin:0 0 10px;white-space:pre-line}
+  #k360{display:block;width:100%;border:0;background:var(--bg)}
+  #k360[hidden]{display:none}
+  main[hidden]{display:none}
   #printArea{display:none}
   @media (max-width:860px){
     .sidebar{transform:translateX(-100%)} .sidebar.open{transform:none}
@@ -126,6 +129,7 @@
       <div class="meta">Operator: <a href="#" id="opName">operator</a></div>
     </div>
     <main id="view"><div class="card">Loading Kitting 360 master data…</div></main>
+    <iframe id="k360" data-maxerp title="Kitting 360" hidden></iframe>
   </div>
 </div>
 <div id="printArea"></div>

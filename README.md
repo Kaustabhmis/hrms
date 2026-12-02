@@ -6,8 +6,8 @@ reads from it rather than keeping its own copy.
 
 | Module | Path | What it does |
 |---|---|---|
-| ⭐ **Kitting 360** (master) | `modules/kitting360/` | Item master (581 items), 117 fan-model BOMs, live inventory, GRN in (with verification), dispatch out (BOM backflush), full-kitting, week plan, forecast, buffers, stoppages |
-| 🏭 **ERP** | `modules/erp/` | ERPNext-style document flow on top of Kitting 360: buying, selling, work orders, payments, GST, general ledger and financial reports |
+| ⭐ **Kitting 360** (master, inside MAX ERP) | `modules/kitting360/` | Item master (581 items), 117 fan-model BOMs, live inventory, GRN in (with verification), dispatch out (BOM backflush), full-kitting, week plan, forecast, buffers, stoppages |
+| 🏭 **MAX ERP** | `modules/erp/` | The one program: all Kitting 360 screens in its menu, plus the ERPNext-style document flow: buying, selling, work orders, payments, GST, general ledger and financial reports |
 | 👥 **HRMS & Payroll** | `modules/hrms/` | Core HR, attendance, payroll, statutory compliance (documented further down) |
 
 ## Layout
@@ -35,6 +35,33 @@ python3 -m http.server 8080
 ```
 
 ## MAX ERP — how Kitting 360 and the ERP fit together
+
+### One software, one menu
+
+Kitting 360 is not a separate program any more. MAX ERP (`modules/erp/`) has a
+single menu, and every Kitting 360 screen is an entry in it, shown inside the
+same page:
+
+| Menu group | Kitting 360 screens | ERP screens |
+|---|---|---|
+| — | Kitting Dashboard | Dashboard |
+| Planning | Full Kitting, Week Plan, 7-Day Forecast, Line Stoppages | Sales Demand vs Kitting, Work Orders, Material Requests |
+| Buying | Vendor Analysis | Suppliers, Purchase Orders, Purchase Receipts, Purchase Invoices |
+| Selling | — | Customers, Sales Orders, Delivery Notes, Sales Invoices, Price List & BOM Cost |
+| Stock | Live Inventory, Item Master, Bill of Materials, GRN — Direct Material In, Dispatch — Direct Material Out, Stock Correction | Stock Valuation, Stock Movements |
+| Accounts | — | Payments, Journals, Receivables, Payables, Ledger, Trial Balance, P&L, Balance Sheet, Registers |
+| Setup | Master Data / Sync | Connections (HRMS, DomeBox), Company & Settings |
+
+Where both did the same job, one entry remains and Kitting 360's screen wins:
+the ERP's own *Items* page is gone (Item Master replaces it, and the valuation
+rate moved to *Stock Valuation*). Kitting 360's direct GRN and dispatch stay
+beside the ERP's Purchase Receipt and Delivery Note, because they are different
+paths into the same stock: one direct, one against an order.
+
+How: Kitting 360 runs in a frame that fills the main area, is loaded once and
+kept alive, and hides its own sidebar and title bar when its frame is marked
+`data-maxerp`. Opening `modules/kitting360/index.html` on its own forwards to
+MAX ERP (`?standalone=1` bypasses that, for testing).
 
 ### One database, not two
 

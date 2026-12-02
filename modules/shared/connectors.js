@@ -37,6 +37,9 @@
   /* One POST, with the failures a person can act on told apart. */
   function post(url, body, who) {
     if (!/^https:\/\//.test(url || "")) return Promise.reject(new Error(who + ": set its https:// address first."));
+    // the shareable sample swaps in simulated servers (tools/sample-artifact/connectors-demo.js)
+    var demo = window.MAXCONNECT_DEMO;
+    if (demo) return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(who === "HRMS" ? demo.hrms(body) : demo.domebox(body)))); }, 250); });
     return fetch(url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
       .catch(function () {
         throw new Error(who + " could not be reached from this page. Either the internet is down, or " + who +
@@ -111,6 +114,7 @@
     setLeave: function (username, from, to, reason) { return DOMEBOX.call("setLeave", { username: username, from: from, to: to, reason: reason }); },
     /* Read the /exec address DomeBox Lite publishes for its own website. */
     discover: function () {
+      if (window.MAXCONNECT_DEMO) return Promise.resolve(window.MAXCONNECT_DEMO.domeboxUrl);
       return new Promise(function (res, rej) {
         var prev = window.DOMEBOX_CONFIG; window.DOMEBOX_CONFIG = undefined;
         var s = document.createElement("script"), t = setTimeout(function () { done(null); }, 10000);
