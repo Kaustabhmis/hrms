@@ -654,7 +654,12 @@ function markDirty() { if (FORM) FORM.dirty = true; }
 async function commit(dt, d, submit) {
     if (dt === "wo") validateWO(d); else if (dt === "pay") validatePay(d); else if (dt === "je") validateJE(d); else { calc(dt, d); validateTxn(dt, d); }
     var ops = [];
-    if (!d.name) { d.name = nextName(dt, ops); d.created = Date.now(); d.owner = operator(); }
+    if (!d.name) {
+      // shared database: the company's own series (PO/DEPL/26-27/0001 …), shared with Kraya and the portal
+      d.name = MAXDB.mode === "database" ? await MAXDB.sb.rpc("maxerp_next_code", { p_doctype: dt }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; })
+                                         : nextName(dt, ops);
+      d.created = Date.now(); d.owner = operator();
+    }
     d.lines && d.lines.forEach(function (l, i) { l.idx = i; });
     d.modified = Date.now();
     if (submit) {
@@ -1224,6 +1229,15 @@ function ageing(dt, title, type) {
 }
 
 /* ------------------------------------------------------------- settings */
+function dbCard() {
+  var me = MAXDB.me() || {};
+  return '<div class="card"><h2>Shared database</h2><p class="hint">MAX ERP is running on the DEPL portal’s database: everyone signed in sees the same orders, stock and accounts, live. ' +
+    'Items, BOMs and stock come from the IMS; MAX ERP’s own receipts and dispatches are kept as stock movements on top of it. Document numbers follow the company series (PO/DEPL/26-27/0001…).</p>' +
+    '<table style="max-width:520px"><tr><td>Signed in as</td><td><b>' + esc(me.name || "") + "</b> · " + esc(me.email || "") + "</td></tr>" +
+    "<tr><td>Role</td><td>" + esc(me.role || "") + "</td></tr><tr><td>MAX ERP access</td><td>" + (me.admin ? "view, add, admin" : me.add ? "view, add" : "view only") + "</td></tr></table>" +
+    '<p class="hint">Access is set per person in DEPL Admin (module “MAX ERP”). Company settings above need admin.</p>' +
+    '<div class="actions"><button class="btn ghost" id="dbOut" onclick="MAXDB.signOut()">Sign out</button></div></div>';
+}
 function viewSettings() {
   setTitle("Company & Settings");
   var s = settings();
@@ -1232,20 +1246,22 @@ function viewSettings() {
     '<div class="row" style="margin-top:10px"><div class="fld" style="max-width:160px"><label>Default GST %</label><input type="number" id="sR" min="0" max="28" step="0.01" value="' + esc(s.gstRate) + '"></div><div class="fld" style="max-width:180px"><label>Default credit days</label><input type="number" id="sD" min="0" value="' + esc(s.creditDays) + '"></div>' +
     '<div class="fld"><label>Negative stock</label><label style="text-transform:none;font-weight:400;display:flex;gap:6px;align-items:center;padding:7px 0"><input type="checkbox" id="sN" style="width:auto"' + (s.allowNegative ? " checked" : "") + "> Allow a delivery even when a component would go below zero. On by default, because Kitting 360 never blocks a dispatch; turn it off to make every delivery wait for the stock.</label></div></div>" +
     '<p class="hint">GST is split CGST + SGST when the party’s GSTIN is in the same state as the company’s (or has no GSTIN), and IGST otherwise.</p><div class="actions"><button class="btn" id="sSave">Save</button></div></div>' +
+    (MAXDB.mode === "database" ? dbCard() : (
     '<div class="card"><h2>Operator</h2><p class="hint">Recorded on every document and on the Kitting 360 GRN / dispatch logs this module writes.</p><div class="row"><div class="fld" style="max-width:320px"><label>Your name</label><input id="sOp" value="' + esc(operator()) + '"></div></div><div class="actions" style="margin-top:10px"><button class="btn ghost" id="sOpSave">Save name</button></div></div>' +
     '<div class="card"><h2>Sample data</h2><p class="hint">Load a made-up month of trading (three customers, three suppliers, orders, receipts, deliveries, invoices and payments) to try the system. Resetting wipes <b>everything</b> in this browser, Kitting 360 stock movements included.</p><div class="actions"><button class="btn" id="smpLoad">Reset and load sample data</button><button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="smpClear">Wipe everything</button></div></div>' +
     (SANDBOX ? "" : '<div class="card"><h2>Backup</h2><p class="hint">Everything — Kitting 360 stock, GRNs, dispatches and all ERP documents — lives in this browser’s database (' + (MAXDB.persistent() ? "IndexedDB, persistent" : "<b class=danger>memory only: this browser blocks storage, so nothing survives a reload</b>") + "). Download a backup regularly; restore it on another computer to move the data.</p>" +
-    '<div class="actions"><button class="btn" id="bkOut">⬇ Download backup</button><label class="btn ghost">⬆ Restore backup<input type="file" id="bkIn" accept=".json" style="display:none"></label></div></div>');
-  $("#smpLoad").onclick = async function () { if (!(await ask("Wipe all data in this browser and load the sample month?", { ok: "Reset and load", danger: true }))) return; await resetAll(true); toast("Sample data loaded"); go("#/dashboard"); render(); };
-  $("#smpClear").onclick = async function () { if (!(await ask("Wipe every record in this browser — ERP documents and Kitting 360 stock movements? This cannot be undone.", { ok: "Wipe everything", danger: true }))) return; await resetAll(false); toast("All data wiped"); render(); };
-  if (SANDBOX) return;
+    '<div class="actions"><button class="btn" id="bkOut">⬇ Download backup</button><label class="btn ghost">⬆ Restore backup<input type="file" id="bkIn" accept=".json" style="display:none"></label></div></div>')));
+  if ($("#smpLoad")) $("#smpLoad").onclick = async function () { if (!(await ask("Wipe all data in this browser and load the sample month?", { ok: "Reset and load", danger: true }))) return; await resetAll(true); toast("Sample data loaded"); go("#/dashboard"); render(); };
+  if ($("#smpClear")) $("#smpClear").onclick = async function () { if (!(await ask("Wipe every record in this browser — ERP documents and Kitting 360 stock movements? This cannot be undone.", { ok: "Wipe everything", danger: true }))) return; await resetAll(false); toast("All data wiped"); render(); };
   $("#sSave").onclick = async function () {
     var g = $("#sG").value.trim().toUpperCase();
     if (g && !/^[0-9]{2}[A-Z0-9]{13}$/.test(g)) { $("#formErr").innerHTML = errBox("A GSTIN is 15 characters and starts with the two-digit state code."); return; }
-    await MAXDB.batch([{ path: "erp_settings/main", data: { company: $("#sC").value.trim() || SETTINGS_DEF.company, gstin: g, address: $("#sA").value.trim(), gstRate: num($("#sR").value), creditDays: num($("#sD").value), allowNegative: $("#sN").checked } }]);
+    try { await MAXDB.batch([{ path: "erp_settings/main", data: { company: $("#sC").value.trim() || SETTINGS_DEF.company, gstin: g, address: $("#sA").value.trim(), gstRate: num($("#sR").value), creditDays: num($("#sD").value), allowNegative: $("#sN").checked } }]); }
+    catch (e) { $("#formErr").innerHTML = errBox(e.message || String(e)); return; }
     C = {}; toast("Settings saved"); $("#formErr").innerHTML = "";
   };
-  $("#sOpSave").onclick = function () { MAXUSER.setName($("#sOp").value); $("#opName").textContent = operator(); toast("Saved"); };
+  if ($("#sOpSave")) $("#sOpSave").onclick = function () { MAXUSER.setName($("#sOp").value); $("#opName").textContent = operator(); toast("Saved"); };
+  if (!$("#bkOut")) return;          // sample and shared-database modes have no file backup
   $("#bkOut").onclick = function () {
     var blob = new Blob([JSON.stringify({ app: "MAX ERP", version: 1, exported: new Date().toISOString(), data: MAXDB.exportAll() })], { type: "application/json" });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "maxerp-backup-" + today() + ".json"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
@@ -1741,21 +1757,63 @@ function scheduleRedraw() {
     var y = window.scrollY; render(); window.scrollTo(0, y);
   }, 200);
 }
+/* Sign-in for the shared database: the same account as the DEPL portal. */
+function signInScreen() {
+  return new Promise(function (done) {
+    $("#nav").innerHTML = "";
+    VIEW.innerHTML = '<div class="card" style="max-width:420px;margin:40px auto"><h2 style="font-size:20px">Sign in to MAX ERP</h2>' +
+      '<p class="hint">Use your DEPL portal account. Your Admin decides what you can open.</p><div id="formErr"></div>' +
+      '<form id="siForm"><div class="fld" style="margin-bottom:10px"><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="username" required></div>' +
+      '<div class="fld" style="margin-bottom:14px"><label for="siPass">Password</label><input id="siPass" type="password" autocomplete="current-password" required></div>' +
+      '<div class="actions"><button class="btn" id="siGo" type="submit">Sign in</button><a href="#" id="siForgot">Forgot password?</a></div></form></div>';
+    $("#siEmail").focus();
+    $("#siForm").onsubmit = async function (e) {
+      e.preventDefault();
+      var b = $("#siGo"); b.disabled = true; b.textContent = "Signing in…";
+      try { await MAXDB.signIn($("#siEmail").value, $("#siPass").value); done(); }
+      catch (err) { $("#formErr").innerHTML = errBox(err.message); b.disabled = false; b.textContent = "Sign in"; }
+    };
+    $("#siForgot").onclick = async function (e) {
+      e.preventDefault();
+      var em = $("#siEmail").value.trim();
+      if (!em) { $("#formErr").innerHTML = errBox("Type your email first."); return; }
+      try { await MAXDB.resetPassword(em); $("#formErr").innerHTML = '<div class="note">If that address has an account, a reset link is on its way.</div>'; }
+      catch (err) { $("#formErr").innerHTML = errBox(err.message); }
+    };
+  });
+}
 async function boot() {
   $("#hamb").onclick = function () { $("#sidebar").classList.toggle("open"); };
-  $("#opName").onclick = function (e) { e.preventDefault(); ask("Your name (recorded on documents):", { input: true, value: operator(), ok: "Save" }).then(function (n) { if (n != null && n.trim()) { MAXUSER.setName(n); $("#opName").textContent = operator(); } }); };
   if (!window.MAXDB) { VIEW.innerHTML = errBox("The shared database did not load (../shared/maxdb.js)."); return; }
-  await MAXDB.ready;
+  var ONLINE = MAXDB.mode === "database";
+  $("#opName").onclick = function (e) {
+    e.preventDefault();
+    if (ONLINE) { ask("Signed in as " + operator() + ". Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); return; }
+    ask("Your name (recorded on documents):", { input: true, value: operator(), ok: "Save" }).then(function (n) { if (n != null && n.trim()) { MAXUSER.setName(n); $("#opName").textContent = operator(); } });
+  };
+  if (ONLINE) {
+    setTitle("Sign in");
+    if (!(await MAXDB.hasSession())) await signInScreen();
+    VIEW.innerHTML = '<div class="card">Loading from the database…</div>';
+    try { await MAXDB.ready; }
+    catch (e) {
+      setTitle("No access");
+      VIEW.innerHTML = errBox(e.message || String(e)) + '<div class="actions"><button class="btn ghost" id="soBtn">Sign out</button>' +
+        (window.MAXERP_SUPABASE.portal ? '<a class="btn ghost" href="' + esc(window.MAXERP_SUPABASE.portal) + '">DEPL portal</a>' : "") + "</div>";
+      $("#soBtn").onclick = function () { MAXDB.signOut(); };
+      return;
+    }
+  } else await MAXDB.ready;
   $("#opName").textContent = operator();
-  $("#dbState").innerHTML = MAXDB.persistent() ? '<span style="color:#9df5c2">●</span> Database connected' : '<span style="color:#ffb4b4">●</span> Memory only — not saved';
+  $("#dbState").innerHTML = ONLINE ? '<span style="color:#9df5c2">●</span> Shared database · ' + esc((MAXDB.me() || {}).role || "") + (MAXDB.me() && !MAXDB.me().add ? " · view only" : "")
+    : MAXDB.persistent() ? '<span style="color:#ffd27a">●</span> This browser only' : '<span style="color:#ffb4b4">●</span> Memory only — not saved';
   try {
-    var r = await fetch(window.MAXERP_DATA_URL || "../kitting360/data.json");
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    var data = await r.json();
+    if (ONLINE) VIEW.innerHTML = '<div class="card">Reading items, BOMs and stock from the IMS…</div>';
+    var data = await MAXDB.master(window.MAXERP_DATA_URL || "../kitting360/data.json");
     K.comps = data.components || {}; K.models = data.models || []; K.meta = data.meta || {};
     K.models.forEach(function (m) { K.modelMap[m.id] = m; });
   } catch (e) {
-    VIEW.innerHTML = errBox("Could not load the Kitting 360 master (../kitting360/data.json): " + (e.message || e) + "\nOpen MAX ERP through a web server, not as a file — see README.");
+    VIEW.innerHTML = errBox("Could not load the Kitting 360 master: " + (e.message || e) + (ONLINE ? "" : "\nOpen MAX ERP through a web server, not as a file — see README."));
     setTitle("Master data missing"); return;
   }
   ["inv", "grn", "dispatch", "corrections", "vendors", "maxlevel", "erp_gl", "erp_settings", "erp_supplier", "erp_customer", "erp_price", "erp_item_rate", "erp_sync"].concat(Object.keys(DT).map(function (k) { return DT[k].coll; }))

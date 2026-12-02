@@ -26,6 +26,17 @@
    ========================================================================== */
 (function () {
   "use strict";
+  // Kitting 360 inside MAX ERP: use the ERP's own store — one cache, one live feed, one sign-in.
+  try {
+    var host = window.frameElement && window.frameElement.hasAttribute("data-maxerp") && window.parent;
+    if (host && host.MAXDB) {
+      window.MAXDB = host.MAXDB; window.MAXUSER = host.MAXUSER;
+      window.claude = { use: function (name) { return host.MAXDB.ready.then(function () { return name === "db" ? host.MAXDB : name === "user" ? host.MAXUSER : null; }); } };
+      return;
+    }
+  } catch (e) { /* not same-origin: carry on alone */ }
+  // The shared database (maxdb-remote.js) is already in charge.
+  if (window.MAXDB && window.MAXDB.mode === "database") return;
   // Inside a host that supplies its own store, step aside — unless the page asks for
   // the local one (MAXDB_FORCE_LOCAL), e.g. a self-contained sample where every viewer
   // gets a private playground in their own browser.
@@ -222,6 +233,13 @@
       return api.batch(ops);
     },
     persistent: function () { return !!idb; },
+    mode: "browser",
+    /* Kitting 360 master: its data.json in browser mode */
+    master: function (url) {
+      if (!api._master) api._master = fetch(url || "../kitting360/data.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      return api._master.then(clone);
+    },
+    me: function () { return null; },
     /* Wipe every record (used by "Reset sample data"). */
     clearAll: function () {
       var cs = Object.keys(cache);

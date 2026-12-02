@@ -36,6 +36,31 @@ python3 -m http.server 8080
 
 ## MAX ERP — how Kitting 360 and the ERP fit together
 
+### On the shared database (the DEPL portal's Supabase project)
+
+MAX ERP runs on the Supabase project the DEPL portal already uses ("Skill
+Matrix", `nmoajpbkcvcxuplojhtp`, Sydney). Everyone signed in works on the same
+records, live. It replaces the earlier "MAX ERP (old)" at `/modules/erp/`.
+
+| What | How |
+|---|---|
+| Sign-in | Supabase Auth — the same account as the DEPL portal; a portal session on the same site is reused. |
+| Who may do what | `adm.users` + `app.has_perm('maxerp', view / add / admin)`, set per person in DEPL Admin (module **MAX ERP**). View-only people can read everything and change nothing; company settings need admin. |
+| Items, BOMs, stock | Read live from the IMS tables (`public.ims_sku`, `ims_model`, `ims_bom`, `ims_inward`, `ims_consumption`) by `maxerp_master()`. Model ids are Kitting 360's own (`maxerp.model_map`; all 117 BOMs checked identical). |
+| Stock movements | Receipts, deliveries and corrections made in MAX ERP or Kitting 360 go to `maxerp.stock_moves` (append-only). **Stock = IMS + these movements.** The IMS tables are only read, so the IMS import is untouched. |
+| Documents | Every record in `maxerp.docs`, written only by `maxerp_apply()`, which applies a whole posting (document + stock + ledger) in one transaction and writes `maxerp.audit`. |
+| Numbers | The company series via `app.next_code`: `SO/DEPL/26-27/0001`, `PO/…`, `GRN/…`, `DSP/…`, `IND/…`, `SINV`, `PINV`, `PAY`, `JV`, `WO`. A MAX ERP PO and a Kraya PO share one PO sequence. |
+| Live | Supabase Realtime on `maxerp.docs` and `maxerp.stock_moves`. |
+
+Files: `modules/shared/maxerp-config.js` (project URL + public key),
+`modules/shared/vendor/supabase.js` (the portal's client), `modules/shared/maxdb-remote.js`
+(the database store); SQL in `supabase/maxerp/`. Without `maxerp-config.js` MAX
+ERP falls back to this-browser-only mode, which the shareable sample uses.
+
+**Until the IMS import stops:** if stores keep entering the same receipts in the
+IMS sheet *and* in MAX ERP, stock is counted twice. Pick one place to enter each
+movement.
+
 ### One software, one menu
 
 Kitting 360 is not a separate program any more. MAX ERP (`modules/erp/`) has a

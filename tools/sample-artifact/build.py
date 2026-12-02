@@ -25,6 +25,9 @@ erp = open(os.path.join(REPO, "modules/erp/index.html"), encoding="utf-8").read(
 title = re.search(r"<title>.*?</title>", erp, re.S).group(0)
 style = re.search(r"<style>.*?</style>", erp, re.S).group(0)
 body = re.search(r"<body>(.*)</body>", erp, re.S).group(1)
+# the sample runs in each viewer's browser: no shared database
+head = re.search(r"<head>(.*)</head>", erp, re.S).group(1)
+assert "maxerp-config.js" in head and "maxdb-remote.js" in head
 body = body.replace('<div style="margin-top:6px"><a href="../../index.html">← Back to MAX ERP</a></div>', "")
 body = body.replace('<script src="erp.js"></script>', '<script src="shared/maxdb.js"></script>\n<script src="erp.js"></script>')
 body = body.replace('<script src="../shared/connectors.js"></script>', '<script src="shared/connectors-demo.js"></script>\n<script src="shared/connectors.js"></script>')

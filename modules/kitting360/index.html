@@ -1437,7 +1437,8 @@ function start(){
   initDB();
   $("#loading").style.display="none"; $("#app").style.display="block";
 }
-fetch("data.json").then(r=>r.json()).then(d=>{ DB=d;
+/* MAX ERP: the master comes from the shared database (live IMS) when there is one, else data.json */
+(window.MAXDB&&window.MAXDB.master?window.MAXDB.master("data.json"):fetch("data.json").then(r=>r.json())).then(d=>{ DB=d;
   fetch("photoplan.json").then(r=>r.ok?r.json():null).then(p=>{ PP=p; start(); }).catch(()=>{ PP=null; start(); });
 })
   .catch(()=>{ $("#loading").innerHTML="Could not load data.json. If viewing locally, serve the folder over http."; });
