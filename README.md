@@ -125,6 +125,36 @@ GRNs, dispatches and stock corrections move stock but post nothing to the
 ledger, so journal the opening stock once, and expect *Stock In Hand* to differ
 from the stock valuation by whatever Kitting 360 moved on its own.
 
+### Connections — HRMS and DomeBox Lite
+
+*Setup → Connections* links the ERP to the two systems already in use, through
+each one's own sign-in (`modules/shared/connectors.js`). Neither system is
+changed, and the ERP can do only what the signed-in account can do there.
+
+| System | Address | Talks to |
+|---|---|---|
+| HRMS (BISCS HRMS Lite) | hrms.dynamicengineers.me | its Supabase function `…/functions/v1/api` |
+| DomeBox Lite | task.dynamicengineers.me | its Apps Script `/exec` address, read from the site's `domebox-config.js` (*Find it*) |
+
+| Link | What happens |
+|---|---|
+| HRMS payroll → Accounts | A month's payroll becomes one draft journal entry: Dr Salaries & Wages and Employer PF & ESI; Cr Salary, PF, ESI, Professional Tax and TDS payable, plus *Other Salary Deductions* for anything else HRMS deducted (advances, loans). Only totals cross over. A month cannot be posted twice. |
+| HRMS people → DomeBox team | Active employees with an email, matched to the DomeBox team by email; the missing ones are added with department, designation and a starting password you give. DomeBox Lite holds 50 people. |
+| HRMS leave → DomeBox | Approved leave for a month is recorded in DomeBox, so it is not scored as late work. Leave already there is skipped. |
+| ERP documents → DomeBox tasks | *Assign in DomeBox* on a submitted document creates a task with its items and due date; the document lists the tasks sent from it. DomeBox's own rules decide who may assign to whom. |
+| HRMS sign-in → operator | The operator name on ERP documents becomes the signed-in employee's name. |
+
+Passwords are sent only to sign in and are never stored. Session tokens live
+in `sessionStorage` and end when the tab closes, or when the server expires
+them (DomeBox: 12 hours).
+
+**One server setting to check when MAX ERP goes online.** The browser calls
+each system from the ERP's own address. DomeBox (Apps Script) accepts that from
+anywhere. The HRMS function must allow the ERP's address in its CORS
+`Access-Control-Allow-Origin`; if it only allows hrms.dynamicengineers.me, the
+HRMS card says it *could not be reached* — add the ERP's address (for example
+`https://erp.dynamicengineers.me`) to the function's allowed origins.
+
 ### Sample data and the shareable sample
 
 *Company & Settings → Sample data* wipes this browser's records and loads a

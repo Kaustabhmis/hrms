@@ -112,9 +112,11 @@ var COA = [
   ["Input CGST", "Asset"], ["Input SGST", "Asset"], ["Input IGST", "Asset"],
   ["Creditors", "Liability"], ["Stock Received But Not Billed", "Liability"],
   ["Output CGST", "Liability"], ["Output SGST", "Liability"], ["Output IGST", "Liability"],
+  ["Salary Payable", "Liability"], ["PF Payable", "Liability"], ["ESI Payable", "Liability"],
+  ["Professional Tax Payable", "Liability"], ["TDS Payable", "Liability"], ["Other Salary Deductions", "Liability"],
   ["Capital", "Equity"],
   ["Sales", "Income"], ["Other Income", "Income"],
-  ["Cost of Goods Sold", "Expense"], ["Stock Adjustment", "Expense"], ["Freight & Forwarding", "Expense"], ["Indirect Expenses", "Expense"]
+  ["Cost of Goods Sold", "Expense"], ["Stock Adjustment", "Expense"], ["Freight & Forwarding", "Expense"], ["Salaries & Wages", "Expense"], ["Employer PF & ESI", "Expense"], ["Indirect Expenses", "Expense"]
 ];
 var ROOT = {}; COA.forEach(function (a) { ROOT[a[0]] = a[1]; });
 
@@ -458,11 +460,12 @@ var NAV = [
   ["Stock", "m/items", "📒 Items"], ["Stock", "m/products", "🌀 Products, BOM & Prices"], ["Stock", "r/stock-balance", "📦 Stock Balance"], ["Stock", "r/stock-moves", "🔁 Stock Movements"],
   ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
-  ["Setup", "settings", "⚙ Company & Settings"]
+  ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "⚙ Company & Settings"]
 ];
 function renderNav(active) {
   var g = null, h = "";
   NAV.forEach(function (n) {
+    if (SANDBOX && n[1] === "connections") return;   // a sandboxed page cannot reach other servers
     if (n[0] !== g) { g = n[0]; if (g) h += '<div class="navgroup">' + esc(g) + "</div>"; }
     if (n[1].charAt(0) === "@") h += '<a class="master" href="' + esc(n[1].slice(1)) + '">' + esc(n[2]) + "</a>";
     else h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '">' + esc(n[2]) + "</a>";
@@ -499,6 +502,7 @@ function render() {
     else if (p[0] === "m" && p[1] === "bom") viewBom(p[2]);
     else if (p[0] === "r" && REPORTS[p[1]]) REPORTS[p[1]]();
     else if (p[0] === "settings") viewSettings();
+    else if (p[0] === "connections") viewConnections();
     else { VIEW.innerHTML = '<div class="card">Not found. <a href="#/dashboard">Go to the dashboard</a></div>'; setTitle("Not found"); }
   } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not show this page: " + (e.message || e)); }
 }
@@ -704,6 +708,7 @@ function docBar(dt, d, extra) {
     (extra || "") +
     (make.length ? '<div class="menu" id="mkMenu"><button class="btn" id="mkBtn">Create ▾</button><div class="menu-pop">' + make.map(function (m) { return '<button data-mk="' + m[0] + '">' + esc(DT[m[0]].label) + "</button>"; }).join("") + "</div></div>" : "") +
     ((sub || d.docstatus === 2) && !SANDBOX ? '<button class="btn ghost" id="bPrint">Print</button>' : "") +
+    (sub && dt !== "je" && dt !== "pay" && !SANDBOX ? '<button class="btn ghost" id="bTask">Assign in DomeBox</button>' : "") +
     (sub ? '<button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="bCancel">Cancel</button>' : "") +
     "</div></div><div id=\"formErr\"></div>";
 }
@@ -713,6 +718,7 @@ function wireDocBar(dt, d) {
   if ((x = $("#bSubmit"))) x.onclick = function () { ask("Submit " + (d.name || "this " + DT[dt].label) + "? A submitted document cannot be edited, only cancelled.", { ok: "Submit" }).then(function (y) { if (y) saveDoc(true); }); };
   if ((x = $("#bDel"))) x.onclick = deleteDraft;
   if ((x = $("#bCancel"))) x.onclick = cancelDoc;
+  if ((x = $("#bTask"))) x.onclick = function () { assignInDomeBox(dt, getDoc(dt, d.name) || d); };
   if ((x = $("#bPrint"))) x.onclick = function () { printDoc(dt, getDoc(dt, d.name) || d); };
   if ((x = $("#mkBtn"))) x.onclick = function (e) { e.stopPropagation(); $("#mkMenu").classList.toggle("open"); };
   $$("[data-mk]").forEach(function (bt) {
@@ -738,7 +744,12 @@ function connections(d) {
     });
   });
   docs("pay").forEach(function (p) { if (p.docstatus !== 2 && (p.refs || []).some(function (r) { return r.name === d.name && num(r.allocated) > 0; })) out.push({ dt: "pay", d: p }); });
+  var tk = tasksFor(d.name);
+  if (tk.length) return (out.length ? connections_list(out) : "") + '<div class="card"><h2>DomeBox tasks</h2><div class="flow">' + tk.map(function (t) { return "<span>✅ " + esc(t.title) + " → <b>" + esc(t.assigneeName) + "</b>" + (t.due ? " · due " + esc(t.due) : "") + "</span>"; }).join("") + "</div></div>";
   if (!out.length) return "";
+  return connections_list(out);
+}
+function connections_list(out) {
   return '<div class="card"><h2>Connections</h2><div class="flow">' + out.map(function (c) { return '<span><a href="#/form/' + c.dt + "/" + encodeURIComponent(c.d.name) + '">' + esc(DT[c.dt].label + " " + c.d.name) + "</a> " + statusPill(statusOf(c.dt, c.d)) + "</span>"; }).join("") + "</div></div>";
 }
 
@@ -976,6 +987,7 @@ function validateJE(d) {
   if (d.rows.length < 2) e.push("A journal entry needs at least two rows.");
   if (Math.abs(r2(dr) - r2(cr)) > 0.005) e.push("Debits " + money(dr) + " and credits " + money(cr) + " must be equal.");
   if (!r2(dr)) e.push("Amounts are zero.");
+  if (d.source) { var dup = docs("je").filter(function (j) { return j.docstatus === 1 && j.source === d.source && j.name !== d.name; })[0]; if (dup) e.push(d.source + " is already posted as " + dup.name + ". Cancel that first."); }
   if (e.length) throw new Error(e.join("\n"));
   d.amount = r2(dr);
 }
@@ -985,6 +997,7 @@ function formJE() {
   setTitle(d.name || "New Journal Entry");
   var accOpts = function (sel) { return '<option value="">—</option>' + COA.map(function (a) { return "<option" + (a[0] === sel ? " selected" : "") + ">" + esc(a[0]) + "</option>"; }).join(""); };
   VIEW.innerHTML = datalists() + '<div class="card">' + docBar("je", d) +
+    (d.source ? '<div class="note">' + esc(d.source) + " — totals read from HRMS. Check them against the HRMS payroll register before submitting.</div>" : "") +
     '<div class="row"><div class="fld" style="max-width:200px"><label>Date</label><input type="date" id="jD" value="' + esc(d.date) + '"' + dis + '></div><div class="fld"><label>Narration</label><input id="jR" value="' + esc(d.remarks) + '"' + dis + "></div></div></div>" +
     '<div class="card"><h2>Accounting entries</h2><div class="tbl-wrap"><table><tr><th>Account</th><th>Party type</th><th>Party</th><th class="num">Debit</th><th class="num">Credit</th>' + (ro ? "" : "<th></th>") + "</tr>" +
     d.rows.map(function (r, i) {
@@ -1410,6 +1423,288 @@ async function resetAll(withSample) {
   C = {};
 }
 
+
+/* ============================================================ CONNECTIONS
+   HRMS (hrms.dynamicengineers.me) and DomeBox Lite (task.dynamicengineers.me),
+   used through their own sign-in — see ../shared/connectors.js.
+     • HRMS payroll  → a salary Journal Entry here (totals only, no one's pay slip)
+     • HRMS people   → DomeBox team (adds the ones DomeBox does not have)
+     • HRMS leave    → DomeBox leave (so leave is not scored as lateness)
+     • ERP documents → DomeBox tasks ("Assign in DomeBox")
+     • HRMS sign-in  → the operator name on ERP documents                     */
+var CX = window.MAXCONNECT || null;
+var CXC = {};                                   // per-page cache of remote reads
+function cxReady(which) { return !!(CX && CX[which].session()); }
+function cxErr(id, e) {
+  var m = e && e.message ? e.message : String(e);
+  // a session that ended mid-way: redraw so the card offers sign-in again, and say why there
+  if (/HRMS session ended/.test(m) && location.hash === "#/connections") { viewConnections(); id = "#hErr"; }
+  else if (/^DomeBox:/.test(m) && CX && !CX.DOMEBOX.session() && location.hash === "#/connections") { viewConnections(); id = "#dErr"; }
+  var b = $(id); if (b) b.innerHTML = errBox(m);
+}
+function cxOk(id, html) { var b = $(id); if (b) b.innerHTML = '<div class="note" style="background:var(--ok-bg);color:var(--ok)">' + html + "</div>"; }
+function cxBusy(id, msg) { var b = $(id); if (b) b.innerHTML = '<p class="hint">' + esc(msg) + "…</p>"; }
+function hrmsWorkspace(force) {
+  if (!force && CXC.ws) return Promise.resolve(CXC.ws);
+  return CX.HRMS.workspace().then(function (w) { CXC.ws = w || {}; return CXC.ws; });
+}
+function domeboxUsers(force) {
+  if (!force && CXC.dbu) return Promise.resolve(CXC.dbu);
+  return CX.DOMEBOX.users().then(function (u) { CXC.dbu = u; return u; });
+}
+function activeEmployees(ws) {
+  return (ws.employees || []).filter(function (e) {
+    return !e.exit_date && !/^(inactive|left|resigned|terminated|exited)$/i.test(String(e.status || ""));
+  });
+}
+function lastMonth() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+
+/* ---- payroll → journal entry */
+function payrollTotals(rows) {
+  var t = { n: rows.length, gross: 0, net: 0, pf: 0, esi: 0, pt: 0, tds: 0, pfE: 0, esiE: 0, other: 0 };
+  rows.forEach(function (r) {
+    t.gross += num(r.gross); t.net += num(r.net); t.pf += num(r.pf); t.esi += num(r.esi); t.pt += num(r.pt); t.tds += num(r.tds);
+    t.pfE += num(r.pf_employer); t.esiE += num(r.esi_employer);
+  });
+  Object.keys(t).forEach(function (k) { if (k !== "n") t[k] = r2(t[k]); });
+  t.other = r2(t.gross - t.net - t.pf - t.esi - t.pt - t.tds);   // advances, loans, canteen … whatever else HRMS deducted
+  return t;
+}
+function payrollJE(month, t) {
+  var d = newJE();
+  d.date = month + "-" + String(new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate()).padStart(2, "0");   // month end
+  d.source = "HRMS payroll " + month;
+  d.remarks = "Salaries for " + month + " from HRMS (" + t.n + " employees)";
+  var rows = [];
+  var add = function (a, dr, cr) { if (r2(dr) || r2(cr)) rows.push({ account: a, ptype: "", party: "", debit: r2(dr), credit: r2(cr) }); };
+  add("Salaries & Wages", t.gross + Math.max(0, -t.other), 0);
+  add("Employer PF & ESI", t.pfE + t.esiE, 0);
+  add("Salary Payable", 0, t.net);
+  add("PF Payable", 0, t.pf + t.pfE);
+  add("ESI Payable", 0, t.esi + t.esiE);
+  add("Professional Tax Payable", 0, t.pt);
+  add("TDS Payable", 0, t.tds);
+  add("Other Salary Deductions", 0, Math.max(0, t.other));
+  d.rows = rows;
+  return d;
+}
+function payrollPosted(month) {
+  return docs("je").filter(function (j) { return j.docstatus !== 2 && j.source === "HRMS payroll " + month; })[0] || null;
+}
+
+/* ---- DomeBox tasks from ERP documents */
+function taskTemplate(dt, d) {
+  var lines = (d.lines || []).slice(0, 15).map(function (l) { return "• " + l.code + " " + l.name + " — " + qf(l.qty) + " " + (l.uom || ""); }).join("\n");
+  var more = d.lines && d.lines.length > 15 ? "\n… and " + (d.lines.length - 15) + " more" : "";
+  var t = {
+    mr: ["Raise purchase orders for " + d.name + " (" + (d.lines || []).length + ((d.lines || []).length === 1 ? " item)" : " items)"), d.schedule],
+    po: ["Follow up delivery of " + d.name + " from " + d.partyName, d.schedule],
+    pr: ["Bill " + d.name + " from " + d.partyName, addDays(today(), 3)],
+    so: ["Deliver " + d.name + " to " + d.partyName, d.schedule],
+    dn: ["Invoice " + d.name + " for " + d.partyName, addDays(today(), 2)],
+    sinv: ["Collect " + money(d.docstatus === 1 ? outstanding("sinv", d) : d.grand) + " from " + d.partyName + " (" + d.name + ")", d.due],
+    pinv: ["Pay " + d.partyName + " " + money(d.docstatus === 1 ? outstanding("pinv", d) : d.grand) + " (" + d.name + ", bill " + (d.billNo || "—") + ")", d.due],
+    wo: ["Produce " + qf(num(d.qty) - num(d.produced)) + " × " + d.modelName + " (" + d.name + ")", d.planned]
+  }[dt] || [DT[dt].label + " " + d.name, addDays(today(), 3)];
+  var due = t[1] && t[1] >= today() ? t[1] : addDays(today(), 2);
+  var desc = "From MAX ERP — " + DT[dt].label + " " + d.name + (d.partyName ? " · " + d.partyName : "") + "\n" + (lines ? lines + more : "") + (d.remarks ? "\n\n" + d.remarks : "");
+  return { title: t[0].slice(0, 140), due: due, desc: desc };
+}
+function tasksFor(name) { return MAXDB.all("erp_sync").filter(function (s) { return s.kind === "task" && s.doc === name; }); }
+async function assignInDomeBox(dt, d) {
+  if (!cxReady("DOMEBOX")) { go("#/connections"); toast("Sign in to DomeBox first"); return; }
+  var users;
+  try { users = (await domeboxUsers()).filter(function (u) { return u.active !== false; }); }
+  catch (e) { showErr(e); return; }
+  var me = CX.DOMEBOX.session().user || {};
+  var tpl = taskTemplate(dt, d);
+  var w = document.createElement("div"); w.className = "dlg-back";
+  w.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" style="max-width:520px"><h2 style="margin:0 0 10px;font-size:16px">Assign in DomeBox</h2>' +
+    '<div id="tkErr"></div><div class="fld"><label>Task</label><input id="tkTitle" maxlength="140"></div>' +
+    '<div class="row" style="margin-top:8px"><div class="fld"><label>Assign to</label><select id="tkWho">' +
+    users.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (u) { return '<option value="' + esc(u.username) + '"' + (u.username === me.username ? " selected" : "") + ">" + esc(u.name + (u.dept ? " · " + u.dept : "")) + "</option>"; }).join("") +
+    '</select></div><div class="fld" style="max-width:170px"><label>Due</label><input type="date" id="tkDue"></div><div class="fld" style="max-width:130px"><label>Priority</label><select id="tkPri"><option>High</option><option selected>Medium</option><option>Low</option></select></div></div>' +
+    '<div class="fld" style="margin-top:8px"><label>Details</label><textarea id="tkDesc" rows="6"></textarea></div>' +
+    '<p class="hint">DomeBox applies its own rules: a Doer can only raise work to their manager or a head of department.</p>' +
+    '<div class="actions" style="justify-content:flex-end"><button class="btn ghost" id="tkNo">Cancel</button><button class="btn" id="tkGo">Create task</button></div></div>';
+  document.body.appendChild(w);
+  $("#tkTitle").value = tpl.title; $("#tkDue").value = tpl.due; $("#tkDesc").value = tpl.desc; $("#tkTitle").focus();
+  $("#tkNo").onclick = function () { w.remove(); };
+  $("#tkGo").onclick = async function () {
+    var who = $("#tkWho").value, b = $("#tkGo");
+    b.disabled = true; b.textContent = "Creating…";
+    try {
+      var r = await CX.DOMEBOX.createTask({ title: $("#tkTitle").value.trim(), desc: $("#tkDesc").value, assignTo: who, dueDate: $("#tkDue").value, priority: $("#tkPri").value, jobCategory: "MAX ERP" });
+      if (r.refused && r.refused.length && !(r.created && r.created.length)) throw new Error(r.refused.map(function (x) { return x.name + ": " + x.reason; }).join("\n"));
+      var u = users.filter(function (x) { return x.username === who; })[0] || {};
+      await MAXDB.batch([{ path: "erp_sync/task-" + uid(), data: { kind: "task", dt: dt, doc: d.name, assignee: who, assigneeName: u.name || who, title: $("#tkTitle").value.trim(), due: $("#tkDue").value, at: Date.now(), by: operator(), message: r.message || "" } }]);
+      C = {}; w.remove(); toast("DomeBox task created for " + (u.name || who)); render();
+    } catch (e) { $("#tkErr").innerHTML = errBox(e.message || e); b.disabled = false; b.textContent = "Create task"; }
+  };
+}
+
+/* ---- the page */
+function viewConnections() {
+  setTitle("Connections");
+  if (!CX) { VIEW.innerHTML = errBox("connectors.js did not load."); return; }
+  var H = CX.HRMS.session(), D = CX.DOMEBOX.session();
+  var signIn = function (p, label, userLabel, s, extra) {
+    return s ? '<p><span class="pill ok">Connected</span> as <b>' + esc(s.email || (s.user && (s.user.name + " (" + s.user.role + ")")) || "") + "</b>" + (s.role ? " · role " + esc(s.role) : "") + (s.company ? " · " + esc(s.company) : "") +
+        ' <button class="btn sm ghost" id="' + p + 'Out">Sign out</button></p>'
+      : '<div class="row"><div class="fld"><label>' + userLabel + '</label><input id="' + p + 'User" autocomplete="username"></div><div class="fld"><label>Password</label><input id="' + p + 'Pass" type="password" autocomplete="current-password"></div><div style="flex:0"><button class="btn" id="' + p + 'In">Sign in</button></div></div>' +
+        '<p class="hint">Your ' + label + ' account. The password goes to ' + label + ' only to sign in and is not kept; the session lasts until this tab closes.</p>';
+  };
+  VIEW.innerHTML =
+    '<div class="note">MAX ERP works with the two systems you already run, through their own sign-in. It can only do what your account can do there, and neither system needs changing.</div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-bottom:14px">' +
+      '<div class="card" style="margin:0"><h2>👥 HRMS — hrms.dynamicengineers.me</h2><div id="hErr"></div>' + signIn("h", "HRMS", "Email", H) +
+        '<details><summary class="hint" style="cursor:pointer">Server address</summary><div class="row" style="margin-top:6px"><div class="fld"><input id="hUrl" value="' + esc(CX.HRMS.url()) + '"></div><div style="flex:0"><button class="btn ghost sm" id="hUrlSave">Save</button></div></div></details></div>' +
+      '<div class="card" style="margin:0"><h2>✅ DomeBox Lite — task.dynamicengineers.me</h2><div id="dErr"></div>' +
+        (CX.DOMEBOX.url() ? signIn("d", "DomeBox", "Email or username", D) : '<p class="hint">First, the DomeBox Lite web-app address (it ends in <b>/exec</b>).</p>') +
+        '<details' + (CX.DOMEBOX.url() ? "" : " open") + '><summary class="hint" style="cursor:pointer">Server address</summary><div class="row" style="margin-top:6px"><div class="fld"><input id="dUrl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(CX.DOMEBOX.url()) + '"></div><div style="flex:0" class="actions"><button class="btn ghost sm" id="dFind">Find it</button><button class="btn sm" id="dUrlSave">Save</button></div></div></details></div>' +
+    "</div>" +
+    '<div class="card"><h2>Payroll → Accounts</h2><p class="hint">Post a month’s salary from HRMS as one journal entry: salaries and employer PF/ESI as expenses, and net pay, PF, ESI, professional tax and TDS as payables. Only the totals come across — no one’s individual pay.</p>' +
+      (H ? '<div class="row"><div class="fld" style="max-width:200px"><label>Month</label><input type="month" id="payM" value="' + lastMonth() + '"></div><div style="flex:0"><button class="btn" id="payLoad">Load payroll</button></div></div><div id="payOut"></div>' : '<p class="mutedc">Sign in to HRMS to use this.</p>') + "</div>" +
+    '<div class="card"><h2>HRMS people → DomeBox team</h2><p class="hint">Everyone active in HRMS with an email address, checked against the DomeBox team by email. Add the ones DomeBox is missing. DomeBox Lite holds up to 50 people.</p>' +
+      (H && D ? '<div class="actions"><button class="btn ghost" id="teamLoad">Compare</button></div><div id="teamOut"></div>' : '<p class="mutedc">Sign in to both to use this.</p>') + "</div>" +
+    '<div class="card"><h2>HRMS leave → DomeBox</h2><p class="hint">Approved leave in HRMS is recorded in DomeBox, so days on leave are not counted as late work in DomeBox scores. Leave already in DomeBox is skipped.</p>' +
+      (H && D ? '<div class="row"><div class="fld" style="max-width:200px"><label>Month</label><input type="month" id="lvM" value="' + today().slice(0, 7) + '"></div><div style="flex:0"><button class="btn ghost" id="lvLoad">Check</button></div></div><div id="lvOut"></div>' : '<p class="mutedc">Sign in to both to use this.</p>') + "</div>" +
+    '<div class="card"><h2>ERP → DomeBox tasks</h2><p class="hint">Open any submitted document — a material request, purchase order, sales order, work order or an unpaid invoice — and press <b>Assign in DomeBox</b>. The task carries the document’s items and due date, and the document shows who it went to.</p>' +
+      recentTasks() + "</div>";
+  wireConnections();
+}
+function recentTasks() {
+  var t = MAXDB.all("erp_sync").filter(function (s) { return s.kind === "task"; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 10);
+  if (!t.length) return "";
+  return '<div class="tbl-wrap"><table><tr><th>Sent</th><th>Document</th><th>Task</th><th>To</th><th>Due</th></tr>' + t.map(function (x) {
+    return "<tr><td>" + esc(new Date(x.at).toLocaleDateString("en-IN")) + '</td><td><a href="#/form/' + x.dt + "/" + encodeURIComponent(x.doc) + '">' + esc(x.doc) + "</a></td><td>" + esc(x.title) + "</td><td>" + esc(x.assigneeName) + "</td><td>" + esc(x.due || "") + "</td></tr>";
+  }).join("") + "</table></div>";
+}
+function wireConnections() {
+  var on = function (id, fn) { var e = $(id); if (e) e.onclick = fn; };
+  var signInBtn = function (p, sys, errId) {
+    on("#" + p + "In", async function () {
+      var b = $("#" + p + "In"); b.disabled = true; b.textContent = "Signing in…";
+      try {
+        var s = await CX[sys].login($("#" + p + "User").value.trim(), $("#" + p + "Pass").value);
+        CXC = {};
+        if (sys === "HRMS") await useHrmsName(s); else if (s.user && s.user.name && operator() === "operator") MAXUSER.setName(s.user.name);
+        $("#opName").textContent = operator(); viewConnections();
+      } catch (e) { cxErr(errId, e); b.disabled = false; b.textContent = "Sign in"; }
+    });
+    var pass = $("#" + p + "Pass"); if (pass) pass.onkeydown = function (e) { if (e.key === "Enter") $("#" + p + "In").click(); };
+    on("#" + p + "Out", function () { CX[sys].logout(); CXC = {}; viewConnections(); });
+  };
+  signInBtn("h", "HRMS", "#hErr"); signInBtn("d", "DOMEBOX", "#dErr");
+  on("#hUrlSave", function () { var u = $("#hUrl").value.trim(); if (!/^https:\/\//.test(u)) return cxErr("#hErr", "The address must start with https://"); CX.HRMS.setUrl(u); CX.HRMS.logout(); toast("Saved"); viewConnections(); });
+  on("#dUrlSave", function () { var u = $("#dUrl").value.trim(); if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) return cxErr("#dErr", "That is not a DomeBox address. It looks like https://script.google.com/macros/s/…/exec"); CX.DOMEBOX.setUrl(u); CX.DOMEBOX.logout(); toast("Saved"); viewConnections(); });
+  on("#dFind", async function () { try { $("#dUrl").value = await CX.DOMEBOX.discover(); toast("Found — press Save"); } catch (e) { cxErr("#dErr", e); } });
+  on("#payLoad", loadPayroll); on("#teamLoad", loadTeam); on("#lvLoad", loadLeave);
+}
+async function useHrmsName(s) {
+  try {
+    var ws = await hrmsWorkspace(true);
+    var me = (ws.employees || []).filter(function (e) { return (s.emp_code && e.emp_code === s.emp_code) || (e.email && String(e.email).toLowerCase() === String(s.email).toLowerCase()); })[0];
+    MAXUSER.setName(me && me.name ? me.name : s.email);
+  } catch (e) { MAXUSER.setName(s.email); }
+}
+async function loadPayroll() {
+  var m = $("#payM").value; if (!/^\d{4}-\d{2}$/.test(m)) return;
+  cxBusy("#payOut", "Reading payroll from HRMS");
+  try {
+    var ws = await hrmsWorkspace(true);
+    var rows = (ws.payroll || []).filter(function (r) { return String(r.month) === m; });
+    if (!rows.length) { $("#payOut").innerHTML = '<p class="hint">HRMS has no payroll run for ' + esc(m) + " that your account can see.</p>"; return; }
+    var t = payrollTotals(rows), done = payrollPosted(m);
+    var line = function (k, v) { return "<tr><td>" + k + '</td><td class="num">' + money(v) + "</td></tr>"; };
+    $("#payOut").innerHTML = '<div class="tbl-wrap" style="margin-top:10px"><table style="max-width:460px"><tr><th>' + t.n + ' employees</th><th class="num">' + esc(m) + "</th></tr>" +
+      line("Gross pay", t.gross) + line("Employee PF", t.pf) + line("Employee ESI", t.esi) + line("Professional tax", t.pt) + line("TDS", t.tds) + (t.other ? line("Other deductions", t.other) : "") +
+      "<tfoot>" + line("Net pay", t.net) + "</tfoot>" + line("Employer PF", t.pfE) + line("Employer ESI", t.esiE) + "</table></div>" +
+      (done ? '<p class="note">Already posted as <a href="#/form/je/' + encodeURIComponent(done.name) + '">' + esc(done.name) + "</a>" + (done.docstatus ? "" : " (draft)") + ".</p>"
+        : '<div class="actions" style="margin-top:10px"><button class="btn" id="payPost">Make the journal entry</button><span class="hint">It opens as a draft for you to check and submit.</span></div>');
+    var b = $("#payPost"); if (b) b.onclick = function () { PENDING_NEW = payrollJE(m, t); go("#/new/je/draft"); };
+  } catch (e) { cxErr("#payOut", e); }
+}
+async function loadTeam() {
+  cxBusy("#teamOut", "Reading both teams");
+  try {
+    var both = await Promise.all([hrmsWorkspace(true), domeboxUsers(true)]);
+    var emps = activeEmployees(both[0]), dbu = both[1];
+    var have = {}; dbu.forEach(function (u) { if (u.email) have[String(u.email).toLowerCase()] = u; });
+    var noMail = emps.filter(function (e) { return !e.email; });
+    var missing = emps.filter(function (e) { return e.email && !have[String(e.email).toLowerCase()]; });
+    var hrmsMail = {}; emps.forEach(function (e) { if (e.email) hrmsMail[String(e.email).toLowerCase()] = 1; });
+    var extra = dbu.filter(function (u) { return u.active !== false && u.email && !hrmsMail[String(u.email).toLowerCase()]; });
+    var room = Math.max(0, 50 - dbu.filter(function (u) { return u.active !== false; }).length);
+    $("#teamOut").innerHTML = '<p style="margin-top:10px">HRMS: <b>' + emps.length + "</b> active · DomeBox: <b>" + dbu.length + "</b> · in DomeBox already: <b>" + (emps.length - missing.length - noMail.length) + "</b> · room for " + room + " more</p>" +
+      (missing.length ? '<div class="tbl-wrap"><table><tr><th><input type="checkbox" id="tmAll" checked style="width:auto"></th><th>Name</th><th>Email</th><th>Department</th><th>Designation</th><th>DomeBox role</th></tr>' +
+        missing.map(function (e, i) { return '<tr><td><input type="checkbox" data-tm="' + i + '" checked style="width:auto"></td><td>' + esc(e.name) + "</td><td>" + esc(e.email) + "</td><td>" + esc(e.department || "") + "</td><td>" + esc(e.designation || "") +
+          '</td><td><select data-tr="' + i + '"><option>Doer</option><option>HOD</option></select></td></tr>'; }).join("") + "</table></div>" +
+        '<div class="row" style="margin-top:10px"><div class="fld" style="max-width:280px"><label>Starting password for them</label><input id="tmPass" type="text" minlength="8" placeholder="at least 8 characters"></div><div style="flex:0"><button class="btn" id="tmGo">Add to DomeBox</button></div></div>' +
+        '<p class="hint">DomeBox emails each person a welcome; ask them to change the password when they first sign in.</p>' : '<p class="okc">✓ Everyone active in HRMS with an email is already in DomeBox.</p>') +
+      (noMail.length ? '<p class="hint">' + noMail.length + " active employees have no email in HRMS and cannot be added: " + esc(noMail.slice(0, 8).map(function (e) { return e.name; }).join(", ")) + (noMail.length > 8 ? "…" : "") + "</p>" : "") +
+      (extra.length ? '<p class="hint">In DomeBox but not active in HRMS (left, or a different email): ' + esc(extra.map(function (u) { return u.name; }).join(", ")) + ".</p>" : "") +
+      '<div id="tmRes"></div>';
+    var all = $("#tmAll"); if (all) all.onchange = function () { $$("[data-tm]").forEach(function (c) { c.checked = all.checked; }); };
+    var go2 = $("#tmGo"); if (go2) go2.onclick = async function () {
+      var pass = $("#tmPass").value;
+      if (pass.length < 8) return cxErr("#tmRes", "Give a starting password of at least 8 characters.");
+      var pick = $$("[data-tm]").filter(function (c) { return c.checked; }).map(function (c) { var i = +c.getAttribute("data-tm"), e = missing[i];
+        return { row: i + 1, name: e.name, email: e.email, dept: e.department || "", jobProfile: e.designation || "", phone: e.phone || "", role: $('[data-tr="' + i + '"]').value }; });
+      if (!pick.length) return cxErr("#tmRes", "Tick at least one person.");
+      if (pick.length > room) return cxErr("#tmRes", "DomeBox Lite has room for " + room + " more people; you ticked " + pick.length + ".");
+      go2.disabled = true; go2.textContent = "Adding…";
+      try {
+        var res = [];
+        for (var k = 0; k < pick.length; k += 50) { var r = await CX.DOMEBOX.importUsers(pick.slice(k, k + 50), pass); res = res.concat(r.results || []); }
+        var ok = res.filter(function (x) { return x.status === "added"; }), bad = res.filter(function (x) { return x.status !== "added"; });
+        CXC.dbu = null;
+        $("#tmRes").innerHTML = '<div class="note" style="background:var(--ok-bg);color:var(--ok)">Added ' + ok.length + " of " + pick.length + " to DomeBox.</div>" +
+          (bad.length ? errBox(bad.map(function (x) { return x.name + ": " + x.message; }).join("\n")) : "");
+        go2.textContent = "Done";
+      } catch (e) { cxErr("#tmRes", e); go2.disabled = false; go2.textContent = "Add to DomeBox"; }
+    };
+  } catch (e) { cxErr("#teamOut", e); }
+}
+async function loadLeave() {
+  var m = $("#lvM").value; if (!/^\d{4}-\d{2}$/.test(m)) return;
+  cxBusy("#lvOut", "Reading leave from both");
+  try {
+    var both = await Promise.all([hrmsWorkspace(true), domeboxUsers(true), CX.DOMEBOX.leave()]);
+    var ws = both[0], byMail = {}, emp = {};
+    both[1].forEach(function (u) { if (u.email) byMail[String(u.email).toLowerCase()] = u; });
+    (ws.employees || []).forEach(function (e) { emp[e.emp_code] = e; });
+    var there = {}; both[2].forEach(function (l) { there[l.username + "|" + String(l.from).slice(0, 10)] = 1; });
+    var sent = {}; MAXDB.all("erp_sync").forEach(function (s) { if (s.kind === "leave") sent[s.hrmsId] = 1; });
+    var rows = (ws.leave || []).filter(function (l) {
+      return l.status === "Approved" && String(l.from_date || "").slice(0, 7) <= m && String(l.to_date || l.from_date || "").slice(0, 7) >= m;
+    }).map(function (l) {
+      var e = emp[l.emp_code] || {}, u = e.email ? byMail[String(e.email).toLowerCase()] : null;
+      var st = !u ? "not in DomeBox" : (there[u.username + "|" + String(l.from_date).slice(0, 10)] || sent[l.id]) ? "already there" : "to send";
+      return { l: l, e: e, u: u, st: st };
+    });
+    var todo = rows.filter(function (r) { return r.st === "to send"; });
+    $("#lvOut").innerHTML = rows.length ? '<div class="tbl-wrap" style="margin-top:10px"><table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>DomeBox</th></tr>' +
+      rows.map(function (r) { return "<tr><td>" + esc(r.e.name || r.l.emp_code) + "</td><td>" + esc(r.l.type || "") + "</td><td>" + esc(r.l.from_date) + "</td><td>" + esc(r.l.to_date || r.l.from_date) + '</td><td class="num">' + esc(r.l.days || "") + "</td><td>" +
+        (r.st === "to send" ? '<span class="pill info">to send</span>' : r.st === "already there" ? '<span class="pill ok">already there</span>' : '<span class="pill muted">not in DomeBox</span>') + "</td></tr>"; }).join("") + "</table></div>" +
+      (todo.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="lvGo">Send ' + todo.length + " to DomeBox</button></div>" : "") + '<div id="lvRes"></div>'
+      : '<p class="hint">No approved leave in HRMS for ' + esc(m) + ".</p>";
+    var b = $("#lvGo"); if (b) b.onclick = async function () {
+      b.disabled = true; var ok = 0, bad = [];
+      for (var i = 0; i < todo.length; i++) {
+        var r = todo[i]; b.textContent = "Sending " + (i + 1) + " of " + todo.length + "…";
+        try {
+          await CX.DOMEBOX.setLeave(r.u.username, String(r.l.from_date).slice(0, 10), String(r.l.to_date || r.l.from_date).slice(0, 10), (r.l.type || "Leave") + " (from HRMS)");
+          await MAXDB.batch([{ path: "erp_sync/leave-" + vendorDocId(String(r.l.id || uid())), data: { kind: "leave", hrmsId: r.l.id, username: r.u.username, from: r.l.from_date, to: r.l.to_date, at: Date.now() } }]);
+          ok++;
+        } catch (e) { bad.push((r.e.name || r.l.emp_code) + ": " + e.message); }
+      }
+      b.textContent = "Done";
+      $("#lvRes").innerHTML = '<div class="note" style="background:var(--ok-bg);color:var(--ok)">Sent ' + ok + " leave record(s) to DomeBox.</div>" + (bad.length ? errBox(bad.join("\n")) : "");
+    };
+  } catch (e) { cxErr("#lvOut", e); }
+}
+
 /* ----------------------------------------------------------------- boot */
 var redrawT = null;
 function scheduleRedraw() {
@@ -1438,7 +1733,7 @@ async function boot() {
     VIEW.innerHTML = errBox("Could not load the Kitting 360 master (../kitting360/data.json): " + (e.message || e) + "\nOpen MAX ERP through a web server, not as a file — see README.");
     setTitle("Master data missing"); return;
   }
-  ["inv", "grn", "dispatch", "corrections", "vendors", "maxlevel", "erp_gl", "erp_settings", "erp_supplier", "erp_customer", "erp_price", "erp_item_rate"].concat(Object.keys(DT).map(function (k) { return DT[k].coll; }))
+  ["inv", "grn", "dispatch", "corrections", "vendors", "maxlevel", "erp_gl", "erp_settings", "erp_supplier", "erp_customer", "erp_price", "erp_item_rate", "erp_sync"].concat(Object.keys(DT).map(function (k) { return DT[k].coll; }))
     .forEach(function (c) { var first = true; MAXDB.collection(c).onSnapshot(function () { if (first) { first = false; return; } scheduleRedraw(); }); });
   if (SANDBOX && !MAXDB.getSync("erp_settings/main")) {
     try { await resetAll(true); } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not load the sample data: " + (e.message || e)); return; }

@@ -27,7 +27,8 @@ style = re.search(r"<style>.*?</style>", erp, re.S).group(0)
 body = re.search(r"<body>(.*)</body>", erp, re.S).group(1)
 body = body.replace('<div style="margin-top:6px"><a href="../../index.html">← Back to MAX ERP</a></div>', "")
 body = body.replace('<script src="erp.js"></script>', '<script src="shared/maxdb.js"></script>\n<script src="erp.js"></script>')
-assert "shared/maxdb.js" in body and "Back to MAX ERP" not in body
+body = body.replace('<script src="../shared/connectors.js"></script>', '<script src="shared/connectors.js"></script>')
+assert "shared/maxdb.js" in body and "../shared/" not in body and "Back to MAX ERP" not in body
 page = ('<title>MAX ERP Sample</title>\n'
         '<meta name="claude:viewport-fit-sides" content="cover">\n'
         + style + "\n" + CONFIG + body)
@@ -36,6 +37,7 @@ open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
 
 shutil.copy(os.path.join(REPO, "modules/erp/erp.js"), os.path.join(OUT, "erp.js"))
 shutil.copy(os.path.join(REPO, "modules/shared/maxdb.js"), os.path.join(OUT, "shared/maxdb.js"))
+shutil.copy(os.path.join(REPO, "modules/shared/connectors.js"), os.path.join(OUT, "shared/connectors.js"))
 
 # ---- Kitting 360: its own full page, sharing the same local store
 k = open(os.path.join(REPO, "modules/kitting360/index.html"), encoding="utf-8").read()
