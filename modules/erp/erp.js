@@ -1786,6 +1786,9 @@ async function boot() {
   $("#hamb").onclick = function () { $("#sidebar").classList.toggle("open"); };
   if (!window.MAXDB) { VIEW.innerHTML = errBox("The shared database did not load (../shared/maxdb.js)."); return; }
   var ONLINE = MAXDB.mode === "database";
+  // on the DEPL portal the way back is the portal, not the launcher page
+  var back = document.querySelector('.side-foot a[href="../../index.html"]');
+  if (back && window.MAXERP_SUPABASE && window.MAXERP_SUPABASE.portal) { back.href = window.MAXERP_SUPABASE.portal + "#apps"; back.textContent = "← DEPL portal — all apps"; }
   $("#opName").onclick = function (e) {
     e.preventDefault();
     if (ONLINE) { ask("Signed in as " + operator() + ". Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); return; }
