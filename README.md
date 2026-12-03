@@ -61,6 +61,37 @@ ERP falls back to this-browser-only mode, which the shareable sample uses.
 IMS sheet *and* in MAX ERP, stock is counted twice. Pick one place to enter each
 movement.
 
+### The rest of the DEPL suite, inside MAX ERP
+
+The seven modules the portal listed as "coming" are now menu groups in MAX ERP
+(`modules/erp/suite/`), each shown only to people who hold its key in DEPL
+Admin. The database enforces the same keys on every read and write.
+
+| Module (key) | What it does | Connected to |
+|---|---|---|
+| **Sampark** (`sampark`) | OEM delivery schedules (OSC series); schedule adherence (scheduled vs delivered, behind today); 14-day dispatch plan with a kitting check per line; customer statement | Makes the Sales Order from a schedule; measures Delivery Notes; kitting from Kitting 360 |
+| **Jobber** (`jobber`) | Job work out challans (JWO) take stock out; receipts (JWI) bring it back, possibly as a processed item, with rejects; "with jobbers" list flags anything out over a year (GST ITC-04) and exports a CSV | Stock movements; suppliers as jobbers; printable returnable challan |
+| **LabQC** (`qc`) | Inspection plans per item; incoming inspection (QCI) of every goods receipt — readings judged against limits, rejected quantity taken out of usable stock; supplier rejection rates; OEM lab tests (QCT: routine, type, pre-dispatch) | GRNs from Kitting 360 and Purchase Receipts; a passed test issues a test certificate in Doc |
+| **Doc** (`doc`) | Controlled documents with revision history and review dates; test certificates (TC, printable) | Change requests in Badlav; lab tests |
+| **ISO** (`iso`) | Instruments and calibration (history, next due); certificates and licences with expiry warnings; one "due & overdue" list | Assign any of them in DomeBox |
+| **Badlav** (`chg`) | Change requests (CR): raise → approve/reject (Badlav **admin** only, enforced by the database) → implemented, with a dated history; Kitting 360's stock-corrections log | Documents reference their CR |
+| **Tally** (`tally`) | Read-only mirror from Tally's XML export (Day Book, List of Accounts — UTF-16 files read as they are); day book, ledger balances (with Tally's own closing for comparison), Tally vs MAX ERP debtors/creditors reconciliation | Nothing is written to Tally; re-importing a period replaces, never duplicates |
+
+Every suite record can be assigned in DomeBox, carries a company-series number
+where it is a document, and follows Draft → Submitted → Cancelled where it moves
+stock. Shared lookups are read-only: everyone in MAX ERP can see the party
+masters, LabQC sees goods receipts, Badlav sees stock corrections. Sampark's
+reports read Selling's orders and invoices, so Sampark users also need MAX ERP
+view.
+
+**Vendor Analysis** in Kitting 360 now reads the purchase history already in the
+database (`public.expert_purchase_line`, last 90 days) after sign-in, through
+`maxerp_purchase_history()`, instead of files on the website. SKUs are matched to
+purchase items by Kitting 360's own map (`maxerp.sku_purchase_map`) plus exact
+name matches.
+
+SQL: `supabase/maxerp/20261203_maxerp_v2_suite_part1.sql` and `_part2.sql`.
+
 ### One software, one menu
 
 Kitting 360 is not a separate program any more. MAX ERP (`modules/erp/`) has a

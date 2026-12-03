@@ -39,6 +39,7 @@ assert title  # original kept the same look; the artifact gets its own name
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
 
 shutil.copy(os.path.join(REPO, "modules/erp/erp.js"), os.path.join(OUT, "erp.js"))
+shutil.copytree(os.path.join(REPO, "modules/erp/suite"), os.path.join(OUT, "suite"))
 shutil.copy(os.path.join(REPO, "modules/shared/maxdb.js"), os.path.join(OUT, "shared/maxdb.js"))
 shutil.copy(os.path.join(REPO, "modules/shared/connectors.js"), os.path.join(OUT, "shared/connectors.js"))
 shutil.copy(os.path.join(REPO, "tools/sample-artifact/connectors-demo.js"), os.path.join(OUT, "shared/connectors-demo.js"))

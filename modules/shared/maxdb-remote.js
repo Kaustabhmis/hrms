@@ -151,6 +151,8 @@
     clearAll: function () { return Promise.reject(new Error("The shared database cannot be wiped from MAX ERP.")); },
     persistent: function () { return true; },
     master: function () { return getMaster(); },
+    /* Kitting 360 purchase history (Vendor Analysis, item case file): { im, raw, map } */
+    purchase: function () { if (!api._ph) api._ph = ready.then(function () { return rpc("maxerp_purchase_history", { p_days: 90 }); }); return api._ph; },
     me: function () { return clone(me); },
     /* sign-in */
     hasSession: function () { return sb.auth.getSession().then(function (r) { return !!(r.data && r.data.session); }); },

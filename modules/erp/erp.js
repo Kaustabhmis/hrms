@@ -466,9 +466,28 @@ var NAV = [
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
   ["Setup", "k/data", "⚙️ Master Data / Sync"], ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "🏢 Company & Settings"]
 ];
+function canView(mod) {
+  if (!window.MAXDB || MAXDB.mode !== "database") return true;
+  var me = MAXDB.me() || {}, p = me.perms;
+  if (!p) return (mod || "maxerp") === "maxerp";
+  return !!(p[mod || "maxerp"] && p[mod || "maxerp"].view);
+}
+function canAdd(mod) {
+  if (!window.MAXDB || MAXDB.mode !== "database") return true;
+  var me = MAXDB.me() || {}, p = me.perms;
+  if (!p) return (mod || "maxerp") === "maxerp" && !!me.add;
+  return !!(p[mod || "maxerp"] && p[mod || "maxerp"].add);
+}
+function canAdmin(mod) {
+  if (!window.MAXDB || MAXDB.mode !== "database") return true;
+  var me = MAXDB.me() || {}, p = me.perms;
+  return !!(p && p[mod || "maxerp"] && p[mod || "maxerp"].admin);
+}
+function firstAllowed() { var n = NAV.filter(function (x) { return canView(x[3]); })[0]; return n ? n[1] : null; }
 function renderNav(active) {
   var g = null, h = "";
   NAV.forEach(function (n) {
+    if (!canView(n[3])) return;
     if (n[0] !== g) { g = n[0]; if (g) h += '<div class="navgroup">' + esc(g) + "</div>"; }
     h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '">' + esc(n[2]) + "</a>";
   });
@@ -484,12 +503,22 @@ function render() {
     ask("Discard unsaved changes to this " + DT[f.dt].label + "?", { ok: "Discard", danger: true }).then(function (yes) { if (yes) { f.dirty = false; location.hash = target; } });
     return;
   }
+  if (window.MAXSUITE && MAXSUITE.isDirty()) {
+    var target2 = location.hash;
+    SKIP_RENDER = true; history.back();
+    ask("Discard unsaved changes?", { ok: "Discard", danger: true }).then(function (yes) { if (yes) { MAXSUITE.clean(); location.hash = target2; } });
+    return;
+  }
   FORM = null;
   var h = (location.hash || "").replace(/^#\/?/, "") || "dashboard";
   var p = h.split("/").map(decodeURIComponent);
-  if (p[0] === "k") { renderNav("k/" + (p[1] || "home")); $("#sidebar").classList.remove("open"); FORM = null; showK360(p[1] || "home"); return; }
+  if (p[0] === "dashboard" && !canView("maxerp")) { var fa = firstAllowed(); if (fa && fa !== "dashboard") { location.replace("#/" + fa); return; } }
+  if (p[0] === "k") { if (!canView("maxerp")) { location.replace("#/" + (firstAllowed() || "settings")); return; } renderNav("k/" + (p[1] || "home")); $("#sidebar").classList.remove("open"); FORM = null; showK360(p[1] || "home"); return; }
   hideK360();
-  var navKey = p[0] === "list" || p[0] === "new" || p[0] === "form" ? "list/" + p[1] : p[0] === "m" || p[0] === "r" ? p[0] + "/" + p[1] : p[0];
+  // MAX ERP's own screens need MAX ERP permission; suite pages check their own module
+  if (p[0] !== "s" && p[0] !== "dashboard" && !canView("maxerp")) { location.replace("#/" + (firstAllowed() || "dashboard")); return; }
+  var navKey = p[0] === "list" || p[0] === "new" || p[0] === "form" ? "list/" + p[1] : p[0] === "m" || p[0] === "r" || p[0] === "s" ? p[0] + "/" + p[1] : p[0];
+  if (p[0] === "s" && window.MAXSUITE) navKey = MAXSUITE.navKey(p) || navKey;
   if (p[0] === "m" && p[1] === "bom") navKey = "m/products";
   renderNav(navKey);
   $("#sidebar").classList.remove("open");
@@ -507,6 +536,7 @@ function render() {
     else if (p[0] === "r" && REPORTS[p[1]]) REPORTS[p[1]]();
     else if (p[0] === "settings") viewSettings();
     else if (p[0] === "connections") viewConnections();
+    else if (p[0] === "s" && window.MAXSUITE && MAXSUITE.route(p)) { /* handled by a suite module */ }
     else { VIEW.innerHTML = '<div class="card">Not found. <a href="#/dashboard">Go to the dashboard</a></div>'; setTitle("Not found"); }
   } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not show this page: " + (e.message || e)); }
 }
@@ -1511,13 +1541,13 @@ function taskTemplate(dt, d) {
   return { title: t[0].slice(0, 140), due: due, desc: desc };
 }
 function tasksFor(name) { return MAXDB.all("erp_sync").filter(function (s) { return s.kind === "task" && s.doc === name; }); }
-async function assignInDomeBox(dt, d) {
+async function assignInDomeBox(dt, d, tplOverride, link) {
   if (!cxReady("DOMEBOX")) { go("#/connections"); toast("Sign in to DomeBox first"); return; }
   var users;
   try { users = (await domeboxUsers()).filter(function (u) { return u.active !== false; }); }
   catch (e) { showErr(e); return; }
   var me = CX.DOMEBOX.session().user || {};
-  var tpl = taskTemplate(dt, d);
+  var tpl = tplOverride || taskTemplate(dt, d);
   var w = document.createElement("div"); w.className = "dlg-back";
   w.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" style="max-width:520px"><h2 style="margin:0 0 10px;font-size:16px">Assign in DomeBox</h2>' +
     '<div id="tkErr"></div><div class="fld"><label>Task</label><input id="tkTitle" maxlength="140"></div>' +
@@ -1537,7 +1567,7 @@ async function assignInDomeBox(dt, d) {
       var r = await CX.DOMEBOX.createTask({ title: $("#tkTitle").value.trim(), desc: $("#tkDesc").value, assignTo: who, dueDate: $("#tkDue").value, priority: $("#tkPri").value, jobCategory: "MAX ERP" });
       if (r.refused && r.refused.length && !(r.created && r.created.length)) throw new Error(r.refused.map(function (x) { return x.name + ": " + x.reason; }).join("\n"));
       var u = users.filter(function (x) { return x.username === who; })[0] || {};
-      await MAXDB.batch([{ path: "erp_sync/task-" + uid(), data: { kind: "task", dt: dt, doc: d.name, assignee: who, assigneeName: u.name || who, title: $("#tkTitle").value.trim(), due: $("#tkDue").value, at: Date.now(), by: operator(), message: r.message || "" } }]);
+      await MAXDB.batch([{ path: "erp_sync/task-" + uid(), data: { kind: "task", dt: dt, doc: d.name, link: link || "", assignee: who, assigneeName: u.name || who, title: $("#tkTitle").value.trim(), due: $("#tkDue").value, at: Date.now(), by: operator(), message: r.message || "" } }]);
       C = {}; w.remove(); toast("DomeBox task created for " + (u.name || who)); render();
     } catch (e) { $("#tkErr").innerHTML = errBox(e.message || e); b.disabled = false; b.textContent = "Create task"; }
   };
@@ -1578,7 +1608,7 @@ function recentTasks() {
   var t = MAXDB.all("erp_sync").filter(function (s) { return s.kind === "task"; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 10);
   if (!t.length) return "";
   return '<div class="tbl-wrap"><table><tr><th>Sent</th><th>Document</th><th>Task</th><th>To</th><th>Due</th></tr>' + t.map(function (x) {
-    return "<tr><td>" + esc(new Date(x.at).toLocaleDateString("en-IN")) + '</td><td><a href="#/form/' + x.dt + "/" + encodeURIComponent(x.doc) + '">' + esc(x.doc) + "</a></td><td>" + esc(x.title) + "</td><td>" + esc(x.assigneeName) + "</td><td>" + esc(x.due || "") + "</td></tr>";
+    return "<tr><td>" + esc(new Date(x.at).toLocaleDateString("en-IN")) + '</td><td><a href="' + esc(x.link || ("#/form/" + x.dt + "/" + encodeURIComponent(x.doc))) + '">' + esc(x.doc) + "</a></td><td>" + esc(x.title) + "</td><td>" + esc(x.assigneeName) + "</td><td>" + esc(x.due || "") + "</td></tr>";
   }).join("") + "</table></div>";
 }
 function wireConnections() {
@@ -1752,6 +1782,7 @@ function scheduleRedraw() {
   redrawT = setTimeout(function () {
     // never repaint over a form someone is typing into
     if (FORM && (FORM.dirty || FORM.doc.docstatus === 0)) return;
+    if (window.MAXSUITE && MAXSUITE.isEditing()) return;
     // nor over Connections, whose panels hold results fetched from HRMS / DomeBox
     if (/^#\/connections/.test(location.hash)) return;
     var y = window.scrollY; render(); window.scrollTo(0, y);
@@ -1820,6 +1851,7 @@ async function boot() {
     setTitle("Master data missing"); return;
   }
   ["inv", "grn", "dispatch", "corrections", "vendors", "maxlevel", "erp_gl", "erp_settings", "erp_supplier", "erp_customer", "erp_price", "erp_item_rate", "erp_sync"].concat(Object.keys(DT).map(function (k) { return DT[k].coll; }))
+    .concat(window.MAXSUITE ? MAXSUITE.collections() : [])
     .forEach(function (c) { var first = true; MAXDB.collection(c).onSnapshot(function () { if (first) { first = false; return; } scheduleRedraw(); }); });
   if (SANDBOX && !MAXDB.getSync("erp_settings/main")) {
     try { await resetAll(true); } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not load the sample data: " + (e.message || e)); return; }
@@ -1831,5 +1863,36 @@ async function boot() {
 boot();
 
 // exposed for tests and the console
+window.MAXERP_API = {
+  $: $, $$: $$, esc: esc, num: num, r2: r2, r3: r3, money: money, qf: qf, today: today, addDays: addDays, daysBetween: daysBetween,
+  uid: uid, toast: toast, ask: ask, invKey: invKey, keyId: vendorDocId, clone: clone, sum: sum, operator: operator, errBox: errBox,
+  K: K, stockOf: stockOf, nameOf: nameOf, uomOf: uomOf, valRate: valRate, computeKit: computeKit, fgOf: fgOf,
+  suppliers: suppliers, customers: customers, partyList: partyList, findParty: findParty, stateOf: stateOf,
+  docs: docs, getDoc: getDoc, outstanding: outstanding, statusOf: statusOf, statusPill: statusPill, DT: DT, glRows: glRows, partyName: partyName,
+  setTitle: setTitle, go: go, view: function () { return VIEW; }, datalists: datalists, settings: settings, inWords: inWords,
+  canView: canView, canAdd: canAdd, canAdmin: canAdmin, SANDBOX: SANDBOX,
+  reset: function () { C = {}; }, rerender: function () { C = {}; render(); },
+  openNew: function (dt, d) { PENDING_NEW = d; go("#/new/" + dt + "/draft"); }, newDoc: newDoc, lineFor: lineFor, setParty: setParty,
+  assignInDomeBox: assignInDomeBox, tasksFor: tasksFor, domeboxReady: function () { return cxReady("DOMEBOX"); },
+  /* insert menu entries before Setup: [group, route, label, module] */
+  addNav: function (entries) { var at = NAV.findIndex(function (n) { return n[0] === "Setup"; }); NAV.splice(at < 0 ? NAV.length : at, 0, ...entries); },
+  /* stock movement ops (Kitting 360 inv records) for a {sku: delta} map */
+  stockOps: function (ops, deltas, source, ref) {
+    var ts = Date.now();
+    Object.keys(deltas).forEach(function (sku) { if (!deltas[sku]) return; ops.push({ path: "inv/" + invKey(sku), data: { sku: String(sku), qty: r3(stockOf(sku) + deltas[sku]), ts: ts, source: source || "MAX ERP", ref: ref || "" } }); });
+  },
+  /* a document number: the company series in the shared database, a local counter otherwise */
+  nextName: async function (doctype, prefix, ops) {
+    if (MAXDB.mode === "database") { var r = await MAXDB.sb.rpc("maxerp_next_code", { p_doctype: doctype }); if (r.error) throw new Error(r.error.message); return r.data; }
+    var y = today().slice(0, 4), key = prefix + "-" + y, cur = MAXDB.getSync("erp_series/" + key) || { n: 0 }, n = num(cur.n) + 1;
+    var pend = ops.filter(function (o) { return o.path === "erp_series/" + key; }).pop(); if (pend) n = num(pend.data.n) + 1;
+    ops.push({ path: "erp_series/" + key, data: { n: n } }); return key + "-" + String(n).padStart(5, "0");
+  },
+  printHTML: function (title, html) {
+    var s = settings();
+    $("#printArea").innerHTML = '<div style="border-bottom:2px solid #0b3d91;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between"><div><div style="font-size:18px;font-weight:800;color:#0b3d91">' + esc(s.company) + "</div><div>" + esc(s.address) + "</div>" + (s.gstin ? "<div>GSTIN: " + esc(s.gstin) + "</div>" : "") + '</div><div style="font-size:16px;font-weight:700">' + esc(title) + "</div></div>" + html;
+    window.print();
+  }
+};
 window.MAXERP = { K: K, DT: DT, stockOf: stockOf, statusOf: statusOf, outstanding: outstanding, computeKit: computeKit, balances: balances, glRows: glRows, docs: docs, inWords: inWords, gstSplit: gstSplit, reset: function () { C = {}; } };
 })();
