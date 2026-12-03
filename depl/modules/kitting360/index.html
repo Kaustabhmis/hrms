@@ -2302,7 +2302,10 @@ function renderItemMaster(){ var host=document.getElementById("imOut"); if(!host
     return '<details class="card" style="padding:10px 12px;margin-bottom:8px"><summary style="font-weight:700;cursor:pointer">'+esc(it)+' <span class="mini">· '+sups.length+' supplier(s) · '+fmt(totQ)+' recd</span></summary><div style="margin-top:8px">'+(trend?('<div class="mini" style="margin-bottom:4px">Monthly avg rate</div><div style="margin-bottom:8px;display:flex;gap:5px;flex-wrap:wrap">'+trend+'</div>'):'')+'<div class="tablewrap"><table><tr><th>Supplier / Vendor</th><th class="num">Qty</th><th class="num">Bills</th><th class="num">Last ₹</th><th class="num">Min ₹</th><th class="num">Max ₹</th><th class="num">Avg ₹</th></tr>'+supRows+'</table></div></div></details>'; }).join("");
   host.innerHTML=cards;
 }
-fetch("im.json").then(function(r){ return r.ok?r.json():null; }).then(function(d){ if(d){ IMDATA=d; var act=document.querySelector("#stockSubnav .subtab.active"); if(act&&act.getAttribute("data-sub")==="master") renderItemMaster(); } }).catch(function(){});
+/* MAX ERP: purchase history from the shared database (after sign-in) when there is one, else the files */
+function MAXPH(part,file){ if(window.MAXDB&&window.MAXDB.purchase){ return window.MAXDB.purchase().then(function(d){ return d?d[part]:null; }).catch(function(){ return null; }); }
+  return fetch(file).then(function(r){ return r.ok?r.json():null; }); }
+MAXPH("im","im.json").then(function(d){ if(d){ IMDATA=d; var act=document.querySelector("#stockSubnav .subtab.active"); if(act&&act.getAttribute("data-sub")==="master") renderItemMaster(); } }).catch(function(){});
 
 /* ===== CONNECT Item Master latest rate + suppliers into the system ===== */
 var SKU2IM=null;
@@ -2323,7 +2326,7 @@ renderCaseFile = function(){ _origRenderCaseFile(); var body=$("#skuBody"); if(!
 };
 function imConnectReady(){ return !!(SKU2IM&&IMDATA&&IMDATA.items); }
 function imApplyConnection(){ try{ if(typeof afterStockChange==="function") afterStockChange(); }catch(e){} var m=$("#skuModal"); if(m&&m.classList.contains("show")) renderCaseFile(); }
-fetch("immap.json").then(function(r){ return r.ok?r.json():null; }).then(function(d){ if(d) SKU2IM=d; }).catch(function(){});
+MAXPH("map","immap.json").then(function(d){ if(d) SKU2IM=d; }).catch(function(){});
 var _imWait=setInterval(function(){ if(imConnectReady()){ clearInterval(_imWait); imApplyConnection(); } },500);
 setTimeout(function(){ try{clearInterval(_imWait);}catch(e){} },20000);
 
@@ -2394,7 +2397,7 @@ function cfDownloadPdf(){ if(!(window.jspdf&&window.jspdf.jsPDF)){ toast("PDF en
   if(mrows.length){ doc.autoTable({ startY:(doc.lastAutoTable.finalY||150)+16, head:[["Month","Vendor (tier)","Qty received"]], body:mrows, styles:{fontSize:8,cellPadding:3}, headStyles:{fillColor:[15,118,110],textColor:255}, columnStyles:{2:{halign:"right"}} }); }
   saveFile("ItemHistory_"+String(d.sku).replace(/[^A-Za-z0-9_-]/g,"_")+".pdf", doc.output("blob"));
 }
-fetch("im_raw.json").then(function(r){ return r.ok?r.json():null; }).then(function(d){ if(d){ IMRAW=d; var m=$("#skuModal"); if(m&&m.classList.contains("show")) renderCaseFile(); } }).catch(function(){});
+MAXPH("raw","im_raw.json").then(function(d){ if(d){ IMRAW=d; var m=$("#skuModal"); if(m&&m.classList.contains("show")) renderCaseFile(); } }).catch(function(){});
 
 /* ===== ITEM MASTER + CASE FILE v3: pro PDF, L-tiers, ranged, per-item download, live merge ===== */
 function fmtNum(n){ return (Math.round(Number(n)||0)).toLocaleString("en-IN"); }
