@@ -57,9 +57,15 @@ Files: `modules/shared/maxerp-config.js` (project URL + public key),
 (the database store); SQL in `supabase/maxerp/`. Without `maxerp-config.js` MAX
 ERP falls back to this-browser-only mode, which the shareable sample uses.
 
-**Until the IMS import stops:** if stores keep entering the same receipts in the
-IMS sheet *and* in MAX ERP, stock is counted twice. Pick one place to enter each
-movement.
+**One place to enter stock: MAX ERP.** The IMS is frozen at a cut-over (3 Dec
+2026, 18:19 IST, in `maxerp.config`). Stock = the IMS as it stood then + every
+movement entered in MAX ERP (Purchase Receipts, Delivery Notes, Kitting 360 GRN,
+Dispatch and Stock Correction, Jobber, LabQC rejections). Anything added to the
+IMS tables later — a sheet import, say — is ignored for stock and listed under
+*Stock → IMS After Cut-over* (the dashboard warns when there is any), so nothing
+is counted twice. Stores should stop entering movements in the IMS sheet. If
+physical stock has moved since the last IMS import (28 Nov), count it and post
+the differences through Stock Correction.
 
 ### The rest of the DEPL suite, inside MAX ERP
 
