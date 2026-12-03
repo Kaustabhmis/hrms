@@ -461,7 +461,7 @@ var NAV = [
   ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
   ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 Bill of Materials"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
-  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"],
+  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"],
   ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
   ["Setup", "k/data", "⚙️ Master Data / Sync"], ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "🏢 Company & Settings"]
@@ -542,6 +542,19 @@ function render() {
 }
 
 /* -------------------------------------------------------------- dashboard */
+/* IMS rows added after the cut-over are ignored for stock: show them so nothing real is lost */
+function imsAfterCutover() {
+  if (!window.MAXDB || MAXDB.mode !== "database") return Promise.resolve(null);
+  return MAXDB.sb.rpc("maxerp_ims_after_cutover").then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+}
+function showImsLate() {
+  var box = $("#imsLate"); if (!box) return;
+  imsAfterCutover().then(function (d) {
+    var n = d ? num(d.inward) + num(d.consumption) : 0;
+    if (n && $("#imsLate")) $("#imsLate").innerHTML = '<div class="err" style="background:var(--warn-bg);color:#6b4e00;border-color:#f1d79a"><b>' + n + " entr" + (n === 1 ? "y was" : "ies were") +
+      " added to the IMS after the cut-over</b> — they are not counted in stock. <a href=\"#/r/ims-late\">See them</a> and enter any real movement in MAX ERP.</div>";
+  }).catch(function () {});
+}
 function viewDashboard() {
   setTitle("Dashboard");
   var so = docs("so").filter(function (d) { return d.docstatus === 1; });
@@ -560,6 +573,7 @@ function viewDashboard() {
   recent.sort(function (a, b) { return num(b.d.modified) - num(a.d.modified); });
   VIEW.innerHTML =
     '<div class="note">Kitting 360 is the master: items, BOMs, stock and vendors come from it, and every receipt or delivery posted here lands in Kitting 360 as a GRN or a dispatch. <a href="#/k/home">Kitting dashboard →</a></div>' +
+    (K.meta && K.meta.cutover ? '<div class="note"><b>One place for stock: MAX ERP.</b> Stock is the IMS as it stood at ' + esc(new Date(K.meta.cutover).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })) + ', plus every receipt, issue, dispatch and correction entered here. Enter all stock movements in MAX ERP (Kitting 360 GRN, Dispatch and Stock Correction are part of it), not in the IMS sheet.</div><div id="imsLate"></div>' : "") +
     (SANDBOX ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Sample company.</b> Customers, suppliers, prices and documents here are made up for trying the system; items, BOMs and stock are the real Kitting 360 master. Everything you do stays in your own browser. <a href="#/settings">Reset the sample</a></div>' : "") +
     '<div class="grid kpis" style="margin-bottom:14px">' +
       kpi(openSO.length, "Open sales orders", "#/list/so") + kpi(qf(toDeliverQty), "Fans to deliver", "#/kitting", toDeliverQty ? "warn" : "") +
@@ -577,6 +591,7 @@ function viewDashboard() {
     '<div class="card"><h2>Recent documents</h2>' + (recent.length ? '<div class="tbl-wrap"><table><tr><th>Document</th><th>Type</th><th>Party</th><th>Date</th><th class="num">Amount</th><th>Status</th></tr>' +
       recent.slice(0, 12).map(function (r) { return '<tr class="click" onclick="location.hash=\'#/form/' + r.dt + "/" + encodeURIComponent(r.d.name) + '\'"><td>' + esc(r.d.name) + "</td><td>" + esc(DT[r.dt].label) + "</td><td>" + esc(r.d.partyName || r.d.model || "") + "</td><td>" + esc(r.d.date) + '</td><td class="num">' + (r.d.grand != null ? money(r.d.grand) : r.d.amount != null ? money(r.d.amount) : "") + "</td><td>" + statusPill(statusOf(r.dt, r.d)) + "</td></tr>"; }).join("") +
       "</table></div>" : '<p class="hint">Nothing yet. Add a customer and a sales order to begin.</p>') + "</div>";
+  showImsLate();
 }
 
 /* --------------------------------------------------- demand vs kitting */
@@ -1152,6 +1167,20 @@ function balances(to) {
 }
 function dateFilter(id, from, to) { return '<div class="row" style="margin-bottom:10px">' + (from !== null ? '<div class="fld" style="max-width:180px"><label>From</label><input type="date" id="' + id + 'F" value="' + (from || "") + '"></div>' : "") + '<div class="fld" style="max-width:180px"><label>To</label><input type="date" id="' + id + 'T" value="' + (to || today()) + '"></div></div>'; }
 var REPORTS = {
+  "ims-late": function () {
+    setTitle("IMS After Cut-over");
+    if (!window.MAXDB || MAXDB.mode !== "database") { VIEW.innerHTML = '<div class="card"><p class="hint">Only on the shared database: there the IMS is frozen at a cut-over and MAX ERP is the one place to enter stock.</p></div>'; return; }
+    VIEW.innerHTML = '<div class="card">Reading the IMS…</div>';
+    imsAfterCutover().then(function (d) {
+      var rows = (d && d.rows) || [];
+      VIEW.innerHTML = '<div class="card"><h2>Entries added to the IMS after the cut-over</h2><p class="hint">MAX ERP is the one place for stock movements. Stock counts the IMS only up to ' +
+        esc(d && d.cutover ? new Date(d.cutover).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—") +
+        ". Anything below was added to the IMS later (for example by a sheet import) and is <b>not</b> in stock. If it is a real receipt or issue that is not already in MAX ERP, enter it there — as a GRN or Purchase Receipt, a dispatch or Delivery Note, or a Stock Correction — and stop entering it in the IMS sheet.</p>" +
+        (rows.length ? '<div class="tbl-wrap"><table><tr><th>Added</th><th>Type</th><th>SKU</th><th>Item</th><th class="num">Qty</th><th>Source</th></tr>' +
+          rows.map(function (r) { return "<tr><td>" + esc(new Date(r.at).toLocaleString("en-IN")) + "</td><td>" + (r.kind === "inward" ? "Inward" : "Consumption") + "</td><td>" + esc(r.sku) + "</td><td>" + esc(nameOf(r.sku)) + '</td><td class="num">' + qf(r.qty) + "</td><td>" + esc(r.source || "") + "</td></tr>"; }).join("") + "</table></div>"
+          : '<p class="okc">✓ Nothing has been added to the IMS since the cut-over.</p>') + "</div>";
+    }).catch(function (e) { VIEW.innerHTML = errBox(e.message || String(e)); });
+  },
   "stock-balance": function () {
     setTitle("Stock Valuation");
     var rows = Object.keys(K.comps).map(function (s) { var st = stockOf(s); return { s: s, st: st, v: Math.max(0, st) * valRate(s) }; }).sort(function (a, b) { return b.v - a.v; });
