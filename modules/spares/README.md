@@ -74,7 +74,21 @@ person out on every device.
 
 ---
 
-## Launching it
+## The ready-made way (recommended)
+
+`readymade/spare-management.zip` (also unpacked in `readymade/spare-management/`)
+is the whole system as **two files to paste into one Apps Script project**:
+`Code.gs` (the backend) and `Index.html` (the register). The web app's own
+address opens the register, so there's nothing to host and no URL to configure.
+The Google account that runs `setup()` becomes the owner. Follow `SETUP.txt`
+inside: create project → paste two files → run `setup` → deploy → open the link.
+
+Those files are generated: after changing anything here, run
+`node apps-script/spares/build-readymade.js` to rebuild them. The sections below
+are the longer route, with the register hosted separately. That suits a company
+web server, or when you want the register at your own address.
+
+## Launching it (hosted separately)
 
 About 20 minutes, once. Use the Google account that should **own the data and
 send the mail**, for example the production@ mailbox. Mail goes out from this
@@ -266,6 +280,7 @@ Sheet copy, reader.
 
 ```bash
 node apps-script/spares/dev/e2e.js
+node apps-script/spares/dev/e2e-readymade.js
 ```
 
 The end-to-end run: the real register in Chromium against the emulator, as the

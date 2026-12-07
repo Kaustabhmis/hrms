@@ -17,6 +17,13 @@
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === 'health' || p.health !== undefined) return json_(health_());
+  // The ready-made project carries the register itself as Index.html, so the
+  // web app address opens the register — no separate hosting needed.
+  try {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('Spare Management System')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+  } catch (err) { /* no Index.html: this project is the API only */ }
   return HtmlService.createHtmlOutput(
     '<!doctype html><meta charset="utf-8"><title>Spare Management API</title>' +
     '<body style="font:15px system-ui;padding:32px;max-width:640px">' +
@@ -41,6 +48,27 @@ function doPost(e) {
   }
 }
 
+/* The same requests, from the register when Apps Script serves it
+   (google.script.run). Takes and returns JSON text. */
+function api(text) {
+  var req;
+  try { req = JSON.parse(text || '{}'); }
+  catch (err) { return JSON.stringify({ ok: false, code: 'invalid_argument', message: 'The request was not JSON.' }); }
+  try {
+    var out = route_(req || {});
+    out.ok = true;
+    return JSON.stringify(out);
+  } catch (err) {
+    var code = err.spmCode || 'internal';
+    if (code === 'internal') console.error(err && err.stack || err);
+    return JSON.stringify({ ok: false, code: code, message: (err && err.message) || String(err) });
+  }
+}
+
+function serviceUrl_() {
+  try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -48,7 +76,7 @@ function json_(obj) {
 function health_() {
   return { ok: true, service: 'spare-management', version: SPM.VERSION,
            configured: !!prop_('TOKEN_SECRET') && !!prop_('SHEET_ID'),
-           reader: !!prop_('ANTHROPIC_API_KEY') };
+           reader: !!prop_('ANTHROPIC_API_KEY'), appUrl: serviceUrl_() };
 }
 
 /* Actions that change something run one at a time under the script lock,
@@ -80,7 +108,7 @@ function run_(action, req) {
     throw fail_('must_change_password', 'Choose your own password first.');
 
   switch (action) {
-    case 'me':                return { me: publicMember_(me), rev: currentRev_(), reader: !!prop_('ANTHROPIC_API_KEY') };
+    case 'me':                return { me: publicMember_(me), rev: currentRev_(), reader: !!prop_('ANTHROPIC_API_KEY'), appUrl: serviceUrl_() };
     case 'changePassword':    return changePassword_(me, req.oldPassword, req.newPassword);
     case 'signOutEverywhere': return signOutEverywhere_(me);
     case 'pull':              return pull_(me, req.colls);

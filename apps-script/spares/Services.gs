@@ -38,9 +38,9 @@ function setup() {
 
   var lines = ['Spare Management backend ' + SPM.VERSION + ' is set up.',
                'Data spreadsheet: ' + ss_().getUrl()];
-  var email = normEmail_(SPM.OWNER_EMAIL);
+  var email = ownerEmail_();
   if (!email) {
-    lines.push('OWNER_EMAIL is empty in Config.gs — fill it in and run setup() again to create the first account.');
+    lines.push('Could not tell who you are. Put your address in OWNER_EMAIL in the settings at the top and run setup() again.');
   } else if (findMember_(email)) {
     lines.push('Owner account ' + email + ' already exists (password unchanged).');
   } else {
@@ -53,15 +53,22 @@ function setup() {
     lines.push('Owner account created: ' + email);
     lines.push('ONE-TIME PASSWORD: ' + temp + '   (you will be asked to change it at first sign-in)');
   }
-  lines.push('Next: Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone).');
+  lines.push('Next: Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone), then open the Web app URL.');
   lines.forEach(function (l) { Logger.log(l); });
   return lines.join('\n');
 }
 
 /* If the owner's password is lost: run this from the editor. It prints a new
    one-time password for OWNER_EMAIL and signs that account out everywhere. */
+/* OWNER_EMAIL if set, otherwise the Google account running setup(). */
+function ownerEmail_() {
+  var e = normEmail_(SPM.OWNER_EMAIL);
+  if (e) return e;
+  try { return normEmail_(Session.getEffectiveUser().getEmail()); } catch (err) { return ''; }
+}
+
 function resetOwnerPassword() {
-  var m = findMember_(SPM.OWNER_EMAIL);
+  var m = findMember_(ownerEmail_());
   if (!m) { Logger.log('No account for OWNER_EMAIL. Run setup() first.'); return; }
   var temp = randomPassword_();
   m.salt = Utilities.getUuid();

@@ -288,9 +288,12 @@ function removeMember_(me, email) {
 }
 
 function sendInvite_(m, temp, appUrl) {
+  // Inside the Apps Script page the browser's own address is an internal
+  // googleusercontent one; the web app URL is the one to send.
+  var link = (appUrl && /^https?:/.test(appUrl) && !/googleusercontent/.test(appUrl)) ? appUrl : serviceUrl_();
   var body = 'Hello ' + m.name + ',\n\n' +
     'You have been given access to the DEPL Spare Management register.\n\n' +
-    (appUrl ? 'Open: ' + appUrl + '\n' : '') +
+    (link ? 'Open: ' + link + '\n' : '') +
     'Email: ' + m.email + '\n' +
     'One-time password: ' + temp + '\n\n' +
     'You will be asked to choose your own password when you first sign in.\n';

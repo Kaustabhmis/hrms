@@ -165,7 +165,15 @@ function createGas(opts) {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (t) => ({ _text: t, setMimeType() { return this; }, getContent() { return this._text; } })
     },
-    HtmlService: { createHtmlOutput: (h) => ({ _html: h, getContent() { return this._html; } }) },
+    HtmlService: {
+      createHtmlOutput: (h) => ({ _html: h, getContent() { return this._html; } }),
+      createHtmlOutputFromFile: (name) => {
+        if (!opts.htmlFiles || !opts.htmlFiles[name]) throw new Error('No HTML file ' + name);
+        const page = { _html: fs.readFileSync(opts.htmlFiles[name], 'utf8'), getContent() { return this._html; },
+                       setTitle() { return page; }, addMetaTag() { return page; } };
+        return page;
+      }
+    },
     MailApp: {
       sendEmail: (o) => { state.mail.push(o); },
       getRemainingDailyQuota: () => 100
@@ -178,15 +186,16 @@ function createGas(opts) {
         return { getResponseCode: () => r.status, getContentText: () => r.body };
       }
     },
-    Session: { getScriptTimeZone: () => 'Asia/Kolkata' },
-    ScriptApp: { getProjectTriggers: () => [], WeekDay: { SUNDAY: 'SUNDAY' } }
+    Session: { getScriptTimeZone: () => 'Asia/Kolkata',
+               getEffectiveUser: () => ({ getEmail: () => opts.effectiveUser || '' }) },
+    ScriptApp: { getProjectTriggers: () => [], WeekDay: { SUNDAY: 'SUNDAY' },
+                 getService: () => ({ getUrl: () => (opts.serviceUrl ? opts.serviceUrl() : 'https://script.google.com/macros/s/TEST/exec') }) }
   };
 
   const ctx = vm.createContext(g);
   const dir = path.join(__dirname, '..');
-  ['Config.gs', 'Auth.gs', 'Store.gs', 'Services.gs', 'Code.gs'].forEach((f) => {
-    vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
-  });
+  const files = opts.files || ['Config.gs', 'Auth.gs', 'Store.gs', 'Services.gs', 'Code.gs'].map((f) => path.join(dir, f));
+  files.forEach((f) => { vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: path.basename(f) }); });
   return { ctx, state };
 }
 

@@ -21,11 +21,21 @@ const { createGas } = require('./gas-mock');
 
 function startEmulator(opts) {
   opts = opts || {};
-  const { ctx, state } = createGas({ log: opts.quiet ? () => {} : (m) => console.log('[setup] ' + m), fetch: opts.fetch });
-  ctx.SPM.OWNER_EMAIL = opts.ownerEmail || 'owner@example.com';
+  const root = path.join(__dirname, '..', '..', '..');
+  let port = 0;
+  const ready = opts.readymade ? path.join(root, 'readymade', 'spare-management') : null;
+  const { ctx, state } = createGas({
+    log: opts.quiet ? () => {} : (m) => console.log('[setup] ' + m), fetch: opts.fetch,
+    // Ready-made: the generated single Code.gs, the owner is whoever runs
+    // setup(), and the web app serves Index.html at its own address.
+    files: ready ? [path.join(ready, 'Code.gs')] : undefined,
+    htmlFiles: ready ? { Index: path.join(ready, 'Index.html') } : undefined,
+    effectiveUser: opts.ownerEmail || 'owner@example.com',
+    serviceUrl: () => 'http://127.0.0.1:' + port + '/exec'
+  });
+  if (!ready) ctx.SPM.OWNER_EMAIL = opts.ownerEmail || 'owner@example.com';
   const report = ctx.setup();
   const temp = (report.match(/ONE-TIME PASSWORD: (\S+)/) || [])[1];
-  const root = path.join(__dirname, '..', '..', '..');
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
                   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
 
@@ -36,6 +46,16 @@ function startEmulator(opts) {
       if (req.method === 'OPTIONS') { res.writeHead(405); res.end(); return; } // Apps Script cannot do preflight either
       if (req.method === 'GET') {
         const out = ctx.doGet({ parameter: Object.fromEntries(url.searchParams) });
+        if (out._html !== undefined && ready) {
+          // What Apps Script injects into its pages: google.script.run.
+          // Here it is a stand-in that carries the call to /api.
+          const shim = '<script>window.google={script:{get run(){var ok=function(){},bad=function(){};var r={' +
+            'withSuccessHandler:function(f){ok=f;return r;},withFailureHandler:function(f){bad=f;return r;},' +
+            'api:function(t){fetch("/api",{method:"POST",body:t}).then(function(x){return x.text();}).then(ok,bad);}};return r;}}};</script>';
+          res.writeHead(200, { 'Content-Type': 'text/html' });
+          res.end(shim + out.getContent());
+          return;
+        }
         res.writeHead(200, { 'Content-Type': out._text !== undefined ? 'application/json' : 'text/html' });
         res.end(out.getContent());
         return;
@@ -50,6 +70,12 @@ function startEmulator(opts) {
       });
       return;
     }
+    if (url.pathname === '/api' && req.method === 'POST' && ready) {
+      let body = '';
+      req.on('data', (c) => { body += c; });
+      req.on('end', () => { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end(ctx.api(body)); });
+      return;
+    }
     let file = path.normalize(path.join(root, decodeURIComponent(url.pathname)));
     if (!file.startsWith(root)) { res.writeHead(403); res.end(); return; }
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
@@ -61,6 +87,7 @@ function startEmulator(opts) {
   });
   return new Promise((resolve) => {
     server.listen(opts.port || 0, '127.0.0.1', () => {
+      port = server.address().port;
       resolve({ server, ctx, state, port: server.address().port, ownerEmail: ctx.SPM.OWNER_EMAIL, ownerPassword: temp });
     });
   });
@@ -69,10 +96,11 @@ function startEmulator(opts) {
 module.exports = { startEmulator };
 
 if (require.main === module) {
-  const port = Number(process.argv[2]) || 8787;
-  startEmulator({ port }).then((em) => {
-    console.log('\nSpare Management emulator running.');
-    console.log('  Register:  http://localhost:' + em.port + '/modules/spares/');
+  const readymade = process.argv.includes('--readymade');
+  const port = Number(process.argv.find((a) => /^\d+$/.test(a))) || 8787;
+  startEmulator({ port, readymade }).then((em) => {
+    console.log('\nSpare Management emulator running' + (readymade ? ' (ready-made project)' : '') + '.');
+    console.log('  Register:  http://localhost:' + em.port + (readymade ? '/exec' : '/modules/spares/'));
     console.log('  API URL:   http://localhost:' + em.port + '/exec   (paste this on the Connect screen)');
     console.log('  Owner:     ' + em.ownerEmail + '   one-time password: ' + em.ownerPassword + '\n');
   });

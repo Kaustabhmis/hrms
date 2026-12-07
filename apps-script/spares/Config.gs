@@ -1,7 +1,8 @@
 /* ==========================================================================
  * SPARE MANAGEMENT SYSTEM — Google Apps Script backend
  *
- * Edit the three lines marked ✏️ before running setup() for the first time.
+ * Nothing has to be edited: run setup(), then deploy. The lines marked ✏️
+ * are worth a look.
  * Everything else is read from Script Properties, which setup() fills in.
  *
  * Secrets never live in this file:
@@ -13,9 +14,9 @@
 var SPM = {
   VERSION: '1.0.0',
 
-  /* ✏️ The first owner. setup() creates this account and prints a one-time
-     password in the execution log. Use the address of the person who will
-     approve and release material (the "amitabha" seat). */
+  /* The first owner — the approver who releases material (the "amitabha"
+     seat). Leave it empty and it is YOU: the Google account that runs
+     setup(). setup() prints this account's one-time password in the log. */
   OWNER_EMAIL: '',
   OWNER_NAME: 'Amitabha Dey',
   OWNER_SEAT: 'amitabha',

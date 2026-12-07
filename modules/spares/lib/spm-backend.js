@@ -62,6 +62,12 @@
   };
   if (cfg.apiUrl && !cfg.mode) cfg.mode = 'remote';
 
+  /* Served by Apps Script itself (the ready-made project): the register and
+     its backend are one web app, reached through google.script.run. */
+  var GAS = !!(global.google && global.google.script && global.google.script.run);
+  if (GAS) { cfg.mode = 'remote'; cfg.lockedUrl = true; cfg.apiUrl = 'apps-script'; }
+  var serviceUrl = '';
+
   var me = null;          // the signed-in account, as the server reports it
   var readerInfo = null;  // image limits when Claude reading is configured
   var token = localStorage.getItem(TOKEN_KEY) || '';
@@ -72,17 +78,27 @@
 
   function looksLikeGoogleLogin(t) { return /accounts\.google\.com|ServiceLogin|<title>Sign in/i.test(t || ''); }
 
+  function gasSend(body) {
+    return new Promise(function (resolve, reject) {
+      global.google.script.run
+        .withSuccessHandler(function (text) { resolve({ status: 200, text: String(text) }); })
+        .withFailureHandler(function () { reject(new Error('unreachable')); })
+        .api(JSON.stringify(body));
+    });
+  }
+
   function remoteCall(action, args) {
     var body = { action: action, token: token };
     Object.keys(args || {}).forEach(function (k) { body[k] = args[k]; });
-    return fetch(cfg.apiUrl, {
+    var sent = GAS ? gasSend(body) : fetch(cfg.apiUrl, {
       method: 'POST', redirect: 'follow', cache: 'no-store',
       // text/plain keeps this a "simple" request: Apps Script cannot answer
       // a CORS preflight, so a JSON content type would never get through.
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body)
-    }).then(function (r) {
-      return r.text().then(function (t) {
+    }).then(function (r) { return r.text().then(function (t) { return { status: r.status, text: t }; }); });
+    return sent.then(function (r) {
+      return (function (t) {
         var j;
         try { j = JSON.parse(t); } catch (e) {
           throw err('server_unavailable', looksLikeGoogleLogin(t)
@@ -90,8 +106,9 @@
             : 'The backend did not answer properly (HTTP ' + r.status + '). Check the web app URL.');
         }
         if (!j.ok) throw err(j.code || 'internal', j.message || 'The request failed.');
+        if (j.appUrl) serviceUrl = j.appUrl;
         return j;
-      });
+      })(r.text);
     }, function () {
       throw err('server_unavailable', 'Could not reach the backend. Check the internet connection.');
     }).then(null, function (e) {
@@ -526,7 +543,7 @@
       remoteCall('login', { email: email.value, password: password }).then(function (r) {
         localStorage.setItem('spm.lastEmail', r.me.email);
         token = r.token; localStorage.setItem(TOKEN_KEY, token);
-        if (started) { location.reload(); return; }
+        if (started) { hardReload(); return; }
         if (r.me.mustChange) { showChangePassword(password); return; }
         return enter();
       }).then(null, function (e) { busy(b, false, 'Sign in'); msg(e.message || 'Could not sign in.', 'err'); });
@@ -574,9 +591,15 @@
     showSignIn(message || 'Your sign-in has ended. Please sign in again.');
   }
 
+  function hardReload() {
+    // Inside the Apps Script page the register sits in Google's frame, which
+    // does not survive a reload of its own: open the web app afresh instead.
+    if (GAS && serviceUrl) { try { global.top.location.href = serviceUrl; return; } catch (e) {} }
+    location.reload();
+  }
   function signOut() {
     token = ''; localStorage.removeItem(TOKEN_KEY);
-    location.reload();
+    hardReload();
   }
 
   /* ---- after sign-in ---- */
