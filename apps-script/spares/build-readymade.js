@@ -118,7 +118,91 @@ const zip = path.join(repo, 'readymade', 'spare-management.zip');
 try { fs.unlinkSync(zip); } catch (e) {}
 execFileSync('zip', ['-qr', zip, 'spare-management'], { cwd: path.join(repo, 'readymade') });
 
+/* ---- the Netlify package: the register as a static site + the backend ---- */
+const net = path.join(repo, 'readymade', 'spare-management-netlify');
+fs.rmSync(net, { recursive: true, force: true });
+const site = path.join(net, '2-netlify-site');
+fs.mkdirSync(path.join(site, 'lib'), { recursive: true });
+fs.mkdirSync(path.join(net, '1-apps-script'), { recursive: true });
+fs.copyFileSync(path.join(app, 'index.html'), path.join(site, 'index.html'));
+fs.copyFileSync(path.join(app, 'config.js'), path.join(site, 'config.js'));
+fs.copyFileSync(path.join(app, '_headers'), path.join(site, '_headers'));
+fs.copyFileSync(path.join(app, 'lib', 'spm-backend.js'), path.join(site, 'lib', 'spm-backend.js'));
+fs.copyFileSync(path.join(out, 'Code.gs'), path.join(net, '1-apps-script', 'Code.gs'));
+fs.copyFileSync(path.join(src, 'appsscript.json'), path.join(net, '1-apps-script', 'appsscript.json'));
+fs.writeFileSync(path.join(net, 'SETUP-NETLIFY.txt'), `SPARE MANAGEMENT SYSTEM — NETLIFY SETUP (about 15 minutes)
+=====================================================================
+
+Netlify shows the register (the web page). The data, sign-in and mail
+run in Google Apps Script. So there are two parts: Google first, then
+Netlify.
+
+Use the Google account that should own the data and send the mail
+(for example the production@ mailbox). It becomes the first owner,
+in the approver (Amitabha) seat.
+
+PART 1 — GOOGLE APPS SCRIPT (the backend)
+-----------------------------------------
+1. Open https://script.google.com  ->  New project.
+   Name it: Spare Management
+2. Code.gs is open. Select all, delete, and paste the whole of
+   1-apps-script/Code.gs. Press Ctrl+S.
+   (Do NOT add Index.html here — Netlify shows the page.)
+3. Pick the function  setup  ->  Run.  Allow the permissions
+   (if it says "Google hasn't verified this app": Advanced ->
+   Go to Spare Management (unsafe) -> Allow).
+   The Execution log shows:   ONE-TIME PASSWORD: xxxxxxxxxxxx
+   Write it down.
+   Then pick  installTriggers  ->  Run  once (daily 7 am backup).
+4. Deploy -> New deployment -> gear -> Web app
+       Execute as:      Me
+       Who has access:  Anyone
+   Deploy -> COPY the Web app URL (ends in /exec).
+   Check it: open  <that URL>?action=health  in a browser — it must
+   show  "service":"spare-management"  and  "configured":true.
+
+PART 2 — NETLIFY (the page)
+---------------------------
+5. Open  2-netlify-site/config.js  in Notepad and paste the URL
+   between the quotes:
+       apiUrl: "https://script.google.com/macros/s/XXXX/exec",
+   Save.
+6. Go to https://app.netlify.com  ->  Add new site  ->
+   Deploy manually  ->  drag the whole  2-netlify-site  FOLDER onto
+   the page.  Netlify gives you an address like
+   https://something.netlify.app  — that is the register.
+   (Site configuration -> Change site name, e.g. depl-spares.)
+
+PART 3 — FIRST USE
+------------------
+7. Open the Netlify address. Sign in with your Google email and the
+   one-time password, then choose your own password.
+8. Your name (top right) -> Manage access -> add each person with
+   their seat (Kabita, Souvik, Dipu, Ranadeep, Viewer). Each gets a
+   one-time password (on screen, or tick "email the sign-in details").
+9. "Team & e-mail": fill in everyone's mail address.
+
+Done. Bookmark the Netlify address on every computer and tablet.
+
+---------------------------------------------------------------------
+UPDATING THE PAGE LATER:  Netlify -> your site -> Deploys -> drag the
+   updated 2-netlify-site folder onto it again. Keep your config.js.
+UPDATING THE BACKEND:  paste the new Code.gs, then Deploy -> Manage
+   deployments -> pencil -> Version: New version -> Deploy (same URL).
+OPTIONAL CLAUDE READER (photos of a requirement list):
+   Apps Script -> Project Settings -> Script Properties -> Add
+   ANTHROPIC_API_KEY = your key from https://platform.claude.com
+FORGOT A PASSWORD:  owner -> Manage access -> "New password".
+   Owner's own: run  resetOwnerPassword  in the Apps Script editor.
+"Could not reach the backend": check config.js has the right /exec
+   URL and the deployment is "Anyone".
+`);
+const netZip = path.join(repo, 'readymade', 'spare-management-netlify.zip');
+try { fs.unlinkSync(netZip); } catch (e) {}
+execFileSync('zip', ['-qr', netZip, 'spare-management-netlify'], { cwd: path.join(repo, 'readymade') });
+
 const kb = (f) => Math.round(fs.statSync(f).size / 1024) + ' KB';
 console.log('Built ' + path.relative(repo, out) + ':');
 ['Code.gs', 'Index.html', 'appsscript.json', 'SETUP.txt'].forEach((f) => console.log('  ' + f.padEnd(16) + kb(path.join(out, f))));
 console.log('  ' + path.relative(repo, zip) + '  ' + kb(zip));
+console.log('Built ' + path.relative(repo, net) + '  and  ' + path.relative(repo, netZip) + '  ' + kb(netZip));

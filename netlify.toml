@@ -1,0 +1,6 @@
+# Netlify, when this repository is connected as a site.
+# Publishes ONLY the Spare Management register. Never publish the repo root:
+# it holds the Android signing keystore and other files that must stay private.
+[build]
+  publish = "modules/spares"
+  command = ""

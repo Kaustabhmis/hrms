@@ -88,6 +88,23 @@ Those files are generated: after changing anything here, run
 are the longer route, with the register hosted separately. That suits a company
 web server, or when you want the register at your own address.
 
+## On Netlify
+
+`readymade/spare-management-netlify.zip` contains:
+
+- `1-apps-script/Code.gs` — the backend, pasted into Apps Script
+- `2-netlify-site/` — the register, dragged onto Netlify (*Add new site → Deploy manually*)
+- `SETUP-NETLIFY.txt` — the steps
+
+The one edit is pasting the Apps Script `/exec` URL into `2-netlify-site/config.js`
+before the upload. `_headers` stops the page being framed by other sites and
+makes browsers pick up a redeploy at once.
+
+To connect this repository to Netlify instead of uploading by hand, the
+`netlify.toml` at the root publishes **only** `modules/spares`. Fill in
+`modules/spares/config.js` first. Never publish the repository root: it holds
+the Android signing keystore.
+
 ## Launching it (hosted separately)
 
 About 20 minutes, once. Use the Google account that should **own the data and

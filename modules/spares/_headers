@@ -1,0 +1,17 @@
+# Netlify response headers for the Spare Management register.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Always fetch the latest page, settings and connector after a redeploy,
+# so nobody keeps working on an old copy.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/config.js
+  Cache-Control: no-cache
+/lib/*
+  Cache-Control: no-cache
