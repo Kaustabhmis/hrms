@@ -183,5 +183,23 @@
   };
   window.MAXDB = api;
   window.MAXUSER = user;
-  window.claude = { use: function (name) { return ready.then(function () { return name === "db" ? api : name === "user" ? user : null; }); } };
+  // photo reader (bills, GRNs, week plans): the maxerp-read server function asks Claude
+  function b64(blob) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(",")[1] || ""); }; r.onerror = rej; r.readAsDataURL(blob); });
+  }
+  function sample(prompt, opts) {
+    var imgs = (opts && opts.images) || [];
+    return Promise.all(imgs.map(function (b) {
+      return b64(b).then(function (d) { return { media_type: /^image\/(jpeg|png|gif|webp)$/.test(b.type) ? b.type : "image/jpeg", data: d }; });
+    })).then(function (images) {
+      return sb.functions.invoke("maxerp-read", { body: { prompt: String(prompt || ""), images: images } });
+    }).then(function (r) {
+      if (!r.error) return r.data || { text: "" };
+      var ctx = r.error.context;
+      return (ctx && typeof ctx.json === "function" ? ctx.json().catch(function () { return {}; }) : Promise.resolve({})).then(function (j) {
+        var e = new Error((j && j.error) || r.error.message || "Read failed"); e.code = j && j.code; throw e;
+      });
+    });
+  }
+  window.claude = { use: function (name) { return ready.then(function () { return name === "db" ? api : name === "user" ? user : name === "sample" ? sample : null; }); } };
 })();

@@ -31,7 +31,7 @@
     var host = window.frameElement && window.frameElement.hasAttribute("data-maxerp") && window.parent;
     if (host && host.MAXDB) {
       window.MAXDB = host.MAXDB; window.MAXUSER = host.MAXUSER;
-      window.claude = { use: function (name) { return host.MAXDB.ready.then(function () { return name === "db" ? host.MAXDB : name === "user" ? host.MAXUSER : null; }); } };
+      window.claude = { use: function (name) { return host.MAXDB.ready.then(function () { return name === "db" ? host.MAXDB : name === "user" ? host.MAXUSER : (host.claude && host.claude.use ? host.claude.use(name) : null); }); } };
       return;
     }
   } catch (e) { /* not same-origin: carry on alone */ }
