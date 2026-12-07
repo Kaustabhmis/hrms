@@ -816,7 +816,7 @@ async function autoReadPhoto(){
     const code=err&&err.code;
     st.innerHTML = code==="rate_limited" ? "<span class='danger'>Busy right now — try again in a minute.</span>"
       : code==="not_granted" ? "<span class='danger'>Permission not granted for auto-read.</span>"
-      : "<span class='danger'>Auto-read failed. You can enter rows by hand below.</span>";
+      : "<span class='danger'>Auto-read failed"+(err&&err.message?": "+esc(err.message):"")+". You can enter rows by hand below.</span>";
     return;
   }
   let arr=null; try{ arr=JSON.parse(stripFences(text)); }catch(e){ const mm=stripFences(text).match(/\[[\s\S]*\]/); if(mm){ try{ arr=JSON.parse(mm[0]); }catch(e2){} } }
@@ -1296,7 +1296,7 @@ async function grnReadPhoto(){
   const catalog=componentCatalog();
   const prompt="This is a supplier bill / invoice / goods-receipt note for a fan factory store (may be several pages). First read the HEADER, collecting whatever is present: supplier/vendor NAME, their GST number (GSTIN, 15 chars), the INVOICE NUMBER, the INVOICE DATE, and any payment terms / credit days. Then for EACH line in the \"Description of Goods\" table, work out which item from our MASTER LIST it is (match by meaning, e.g. \"POWER CORD 3 PIN 0.5SQMM 2MTR\" = \"Cord 3 Pin\"), read the received QUANTITY (the main PCS number, ignore pack breakdowns like \"24 BAG 175 PCS\") and the RATE per piece. Our MASTER LIST, one per line as SKU<TAB>NAME:\n"+catalog+"\n\nReturn ONLY a JSON object (no prose, no code fences): {\"vendor\":\"\",\"gst\":\"\",\"invoiceNo\":\"\",\"invoiceDate\":\"\",\"paymentDays\":0,\"lines\":[{\"sku\":\"CP20050F\",\"name\":\"Cord 3 Pin\",\"qty\":4315,\"rate\":71.5,\"desc\":\"POWER CORD 3 PIN\",\"confidence\":\"high\"}]}. Use \"\" for any field not on the bill (nothing is mandatory except matching the items). sku MUST be copied exactly from the master list, or \"\" if no good match. confidence high/medium/low.";
   let text=""; try{ const res=await s(prompt,{images:blobs,modelTier:"complex",cache:false}); text=res&&res.text?res.text:""; }
-  catch(err){ st.innerHTML="<span class='danger'>Read failed. Add lines by hand.</span>"; return; }
+  catch(err){ st.innerHTML="<span class='danger'>Read failed"+(err&&err.message?": "+esc(err.message):"")+". Add lines by hand.</span>"; return; }
   let obj=null; try{ obj=JSON.parse(stripFences(text)); }catch(e){ const m=stripFences(text).match(/\{[\s\S]*\}/); if(m){ try{obj=JSON.parse(m[0]);}catch(e2){} } }
   if(!obj){ st.innerHTML="<span class='danger'>Couldn't parse the bill. Add lines by hand.</span>"; return; }
   const arr=Array.isArray(obj.lines)?obj.lines:(Array.isArray(obj)?obj:[]);
@@ -1529,7 +1529,7 @@ function consumptionValueThisMonth(){ var rm=latestRateMap(); var mk=mkKey(Date.
 function fmtRsShort(n){ if(!isFinite(n)||!n) return "₹0"; var a=Math.abs(n); if(a>=1e7) return "₹"+(n/1e7).toFixed(2)+" Cr"; if(a>=1e5) return "₹"+(n/1e5).toFixed(2)+" L"; return "₹"+Math.round(n).toLocaleString("en-IN"); }
 function fmtRsFull(n){ if(!isFinite(n)) return "—"; return "₹"+Math.round(n).toLocaleString("en-IN"); }
 var _snapKey="";
-function snapshotInventory(iv){ if(!DBH) return; var mk=mkKey(Date.now()); var k=mk+":"+Math.round(iv.value); if(_snapKey===k) return; _snapKey=k; try{ DBH.doc("invsnap/"+mk).set({month:mk,value:Math.round(iv.value),units:iv.units,valued:iv.valued,ts:Date.now()}); }catch(e){} }
+function snapshotInventory(iv){ if(!DBH) return; var mk=mkKey(Date.now()); var k=mk+":"+Math.round(iv.value); if(_snapKey===k) return; _snapKey=k; try{ var pr=DBH.doc("invsnap/"+mk).set({month:mk,value:Math.round(iv.value),units:iv.units,valued:iv.valued,ts:Date.now()}); if(pr&&pr.catch) pr.catch(function(){ _snapKey=null; }); }catch(e){} }
 function stoppageStats(){ var now=new Date(); var mk=mkKey(now.getTime()); var dk=now.toISOString().slice(0,10); var todayMin=0, monthMin=0, byCause={};
   STOPS.forEach(function(s){ var mn=Number(s.min)||0; if(!s.ts) return; if(mkKey(s.ts)===mk){ monthMin+=mn; byCause[s.cause]=(byCause[s.cause]||0)+mn; } if(new Date(s.ts).toISOString().slice(0,10)===dk) todayMin+=mn; });
   var causes=Object.keys(byCause).map(function(k){ return {cause:k,min:byCause[k]}; }).sort(function(a,b){ return b.min-a.min; });

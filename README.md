@@ -67,6 +67,21 @@ is counted twice. Stores should stop entering movements in the IMS sheet. If
 physical stock has moved since the last IMS import (28 Nov), count it and post
 the differences through Stock Correction.
 
+### Reading bills and week-plan photos
+
+Kitting 360's **Read invoice** (GRN tab) and **Auto-read** (week plan) send the
+attached pages to the `maxerp-read` server function
+(`supabase/functions/maxerp-read/`). That function checks the person is signed
+in and has MAX ERP or Kitting 360 "add" rights (`maxerp_can_read_documents()`),
+asks Claude (`claude-opus-5-5`) to read the pages, and returns the result, which
+fills the GRN draft or the week-plan rows for review. Nothing is posted until
+someone presses Post.
+
+It needs one secret on the Supabase project: **Dashboard → Edge Functions →
+Secrets → `ANTHROPIC_API_KEY`**. Without it the reader says "Photo reading is not
+set up yet". If the main model declines or is unavailable, the request falls back
+to another Claude model on Anthropic's side (server-side fallbacks are on).
+
 ### The rest of the DEPL suite, inside MAX ERP
 
 The seven modules the portal listed as "coming" are now menu groups in MAX ERP
