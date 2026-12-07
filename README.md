@@ -11,6 +11,9 @@ index.html              MAX ERP launcher shell (placeholder — see note below)
 modules/hrms/index.html The HRMS & Payroll module
 tools/essl-sync/        Pulls punches out of the eSSL MySQL into a CSV the
                         module's eSSL importer reads
+modules/spares/         Spare Management register (indent → dispatch)
+apps-script/spares/     Its Google Apps Script backend — see
+                        modules/spares/README.md for launching it
 ```
 
 The module lives at `modules/hrms/` because its sidebar carries a
