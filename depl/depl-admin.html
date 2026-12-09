@@ -272,8 +272,9 @@ window.deskInit = async function (sb, me, current) {
       && (!q || (u.email + " " + (u.full_name || "") + " " + (u.department || "")).toLowerCase().includes(q)));
     const F = [["waiting", "Waiting"], ["active", "On"], ["off", "Switched off"], ["removed", "Removed"], ["all", "All"]];
     app.innerHTML = `${topBar()}<div class="wrap">
-      <h1>People and permissions</h1>
-      <p class="muted small">${canEditUsers() ? "Tap a person to change their role, modules or switch them on or off." : "You can look but not change anything. Only an Admin or Director can change people."}</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h1 style="margin:0">People and permissions</h1>
+        ${canEditUsers() ? '<button class="btn" id="addUser" type="button">＋ Add new user</button>' : ""}</div>
+      <p class="muted small">${canEditUsers() ? "Tap a person to change their role, modules or switch them on or off — or add someone new by email." : "You can look but not change anything. Only an Admin or Director can change people."}</p>
       <input type="search" id="q" placeholder="Search name, email or department" value="${esc(search)}" style="margin:10px 0" />
       <div class="filters">${F.map(([k, w]) => `<button type="button" data-f="${k}" class="${filter === k ? "on" : ""}">${w} (${k === "all" ? users.length : counts[k]})</button>`).join("")}</div>
       ${list.map((u) => `<button type="button" class="urow" data-u="${u.user_id}">
@@ -286,6 +287,121 @@ window.deskInit = async function (sb, me, current) {
     qi.addEventListener("input", () => { search = qi.value; const pos = qi.selectionStart; showList(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); });
     app.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; showList(); }));
     app.querySelectorAll("[data-u]").forEach((b) => b.addEventListener("click", () => { location.hash = "u=" + b.dataset.u; }));
+    const add = document.getElementById("addUser");
+    if (add) add.addEventListener("click", () => { location.hash = "new"; });
+  }
+
+  // ---------- Add a new person by email ----------
+  // The login is made on the server (function admin-add-user, which holds the service key) and its
+  // role and modules are saved through adm.save_user as you — the same rules as the Save button.
+  const GRID = (perms) => modules.map((m) => `<tr><td><div class="mname">${esc(m.icon || "")} ${esc(m.display_name)}</div><div class="mdesc">${esc(m.module_key)}</div></td>
+        ${ACTIONS.map((a) => m.actions.includes(a)
+          ? `<td><label class="box"><input type="checkbox" data-m="${m.module_key}" data-a="${a}" ${perms[m.module_key] && perms[m.module_key][a] === true ? "checked" : ""} aria-label="${esc(m.display_name)} ${a}" /></label></td>`
+          : '<td class="muted">—</td>').join("")}</tr>`).join("");
+  function makePassword() {
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", n = new Uint32Array(12);
+    crypto.getRandomValues(n);
+    return Array.from(n, (x) => abc[x % abc.length]).join("");
+  }
+  function showNew() {
+    if (!canEditUsers()) { location.hash = ""; return; }
+    const roleOptions = ["STAFF", "ADMIN", "DIRECTOR", "PUBLIC"].filter((r) => r !== "DIRECTOR" || me.role === "DIRECTOR");
+    app.innerHTML = `${topBar()}<div class="wrap">
+      <button class="btn ghost small" id="back">← Everyone</button>
+      <div class="card" style="margin-top:12px">
+        <h1>Add a new user</h1>
+        <p class="muted small">Their login is made now and switched on with the modules you tick. Nothing is emailed — tell them how to sign in.</p>
+        <label for="n-email">Email</label><input type="text" id="n-email" inputmode="email" autocomplete="off" spellcheck="false" maxlength="254" placeholder="name@dynamicengineers.in" />
+        <p class="small" id="n-outside" style="display:none;color:#5c4200">This is not a @dynamicengineers.in address. Make sure you know who this is.</p>
+        <label for="n-name">Full name</label><input type="text" id="n-name" maxlength="80" />
+        <label for="n-dept">Department</label><input type="text" id="n-dept" maxlength="60" />
+        <label for="n-role">Role</label>
+        <select id="n-role">${roleOptions.map((r) => `<option value="${r}" ${r === "STAFF" ? "selected" : ""}>${ROLE_WORDS[r]}</option>`).join("")}</select>
+      </div>
+
+      <h2>How they sign in</h2>
+      <div class="card">
+        <label class="box" style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:4px 0"><input type="radio" name="n-how" value="google" checked style="margin-top:4px" />
+          <span><b>Sign in with Google</b><br><span class="muted small">For a Google / Gmail / company Google account. No password to share.</span></span></label>
+        <label class="box" style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:10px 0 4px"><input type="radio" name="n-how" value="password" style="margin-top:4px" />
+          <span><b>Email and a password I set now</b><br><span class="muted small">You give them the password yourself (in person or by phone).</span></span></label>
+        <div id="n-pwbox" style="display:none">
+          <label for="n-pass">Password (8 or more characters)</label>
+          <div style="display:flex;gap:8px"><input type="text" id="n-pass" autocomplete="new-password" spellcheck="false" maxlength="72" style="font-family:ui-monospace,monospace" />
+            <button class="btn ghost small" type="button" id="n-gen">Make one</button></div>
+        </div>
+      </div>
+
+      <h2>Modules</h2>
+      <div class="card">
+        <p id="role-note" class="note lock" style="display:none"></p>
+        <div class="chips" id="quick"><button type="button" data-q="view">Tick “view” for all</button><button type="button" data-q="none">Clear all</button></div>
+        <table class="grid"><thead><tr><th>Module</th>${ACTIONS.map((a) => `<th>${a}</th>`).join("")}</tr></thead><tbody>${GRID({})}</tbody></table>
+      </div>
+      <div class="err" id="n-err" style="display:none"></div>
+      <p class="foot">Build ${BUILD_ID}</p></div>
+      <div class="sticky"><div class="inner"><button class="btn full" id="n-save" disabled>Add user</button></div></div>`;
+
+    document.getElementById("back").addEventListener("click", () => { location.hash = ""; });
+    const $ = (id) => document.getElementById(id);
+    const boxes = [...app.querySelectorAll("input[type=checkbox]")];
+    const how = () => (app.querySelector("input[name=n-how]:checked") || {}).value;
+    const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+    const collect = () => { const p = {}; boxes.filter((b) => b.checked).forEach((b) => { (p[b.dataset.m] = p[b.dataset.m] || {})[b.dataset.a] = true; }); return p; };
+    function refresh() {
+      const role = $("n-role").value, e = $("n-email").value.trim().toLowerCase();
+      boxes.forEach((b) => (b.disabled = role !== "STAFF"));
+      document.querySelectorAll("#quick button").forEach((b) => (b.disabled = role !== "STAFF"));
+      const note = $("role-note");
+      note.style.display = role === "STAFF" ? "none" : "block";
+      note.textContent = role === "DIRECTOR" || role === "ADMIN" ? `${ROLE_WORDS[role]}s can use every module. Ticks only matter for Staff.`
+        : role === "PUBLIC" ? "Public users cannot open any module. They only fill public forms." : "";
+      $("n-outside").style.display = emailOk(e) && !e.endsWith("@dynamicengineers.in") ? "block" : "none";
+      $("n-pwbox").style.display = how() === "password" ? "block" : "none";
+      const pwOk = how() !== "password" || $("n-pass").value.length >= 8;
+      const anyAccess = role !== "STAFF" || Object.keys(collect()).length > 0;
+      $("n-save").disabled = !(emailOk(e) && pwOk && anyAccess);
+      $("n-save").title = !emailOk(e) ? "Type the email" : !pwOk ? "The password needs 8 or more characters" : !anyAccess ? "Tick at least one module" : "";
+    }
+    ["n-email", "n-pass", "n-name", "n-dept"].forEach((id) => $(id).addEventListener("input", refresh));
+    $("n-role").addEventListener("change", refresh);
+    app.querySelectorAll("input[name=n-how]").forEach((r) => r.addEventListener("change", () => { if (how() === "password" && !$("n-pass").value) $("n-pass").value = makePassword(); refresh(); }));
+    $("n-gen").addEventListener("click", () => { $("n-pass").value = makePassword(); refresh(); });
+    boxes.forEach((b) => b.addEventListener("change", refresh));
+    document.querySelectorAll("#quick button").forEach((b) => b.addEventListener("click", () => {
+      boxes.forEach((x) => { x.checked = b.dataset.q === "view" ? (x.dataset.a === "view" || x.checked) : false; });
+      refresh();
+    }));
+    refresh();
+
+    const save = $("n-save");
+    save.addEventListener("click", () => runOnce(save, async () => {
+      const email = $("n-email").value.trim().toLowerCase(), role = $("n-role").value, pw = how() === "password" ? $("n-pass").value : null;
+      const perms = role === "STAFF" ? collect() : {};
+      const list = Object.entries(perms).map(([m, v]) => { const mm = modules.find((x) => x.module_key === m); return `${esc(mm ? mm.display_name : m)}: ${esc(Object.keys(v).join(", "))}`; }).join("<br>");
+      const ok = await modal({ title: `Add ${email}?`, confirmText: "Yes, add user", tone: "ok",
+        html: `<p>Role: <b>${esc(ROLE_WORDS[role])}</b></p>${role === "STAFF" ? `<p class="small">${list}</p>` : ""}<p class="small">${pw ? "Signs in with email and the password you set." : "Signs in with Google using this email."}</p>` });
+      if (!ok) return;
+      const errBox = $("n-err"); errBox.style.display = "none";
+      const { data, error } = await sb.functions.invoke("admin-add-user", { body: { email, role, permissions: perms, full_name: $("n-name").value.trim(), department: $("n-dept").value.trim(), password: pw } });
+      let res = data;
+      if (error) { try { res = await error.context.json(); } catch (_) { res = { error: error.message }; } }
+      if (res && res.code === "exists") {
+        await loadAll();
+        const go = res.user_id && users.some((x) => x.user_id === res.user_id)
+          ? await modal({ title: "Already has a login", html: `<p><b>${esc(email)}</b> already has a login. Open it to change the role and modules there.</p>`, confirmText: "Open this person" }) : null;
+        if (go) location.hash = "u=" + res.user_id; else { errBox.textContent = res.error || "This email already has a login."; errBox.style.display = "block"; }
+        return;
+      }
+      if (!res || !res.user_id) { errBox.textContent = (res && res.error) || "Could not add the user."; errBox.style.display = "block"; return; }
+      await loadAll();
+      await modal({ title: "User added", confirmText: "Done", tone: "ok",
+        html: `<p><b>${esc(email)}</b> can now sign in at <b>max-erp.netlify.app</b>.</p>
+          ${pw ? `<p>Password: <b style="font-family:ui-monospace,monospace;font-size:18px;user-select:all">${esc(pw)}</b></p><p class="small muted">Give it to them in person or by phone. It is not shown again.</p>`
+               : `<p class="small">Tell them to press <b>Sign in with Google</b> and choose this email.</p>`}
+          ${res.warning ? `<div class="note">${esc(res.warning)}</div>` : ""}` });
+      location.hash = "u=" + res.user_id;
+    }));
   }
 
   // ---------- One person ----------
@@ -436,7 +552,7 @@ window.deskInit = async function (sb, me, current) {
 
   function route() {
     const m = location.hash.match(/^#u=([0-9a-f-]{36})$/);
-    if (m) showUser(m[1]); else showList();
+    if (m) showUser(m[1]); else if (location.hash === "#new") showNew(); else showList();
     window.scrollTo(0, 0);
   }
 

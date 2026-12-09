@@ -1269,3 +1269,20 @@ Fixed:
 Still to do by you: import the IMS_ERP sheet once (Setup → Master Data / Sync),
 then enter opening stock for the new codes. Until then MAX ERP still runs on the
 old IMS item codes, which do not match the codes in Gate and Masters.
+
+## Adding a user by email
+
+Setup → 🛡️ Users & Permissions → **＋ Add new user** (Admins and Directors only).
+Type the email, name, department and role, choose how they sign in, tick the
+modules, then press **Add user**. The login is made at once and switched on.
+
+- **Sign in with Google** (default): nothing to share; they press *Sign in with
+  Google* on max-erp.netlify.app with that email.
+- **Email and a password I set now**: press *Make one* (or type 8+ characters).
+  The password is shown once after saving; give it to them in person or by phone.
+- Nothing is emailed. An email that already has a login opens that person instead.
+
+How it works: the server function `admin-add-user` (supabase/functions) makes
+the login with the service key, which never reaches a browser, then saves role
+and modules through `adm.save_user` as the Admin who pressed the button — the
+same rules and history as the Save button.
