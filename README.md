@@ -1530,3 +1530,34 @@ gate; HR data is seeded in `employees`, `helpdeskTickets`, `essLeaveHistory` and
 `localStorage` key apart from tenant data. Downloads, API syncs and e-signature
 flows are simulated with toasts. Read **Before you launch it** above before
 putting this in front of a real company.
+
+## Audit — 9 Dec 2026
+
+What was checked: database security and performance advisors, the live site
+(max-erp.netlify.app, every page and script answers, sign-in works, no script
+errors), the HRMS and DomeBox links, and every test suite.
+
+Fixed:
+
+- **Old functions anyone could run.** 20 functions left from the first ERP build
+  (`delete_demo_data`, `load_demo_data`, `user_emails`, `accept_order`, the
+  `expert_*` importers …) had no permission check and could be called by any
+  signed-in account. No screen uses them; only the server may run them now. Their
+  data is untouched.
+- `public.latest_scores` now reads with the viewer's rights; `app.today_ist`
+  has a fixed search path; index on `maxerp.bom(item_code)`.
+- **One item list.** Importing the IMS_ERP master now also adds its component
+  codes that the Masters / Gate item list (`core.items`) does not have yet.
+  Existing items there are never changed. (Fan FG codes are 13 digits; that list
+  holds 11-digit codes only, so fans stay in MAX ERP.)
+- **One party list.** MAX ERP's Suppliers and Customers now include the vendors
+  and customers from Masters (`core.parties`, 1,065 vendors and 474 customers),
+  marked "Masters". An edit saved in MAX ERP is kept on top of the shared record.
+- **Vendor Analysis for the new codes.** Purchase history is now tied to the
+  11-digit codes through the item links kept in Masters, and where the IMS_ERP
+  item name is exactly a purchased item's name. Each new link made in Masters
+  shows up at once.
+
+Still to do by you: import the IMS_ERP sheet once (Setup → Master Data / Sync),
+then enter opening stock for the new codes. Until then MAX ERP still runs on the
+old IMS item codes, which do not match the codes in Gate and Masters.

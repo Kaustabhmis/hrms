@@ -129,12 +129,21 @@ var ROOT = {}; COA.forEach(function (a) { ROOT[a[0]] = a[1]; });
 function suppliers() {
   return memo("sup", function () {
     var m = {};
-    MAXDB.all("vendors").forEach(function (v) { if (!v || !(v.vendor || v.gst)) return; var k = String(v.key || v.gst || v.vendor).toUpperCase(); m[k] = { key: k, name: v.vendor || v.gst, gstin: v.gst || "", paymentDays: num(v.paymentDays), fromK360: true }; });
+    coreParties("is_vendor").forEach(function (p) { m[p.key] = p; });
+    MAXDB.all("vendors").forEach(function (v) { if (!v || !(v.vendor || v.gst)) return; var k = String(v.key || v.gst || v.vendor).toUpperCase(); m[k] = Object.assign({}, m[k] || {}, { key: k, name: v.vendor || v.gst, gstin: v.gst || "", paymentDays: num(v.paymentDays) || (m[k] && m[k].paymentDays) || 0, fromK360: true }); });
     MAXDB.all("erp_supplier").forEach(function (s) { if (s.key) m[s.key] = Object.assign({}, m[s.key] || {}, s); });
     return m;
   });
 }
-function customers() { return memo("cus", function () { var m = {}; MAXDB.all("erp_customer").forEach(function (c) { if (c.key) m[c.key] = c; }); return m; }); }
+function customers() { return memo("cus", function () { var m = {}; coreParties("is_customer").forEach(function (p) { m[p.key] = p; }); MAXDB.all("erp_customer").forEach(function (c) { if (c.key) m[c.key] = Object.assign({}, m[c.key] || {}, c); }); return m; }); }
+/* The shared party master (core.parties: the Masters screen, Gate) — read-only here; an edit saved in
+   MAX ERP is kept as its own record on top of it. Keyed by GSTIN, like MAX ERP's own parties. */
+function coreParties(flag) {
+  return MAXDB.all("core_party").filter(function (p) { return p && p[flag] && (p.gstin || p.code) && p.name; }).map(function (p) {
+    var k = String(p.gstin || p.code).toUpperCase(), d = num(p.credit_days);
+    return { key: k, name: p.name, gstin: p.gstin || "", paymentDays: d, creditDays: d, phone: p.phone || "", email: p.email || "", address: p.address || "", partyCode: p.code || "", fromCore: true };
+  });
+}
 function partyList(type) { var m = type === "supplier" ? suppliers() : customers(); return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }); }
 function findParty(type, text) {
   var t = String(text || "").trim().toUpperCase(); if (!t) return null;
@@ -1111,7 +1120,7 @@ function viewParties(type) {
     var inv = isSup ? "pinv" : "sinv";
     var bal = {}; docs(inv).filter(function (d) { return d.docstatus === 1; }).forEach(function (d) { bal[d.party] = (bal[d.party] || 0) + outstanding(inv, d); });
     $("#pt").innerHTML = rows.length ? "<table><tr><th>Name</th><th>GSTIN</th><th>State</th><th class=\"num\">" + (isSup ? "Payment" : "Credit") + ' days</th><th>Phone</th><th class="num">Outstanding</th>' + (isSup ? "<th>Source</th>" : "") + "</tr>" +
-      rows.map(function (p) { return '<tr class="click" data-k="' + esc(p.key) + '"><td><b>' + esc(p.name) + "</b></td><td>" + esc(p.gstin || "") + "</td><td>" + esc(stateOf(p.gstin)) + '</td><td class="num">' + esc(p.paymentDays || p.creditDays || "") + "</td><td>" + esc(p.phone || "") + '</td><td class="num">' + (bal[p.key] ? money(bal[p.key]) : "") + "</td>" + (isSup ? "<td>" + (p.fromK360 ? '<span class="pill info">Kitting 360</span>' : '<span class="pill muted">ERP</span>') + "</td>" : "") + "</tr>"; }).join("") + "</table>"
+      rows.map(function (p) { return '<tr class="click" data-k="' + esc(p.key) + '"><td><b>' + esc(p.name) + "</b></td><td>" + esc(p.gstin || "") + "</td><td>" + esc(stateOf(p.gstin)) + '</td><td class="num">' + esc(p.paymentDays || p.creditDays || "") + "</td><td>" + esc(p.phone || "") + '</td><td class="num">' + (bal[p.key] ? money(bal[p.key]) : "") + "</td>" + (isSup ? "<td>" + (p.fromK360 ? '<span class="pill info">Kitting 360</span>' : p.fromCore ? '<span class="pill info">Masters</span>' : '<span class="pill muted">ERP</span>') + "</td>" : "") + "</tr>"; }).join("") + "</table>"
       : '<p class="hint">' + (q ? "No match." : "None yet — add one above.") + "</p>";
     $$("#pt tr.click").forEach(function (tr) { tr.onclick = function () { load((isSup ? suppliers() : customers())[tr.getAttribute("data-k")]); }; });
   }
