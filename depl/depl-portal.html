@@ -231,9 +231,11 @@
   // finishes a Google sign-in (or starts one: depl-portal.html?google=1) and hands over.
   const ERP_HOME = "/modules/erp/";
   const authReturn = /[?&#](code|access_token|error|error_description)=/.test(location.search + location.hash);
+  // A password-reset e-mail link lands here signed in: send the person to "Set a new password".
+  let recovery = /[?&#]type=recovery/.test(location.search + location.hash);
   let shownFor = null;
   async function render(session) {
-    if (session) { location.replace(ERP_HOME); return; }
+    if (session) { location.replace(ERP_HOME + (recovery ? "#/password/reset" : "")); return; }
     if (/[?&]google=1/.test(location.search)) {
       const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
       if (error) showSignIn(/not enabled|unsupported provider/i.test(error.message) ? "Google sign-in is not switched on yet. Use email and password in MAX ERP." : error.message);
@@ -246,7 +248,7 @@
     try { await showHome(session.user); }
     catch (e) { shownFor = null; messagePage({ email: session.user.email }, "Something went wrong", `<p>${esc(e.message || e)}</p>`, "bad"); }
   }
-  sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => render(session), 0); });
+  sb.auth.onAuthStateChange((_event, session) => { if (_event === "PASSWORD_RECOVERY") recovery = true; setTimeout(() => render(session), 0); });
   sb.auth.getSession().then(({ data }) => render(data.session));
 })();
 </script>

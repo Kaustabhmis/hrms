@@ -534,6 +534,7 @@ function render() {
   if (p[0] === "p") { hideK360(); var pg = PORTAL[p[1]]; if (!pg || !canView(pg.mod)) { location.replace("#/" + (firstAllowed() || "dashboard")); return; }
     renderNav("p/" + p[1]); $("#sidebar").classList.remove("open"); FORM = null; showPortal(p[1], p.slice(2).join("/")); return; }
   hidePortal();
+  if (p[0] === "password") { hideK360(); renderNav(""); $("#sidebar").classList.remove("open"); FORM = null; viewPassword(p[1] === "reset"); return; }
   if (p[0] === "k") { if (!canView("maxerp") && !canView("kit")) { location.replace("#/" + (firstAllowed() || "settings")); return; } renderNav("k/" + (p[1] || "home")); $("#sidebar").classList.remove("open"); FORM = null; showK360(p[1] || "home"); return; }
   hideK360();
   // MAX ERP's own screens need MAX ERP permission; suite pages check their own module
@@ -1862,6 +1863,61 @@ function scheduleRedraw() {
     var y = window.scrollY; render(); window.scrollTo(0, y);
   }, 200);
 }
+/* Change my password (#/password), and "set a new password" after a reset e-mail link (#/password/reset).
+   The current password is checked by signing in with it, which also makes the session fresh, so
+   Supabase's "secure password change" rule is met. Google-only users have no password yet and may set one. */
+function viewPassword(reset) {
+  setTitle(reset ? "Set a new password" : "Change my password");
+  var me = MAXDB.me ? (MAXDB.me() || {}) : {}, email = me.email || "";
+  VIEW.innerHTML = '<div class="card" style="max-width:460px"><h2 style="font-size:20px">' + (reset ? "Set a new password" : "🔑 Change my password") + "</h2>" +
+    '<p class="hint">' + (reset ? "You opened a password-reset link. Choose a new password for " : "Signed in as ") + "<b>" + esc(email) + "</b>.</p><div id=\"pwErr\"></div>" +
+    '<form id="pwForm" autocomplete="on"><input type="email" autocomplete="username" value="' + esc(email) + '" hidden>' +
+    (reset ? "" : '<div class="fld" id="pwCurBox" style="margin-bottom:10px"><label for="pwCur">Current password</label><input id="pwCur" type="password" autocomplete="current-password"></div>' +
+      '<label class="hint" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" id="pwGoogle"> I sign in with Google and have no password yet</label>') +
+    '<div class="fld" style="margin-bottom:10px"><label for="pwNew">New password (8 or more characters)</label><input id="pwNew" type="password" autocomplete="new-password" minlength="8" maxlength="72"></div>' +
+    '<div class="fld" style="margin-bottom:6px"><label for="pwNew2">New password again</label><input id="pwNew2" type="password" autocomplete="new-password" maxlength="72"></div>' +
+    '<label class="hint" style="display:flex;gap:8px;align-items:center;margin:0 0 14px"><input type="checkbox" id="pwShow"> Show passwords</label>' +
+    '<div class="actions"><button class="btn" id="pwGo" type="submit" disabled>' + (reset ? "Save new password" : "Change password") + '</button><a href="#/dashboard" class="btn ghost">Cancel</a></div></form></div>';
+  var cur = $("#pwCur"), g = $("#pwGoogle"), n1 = $("#pwNew"), n2 = $("#pwNew2"), go = $("#pwGo");
+  function check() {
+    if (cur) $("#pwCurBox").style.display = g.checked ? "none" : "";
+    var why = "";
+    if (cur && !g.checked && !cur.value) why = "Type your current password";
+    else if (n1.value.length < 8) why = "The new password needs 8 or more characters";
+    else if (n1.value !== n2.value) why = "The two new passwords are not the same";
+    else if (cur && !g.checked && cur.value === n1.value) why = "The new password must be different";
+    go.disabled = !!why; go.title = why;
+    $("#pwErr").innerHTML = n2.value && n1.value !== n2.value ? '<div class="hint" style="color:var(--bad)">The two new passwords are not the same.</div>' : "";
+  }
+  [cur, n1, n2].forEach(function (x) { if (x) x.addEventListener("input", check); });
+  if (g) g.addEventListener("change", check);
+  $("#pwShow").addEventListener("change", function () { [cur, n1, n2].forEach(function (x) { if (x) x.type = $("#pwShow").checked ? "text" : "password"; }); });
+  check(); (cur || n1).focus();
+  $("#pwForm").onsubmit = async function (e) {
+    e.preventDefault(); if (go.disabled) return;
+    go.disabled = true; go.textContent = "Saving…";
+    var fail = function (m) { $("#pwErr").innerHTML = errBox(m); go.disabled = false; go.textContent = reset ? "Save new password" : "Change password"; };
+    try {
+      var sb = MAXDB.sb;
+      if (cur && !g.checked) {
+        var a = await sb.auth.signInWithPassword({ email: email, password: cur.value });
+        if (a.error) return fail(/invalid/i.test(a.error.message) ? "Your current password is wrong." : a.error.message);
+      }
+      var r = await sb.auth.updateUser({ password: n1.value });
+      if (r.error) {
+        var m = r.error.message || "", c = r.error.code || "";
+        if (c === "same_password" || /different from the old/i.test(m)) return fail("The new password must be different from the old one.");
+        if (c === "weak_password" || /weak|short/i.test(m)) return fail("That password is too easy to guess. Use a longer one with letters and numbers.");
+        if (c === "reauthentication_needed" || /reauthenticat/i.test(m)) return fail("For safety, sign out, sign in again, then change your password straight away.");
+        return fail(m);
+      }
+      if (reset) history.replaceState(null, "", location.pathname + "#/password");
+      VIEW.innerHTML = '<div class="card" style="max-width:460px"><h2 style="font-size:20px">✅ Password changed</h2><p>Use the new password the next time you sign in' +
+        (g && g.checked ? " with email and password (Sign in with Google keeps working too)" : "") + '.</p><div class="actions"><a class="btn" href="#/dashboard">Done</a></div></div>';
+      toast("Password changed");
+    } catch (err) { fail(err.message || String(err)); }
+  };
+}
 /* Sign-in for the shared database: the same account as the DEPL portal. */
 function signInScreen() {
   return new Promise(function (done) {
@@ -1894,7 +1950,11 @@ async function boot() {
   var ONLINE = MAXDB.mode === "database";
   // on the DEPL site MAX ERP is the whole system: no "back to the portal" link, a sign-out instead
   var back = document.querySelector('.side-foot a[href="../../index.html"]');
-  if (back && ONLINE) { back.href = "#"; back.textContent = "🚪 Sign out"; back.onclick = function (e) { e.preventDefault(); ask("Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); }; }
+  if (back && ONLINE) {
+    back.href = "#"; back.textContent = "🚪 Sign out"; back.onclick = function (e) { e.preventDefault(); ask("Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); };
+    var pw = document.createElement("a"); pw.href = "#/password"; pw.id = "pwLink"; pw.textContent = "🔑 Change my password";
+    pw.style.marginRight = "12px"; back.parentNode.insertBefore(pw, back);
+  }
   $("#opName").onclick = function (e) {
     e.preventDefault();
     if (ONLINE) { ask("Signed in as " + operator() + ". Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); return; }
