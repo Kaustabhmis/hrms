@@ -74,6 +74,7 @@
       cache = {};
       (d.docs || []).forEach(function (r) { put(r.coll, r.id, r.data); });
       (d.inv || []).forEach(function (r) { put("inv", invKey(r.sku), { sku: r.sku, qty: Number(r.qty) || 0, ts: 0 }); });
+      (d.parties || []).forEach(function (r) { if (r && (r.gstin || r.code)) put("core_party", String(r.gstin || r.code), r); });
       me = d.me || null;
       if (!me) throw new Error("Your login is not switched on for MAX ERP. Ask an Admin to switch it on in DEPL Admin.");
       Object.keys(cache).forEach(notify);

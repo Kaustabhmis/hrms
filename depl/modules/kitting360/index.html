@@ -1175,7 +1175,7 @@ $("#masterFile") && ($("#masterFile").onchange=async e=>{
       const send={source:p.source+" ("+f.name+")",items:p.items,fans:p.fans};
       const r=await masterDb().sb.rpc("maxerp_import_master",{p:send});
       if(r.error){ b.disabled=false; b.textContent="Replace item master & BOM"; box.insertAdjacentHTML("beforeend",`<div class="danger" style="margin-top:6px">${esc(r.error.message)}</div>`); return; }
-      box.innerHTML=`<div style="background:#e7f6ec;border-radius:10px;padding:10px 12px">Saved: <b>${r.data.fans}</b> fans · <b>${r.data.items}</b> items · <b>${fmt(r.data.lines)}</b> BOM lines. Reloading…</div>`;
+      box.innerHTML=`<div style="background:#e7f6ec;border-radius:10px;padding:10px 12px">Saved: <b>${r.data.fans}</b> fans · <b>${r.data.items}</b> items · <b>${fmt(r.data.lines)}</b> BOM lines${r.data.core_added?` · <b>${r.data.core_added}</b> new codes added to the item list (Gate, Masters)`:""}. Reloading…</div>`;
       setTimeout(()=>{ try{ window.top.location.reload(); }catch(x){ location.reload(); } },900);
     };
   }catch(err){ MASTER_PENDING=null; box.innerHTML=`<div class="danger">${esc(err.message||err)}</div>`; }
