@@ -79,9 +79,14 @@ function nameOf(code) { var c = K.comps[code]; if (c) return c.name; var m = K.m
 function uomOf(sku) { return K.comps[sku] ? K.comps[sku].uom : "Nos"; }
 function bomCost(m) { return m ? r2(sum(m.bom, function (b) { return num(b.qty) * valRate(b.sku); })) : 0; }
 function usage() { return memo("usage", function () { var u = {}; K.models.forEach(function (m) { var s = {}; m.bom.forEach(function (b) { if (!s[b.sku]) { s[b.sku] = 1; u[b.sku] = (u[b.sku] || 0) + 1; } }); }); return u; }); }
+/* With the IMS_ERP master stock is counted in MAX ERP: zero is really out, only negative is a data error.
+   With the earlier IMS master, zero/negative was IMS drift and not trusted. */
+function countedStock() { return !!(K.meta && K.meta.master === "ims_erp"); }
+function relStock(v) { return countedStock() ? v >= 0 : v > 0; }
 function zoneOf(sku) {
   var st = stockOf(sku), mx = maxOf(sku);
-  if (st <= 0) return { z: "bad", label: "DATA", p: null };   // Kitting 360: non-positive stock is IMS drift, not trusted
+  if (!relStock(st)) return { z: "bad", label: "DATA", p: null };
+  if (st <= 0) return { z: "red", label: "OUT", p: 0 };
   if (!mx) return { z: "na", label: "—", p: null };
   var p = st / mx * 100;
   return { z: p < 33 ? "red" : p < 66 ? "yellow" : "green", label: (p < 33 ? "RED " : p < 66 ? "YEL " : "GRN ") + Math.round(p) + "%", p: p };
@@ -92,9 +97,9 @@ function priceOf(modelId) { var p = MAXDB.getSync("erp_price/" + vendorDocId(mod
 /* Kitting engine — same rule as Kitting 360: only positive stock is trusted. */
 function computeKit(model, qty) {
   var lines = model.bom.map(function (b) {
-    var stock = stockOf(b.sku), req = num(b.qty) * qty, rel = stock > 0;
+    var stock = stockOf(b.sku), req = num(b.qty) * qty, rel = relStock(stock);
     return { sku: b.sku, name: b.item, unit: b.unit || uomOf(b.sku), per: num(b.qty), required: req, stock: stock,
-      short: Math.max(0, req - Math.max(stock, 0)), buildable: rel ? (num(b.qty) > 0 ? Math.floor(stock / num(b.qty)) : Infinity) : 0, reliable: rel };
+      short: Math.max(0, req - Math.max(stock, 0)), buildable: rel ? (num(b.qty) > 0 ? Math.floor(stock / num(b.qty) + 1e-9) : Infinity) : 0, reliable: rel };
   });
   var trusted = lines.filter(function (l) { return l.reliable; });
   var maxBuild = trusted.length ? Math.min.apply(null, trusted.map(function (l) { return l.buildable; })) : 0;
@@ -642,10 +647,10 @@ function bufferNeeds() {
     .filter(function (x) { return x.z.z === "red" && x.need > 0; })
     .sort(function (a, b) { return (a.z.p || 0) - (b.z.p || 0); });
 }
-function dataIssues() { return Object.keys(K.comps).filter(function (s) { return usage()[s] && stockOf(s) <= 0; }); }
+function dataIssues() { return Object.keys(K.comps).filter(function (s) { return usage()[s] && !relStock(stockOf(s)); }); }
 function bufferTable() {
   var n = bufferNeeds(), bad = dataIssues();
-  var badNote = bad.length ? '<p class="hint"><span class="pill bad">DATA</span> ' + bad.length + ' BOM items show zero or negative stock. Kitting 360 treats that as IMS tracking drift and leaves them out of its verdict, so they are not ordered here either — correct them in <a href="#/k/correct">Stock Correction</a> (see them in <a href="#/k/stock">Live Inventory</a>).</p>' : "";
+  var badNote = bad.length ? '<p class="hint"><span class="pill bad">DATA</span> ' + bad.length + ' BOM items show ' + (countedStock() ? "negative" : "zero or negative") + ' stock. Kitting 360 treats that as a stock data error and leaves them out of its verdict, so they are not ordered here either — correct them in <a href="#/k/correct">Stock Correction</a> (see them in <a href="#/k/stock">Live Inventory</a>).</p>' : "";
   if (!n.length) return '<p class="okc">✓ Nothing in the red zone.</p>' + badNote;
   return '<div class="tbl-wrap" style="max-height:360px;overflow:auto"><table><tr><th>SKU</th><th>Item</th><th class="num">Stock</th><th class="num">Max</th><th class="num">Order</th><th>Zone</th></tr>' +
     n.map(function (x) { return "<tr><td>" + esc(x.sku) + "</td><td>" + esc(nameOf(x.sku)) + '</td><td class="num">' + qf(stockOf(x.sku)) + '</td><td class="num">' + qf(maxOf(x.sku)) + '</td><td class="num"><b>' + qf(x.need) + "</b> " + esc(uomOf(x.sku)) + "</td><td>" + zonePill(x.sku) + "</td></tr>"; }).join("") +

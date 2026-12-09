@@ -67,6 +67,23 @@ is counted twice. Stores should stop entering movements in the IMS sheet. If
 physical stock has moved since the last IMS import (28 Nov), count it and post
 the differences through Stock Correction.
 
+### Item master and BOM — the IMS_ERP sheet
+
+The items, fans and BOM come from the **IMS** tab of the IMS_ERP Google Sheet
+(fans across with their FG codes in row 3, items down with 11-digit codes,
+quantity per fan in the cells; categories from the **Items** tab). They are kept
+in the database (`maxerp.item`, `maxerp.fan`, `maxerp.bom`).
+
+To update after editing the sheet: Google Sheets → File → Download → Microsoft
+Excel (.xlsx), then MAX ERP → Setup → Master Data / Sync → **Choose downloaded
+.xlsx** → check the counts → **Replace item master & BOM** (MAX ERP admin only).
+Fans and BOM are replaced; items are updated, never deleted; stock is not touched.
+
+Stock for these item codes is what is entered in MAX ERP (GRN, Dispatch, Stock
+Correction, receipts, deliveries). With this master, zero stock means **out**
+(the fan is short); only negative stock is flagged as a data error. Until the
+first import, MAX ERP keeps serving the earlier IMS master.
+
 ### Reading bills and week-plan photos
 
 Kitting 360's **Read invoice** (GRN tab) and **Auto-read** (week plan) send the
