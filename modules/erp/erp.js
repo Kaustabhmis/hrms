@@ -458,13 +458,15 @@ var NAV = [
   [null, "dashboard", "🏠 Dashboard"], [null, "k/home", "📊 Kitting Dashboard"],
   ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
   ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
-  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
+  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"], ["Buying", "p/kraya", "🧾 Kraya — Indents, POs & GRN", "kraya"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
   ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 Bill of Materials"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
-  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"],
+  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"], ["Stock", "p/gate", "🚚 Gate — In / Out Passes", "gate"],
   ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
-  ["Setup", "k/data", "⚙️ Master Data / Sync"], ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "🏢 Company & Settings"]
+  ["Setup", "p/masters", "📚 Masters — Items, Parties, Machines", "core"], ["Setup", "k/data", "⚙️ Master Data / Sync"], ["Setup", "p/admin", "🛡️ Users & Permissions", "admin"],
+  ["Setup", "connections", "🔗 Connections — HRMS & DomeBox"], ["Setup", "settings", "🏢 Company & Settings"],
+  ["People & Tasks", "https://hrms.dynamicengineers.me", "👥 Manav — HRMS", "hr"], ["People & Tasks", "https://task.dynamicengineers.me", "✅ Kartavya — Tasks (DomeBox)", "acc"]
 ];
 function canView(mod) {
   if (!window.MAXDB || MAXDB.mode !== "database") return true;
@@ -483,12 +485,14 @@ function canAdmin(mod) {
   var me = MAXDB.me() || {}, p = me.perms;
   return !!(p && p[mod || "maxerp"] && p[mod || "maxerp"].admin);
 }
-function firstAllowed() { var n = NAV.filter(function (x) { return canView(x[3]); })[0]; return n ? n[1] : null; }
+function navShown(n) { return canView(n[3]) && (!/^p\//.test(n[1]) || (window.MAXDB && MAXDB.mode === "database")); }
+function firstAllowed() { var n = NAV.filter(function (x) { return navShown(x) && !/^https:/.test(x[1]); })[0]; return n ? n[1] : null; }
 function renderNav(active) {
   var g = null, h = "";
   NAV.forEach(function (n) {
-    if (!canView(n[3])) return;
+    if (!navShown(n)) return;
     if (n[0] !== g) { g = n[0]; if (g) h += '<div class="navgroup">' + esc(g) + "</div>"; }
+    if (/^https:/.test(n[1])) { h += '<a href="' + esc(n[1]) + '" target="_blank" rel="noopener">' + esc(n[2]) + ' <span style="opacity:.6">↗</span></a>'; return; }
     h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '">' + esc(n[2]) + "</a>";
   });
   $("#nav").innerHTML = h;
@@ -513,7 +517,10 @@ function render() {
   var h = (location.hash || "").replace(/^#\/?/, "") || "dashboard";
   var p = h.split("/").map(decodeURIComponent);
   if (p[0] === "dashboard" && !canView("maxerp")) { var fa = firstAllowed(); if (fa && fa !== "dashboard") { location.replace("#/" + fa); return; } }
-  if (p[0] === "k") { if (!canView("maxerp")) { location.replace("#/" + (firstAllowed() || "settings")); return; } renderNav("k/" + (p[1] || "home")); $("#sidebar").classList.remove("open"); FORM = null; showK360(p[1] || "home"); return; }
+  if (p[0] === "p") { hideK360(); var pg = PORTAL[p[1]]; if (!pg || !canView(pg.mod)) { location.replace("#/" + (firstAllowed() || "dashboard")); return; }
+    renderNav("p/" + p[1]); $("#sidebar").classList.remove("open"); FORM = null; showPortal(p[1], p.slice(2).join("/")); return; }
+  hidePortal();
+  if (p[0] === "k") { if (!canView("maxerp") && !canView("kit")) { location.replace("#/" + (firstAllowed() || "settings")); return; } renderNav("k/" + (p[1] || "home")); $("#sidebar").classList.remove("open"); FORM = null; showK360(p[1] || "home"); return; }
   hideK360();
   // MAX ERP's own screens need MAX ERP permission; suite pages check their own module
   if (p[0] !== "s" && p[0] !== "dashboard" && !canView("maxerp")) { location.replace("#/" + (firstAllowed() || "dashboard")); return; }
@@ -1782,7 +1789,7 @@ function k360Ready(f) {
   try { var d = f.contentDocument, app = d && d.getElementById("app"); return !!(app && app.style.display === "block" && d.querySelector("#nav button[data-tab]")); }
   catch (e) { return false; }
 }
-function sizeK360() { var f = $("#k360"); if (f && !f.hidden) f.style.height = Math.max(320, window.innerHeight - $(".topbar").offsetHeight) + "px"; }
+function sizeK360() { ["#k360", "#portal"].forEach(function (id) { var f = $(id); if (f && !f.hidden) f.style.height = Math.max(320, window.innerHeight - $(".topbar").offsetHeight) + "px"; }); }
 var k360Want = null;
 function showK360(tab) {
   if (!K360_TABS[tab]) tab = "home";
@@ -1800,6 +1807,31 @@ function showK360(tab) {
     try { f.contentWindow.scrollTo(0, 0); } catch (e) {}
   })();
 }
+/* The DEPL portal's own screens (Gate, Kraya, Masters, Users & Permissions) also
+   run inside this page, in a second frame, with their sidebar and top bar hidden
+   (modules/shared/depl-embed.js). Same sign-in, same database; this menu is the only menu. */
+var PORTAL = {
+  gate: { file: "depl-gate.html", title: "Gate — In / Out Passes", mod: "gate" },
+  kraya: { file: "depl-kraya.html", title: "Kraya — Indents, POs & GRN", mod: "kraya" },
+  masters: { file: "depl-masters.html", title: "Masters — Items, Parties, Machines", mod: "core" },
+  admin: { file: "depl-admin.html", title: "Users & Permissions", mod: "admin" }
+};
+function showPortal(key, sub) {
+  var pg = PORTAL[key], f = $("#portal");
+  setTitle(pg.title); VIEW.hidden = true; f.hidden = false; sizeK360();
+  var base = (window.MAXERP_PORTAL_ROOT || "/") + pg.file, cur = null;
+  try { cur = f.contentWindow.location; } catch (e) {}
+  if (cur && cur.pathname === base && f.getAttribute("src")) { if (cur.hash.replace(/^#/, "") !== sub) cur.hash = sub; return; }
+  f.setAttribute("src", base + (sub ? "#" + sub : ""));
+}
+function hidePortal() { var f = $("#portal"); if (f) f.hidden = true; }
+/* a portal screen moved within itself (e.g. opened a PO): keep the address in step */
+window.addEventListener("message", function (e) {
+  var m = e.data; if (e.origin !== location.origin || !m || !m.maxerpPortal || !PORTAL[m.maxerpPortal]) return;
+  var want = "#/p/" + m.maxerpPortal + (m.hash ? "/" + m.hash.replace(/^#/, "") : "");
+  if (m.go) { location.hash = want; return; }
+  if (location.hash !== want && /^#\/p\//.test(location.hash)) history.replaceState(null, "", want);
+});
 function hideK360() { var f = $("#k360"); if (f) f.hidden = true; VIEW.hidden = false; k360Want = null; }
 window.addEventListener("resize", sizeK360);
 
@@ -1825,7 +1857,8 @@ function signInScreen() {
       '<p class="hint">Use your DEPL portal account. Your Admin decides what you can open.</p><div id="formErr"></div>' +
       '<form id="siForm"><div class="fld" style="margin-bottom:10px"><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="username" required></div>' +
       '<div class="fld" style="margin-bottom:14px"><label for="siPass">Password</label><input id="siPass" type="password" autocomplete="current-password" required></div>' +
-      '<div class="actions"><button class="btn" id="siGo" type="submit">Sign in</button><a href="#" id="siForgot">Forgot password?</a></div></form></div>';
+      '<div class="actions"><button class="btn" id="siGo" type="submit">Sign in</button><a href="#" id="siForgot">Forgot password?</a></div></form>' +
+      (window.MAXERP_SUPABASE && MAXERP_SUPABASE.portal ? '<p class="hint" style="margin-top:14px">Company Google account? <a href="' + esc(MAXERP_SUPABASE.portal) + '?google=1" id="siGoogle">Sign in with Google</a></p>' : "") + '</div>';
     $("#siEmail").focus();
     $("#siForm").onsubmit = async function (e) {
       e.preventDefault();
@@ -1846,9 +1879,9 @@ async function boot() {
   $("#hamb").onclick = function () { $("#sidebar").classList.toggle("open"); };
   if (!window.MAXDB) { VIEW.innerHTML = errBox("The shared database did not load (../shared/maxdb.js)."); return; }
   var ONLINE = MAXDB.mode === "database";
-  // on the DEPL portal the way back is the portal, not the launcher page
+  // on the DEPL site MAX ERP is the whole system: no "back to the portal" link, a sign-out instead
   var back = document.querySelector('.side-foot a[href="../../index.html"]');
-  if (back && window.MAXERP_SUPABASE && window.MAXERP_SUPABASE.portal) { back.href = window.MAXERP_SUPABASE.portal + "#apps"; back.textContent = "← DEPL portal — all apps"; }
+  if (back && ONLINE) { back.href = "#"; back.textContent = "🚪 Sign out"; back.onclick = function (e) { e.preventDefault(); ask("Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); }; }
   $("#opName").onclick = function (e) {
     e.preventDefault();
     if (ONLINE) { ask("Signed in as " + operator() + ". Sign out of MAX ERP?", { ok: "Sign out" }).then(function (y) { if (y) MAXDB.signOut(); }); return; }
