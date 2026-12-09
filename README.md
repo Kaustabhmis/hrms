@@ -1318,3 +1318,13 @@ Supplier management like SAP SRM, inside MAX ERP (menu group **Suppliers — SRM
 - Imported VENDOR rows also appear in MAX ERP's supplier list (they don't override an existing supplier).
 - Database: `srm_sup`, `srm_asn` (series ASN), `srm_sync` in `maxerp.docs`; migrations `20261209_maxerp_v2_srm.sql`, `20261209_maxerp_v2_srm_sup_read.sql`.
 - VMS lines count as open until the VMS sheet's Pending Qty is 0 or Status is Completed/Closed; due date is the PO date + 15 days (est.).
+
+## IMS codes everywhere (9 Dec 2026)
+
+The IMS_ERP master (sheet of 9 Dec 2026: 88 fans, 653 items, 9,875 BOM lines) is loaded in the database, so MAX ERP and Kitting 360 run on **IMS codes and IMS names**:
+
+- **FG / fans:** the 13-digit IMS FG code (e.g. `1611180101402` 18" Wall Almonard(Cu)) is the fan's ID and FG code everywhere (pickers, BOM, Price List, Full Kitting, Sales, Work Orders, dispatch). An old FG-code mapping saved in a browser no longer overrides it.
+- **Item master:** Kitting 360 → Item Master lists every IMS item (code, IMS name, UOM, category, fans it is used in, stock) with supplier/rate history where the item is linked to purchase history. CSV download.
+- **Stock movements:** Stock → Stock Movements shows Code + the IMS name (not the name typed at the time) and UOM; dispatches show the FG code.
+- **Stock:** counted in MAX ERP from the switch. The old IMS stock was **not** carried over (only 12 of 253 positive balances matched an IMS code, and 309 were negative). Enter opening stock from a physical count (Stock Correction). Zero stock now shows as out (red), not as a data error.
+- To reload after changing the sheet: Kitting 360 → Data / Sync → Load IMS_ERP master (MAX ERP admin).
