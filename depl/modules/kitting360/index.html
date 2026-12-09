@@ -222,6 +222,7 @@
       </div>
       <div class="navgroup" data-group="planning"><span class="gcaret">▾</span><span>Planning</span></div>
       <div class="navitems" data-items="planning">
+        <button data-tab="toc" data-title="TOC — Assembly Drum">🎯 TOC — Assembly Drum</button>
         <button data-tab="kit" data-title="Full Kitting">✅ Full Kitting</button>
         <button data-tab="week" data-title="Week Plan">📅 Week Plan</button>
         <button data-tab="forecast" data-title="7-Day Forecast">📈 7-Day Forecast</button>
@@ -263,7 +264,13 @@
 
   <!-- DASHBOARD HOME -->
   <section class="tab active" id="tab-home">
+    <div id="tocDash"></div>
     <div id="dashOut"><p class="hint">Loading dashboard…</p></div>
+  </section>
+
+  <!-- TOC — ASSEMBLY DRUM (Goldratt: 5 focusing steps, drum-buffer-rope, buffer management) -->
+  <section class="tab" id="tab-toc">
+    <div id="tocOut"><p class="hint">Loading…</p></div>
   </section>
 
   <!-- FULL KITTING -->
@@ -331,6 +338,7 @@
       <div class="row" style="margin-top:10px">
         <div style="flex:2"><label>Priority when shared material is short</label>
           <select id="priMode">
+            <option value="tcu">By ₹ throughput per assembly slot (TOC — bottleneck first)</option>
             <option value="manual">Manual (plan order above)</option>
             <option value="throughput">By throughput (margin × qty) — protect the money</option>
             <option value="buffer">By buffer health (feed healthiest first)</option>
@@ -2717,6 +2725,190 @@ renderItemMaster = function(){
     var csv=rows.map(function(r){ return r.map(function(v){ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(","); }).join("\n");
     saveFile("IMS_Item_Master.csv", new Blob([csv],{type:"text/csv"})); };
 };
+
+/* =====================================================================================
+   TOC — THEORY OF CONSTRAINTS (Eliyahu Goldratt) · Assembly is the drum
+   1 IDENTIFY the constraint ......... Assembly (capacity per unit per day, in standard fans)
+   2 EXPLOIT it ...................... product mix by ₹ throughput per assembly slot (T/CU);
+                                       no assembly time lost to missing material (full kit only)
+   3 SUBORDINATE everything to it ..... drum (assembly schedule) → rope (release only full kits,
+                                       only for the next N plan dates) → material buffers sized
+                                       from the drum's consumption
+   4 ELEVATE ......................... shown when assembly load > capacity (overtime / extra line)
+   5 REPEAT — don't let inertia win .. buffer penetration causes (supplier / stoppage Pareto)
+   Settings (one copy for everyone):  toc/settings     Shared week plan (the drum): toc/week
+   ===================================================================================== */
+var TOCS_DEF={kind:"settings", constraint:"Assembly", units:{}, factor:{}, price:{}, mat:{}, lead:7, bufFactor:1.5, ropeDays:2};
+var TOCS=JSON.parse(JSON.stringify(TOCS_DEF));
+try{ var _tl=JSON.parse(localStorage.getItem("depl_toc_v1")||"null"); if(_tl) TOCS=Object.assign({},TOCS_DEF,_tl); }catch(e){}
+var TOC_Q="", TOC_PREVIEW=null;
+function tocNum(v,d){ v=Number(v); return isFinite(v)&&v>0? v : d; }
+function tocUnits(){ var u=["U1","U2/1","U2/2","U3"], seen={}; u.forEach(function(x){seen[x]=1;});
+  Object.keys(TOCS.units||{}).forEach(function(x){ if(!seen[x]){seen[x]=1;u.push(x);} });
+  (WEEK.rows||[]).forEach(function(r){ if(r.unit&&!seen[r.unit]){seen[r.unit]=1;u.push(r.unit);} }); return u; }
+function tocCap(unit){ return tocNum((TOCS.units||{})[unit],0); }
+function tocCapTotal(){ return tocUnits().reduce(function(s,u){ return s+tocCap(u); },0); }
+function tocFactor(id){ return tocNum((TOCS.factor||{})[id],1); }
+function tocPrice(id){ var p=Number((TOCS.price||{})[id])||0; if(p>0) return p;
+  try{ var h=DBH&&DBH.getSync&&DBH.getSync("erp_price/"+String(id).replace(/[^A-Za-z0-9_-]/g,"")); if(h&&Number(h.rate)>0) return Number(h.rate); }catch(e){} return 0; }
+var _tocRate=null, _tocRateTs=0;
+function tocRates(){ if(!_tocRate||Date.now()-_tocRateTs>5000){ try{ _tocRate=latestRateMap(); }catch(e){ _tocRate={}; } _tocRateTs=Date.now(); } return _tocRate; }
+function tocMatAuto(m){ var r=tocRates(), cost=0, priced=0, n=0, seen={}; (m.bom||[]).forEach(function(b){ if(!b.sku) return; if(!seen[b.sku]){seen[b.sku]=1;n++;} var rate=Number(r[b.sku])||0; if(rate>0){ cost+=rate*b.qty; } }); Object.keys(seen).forEach(function(s){ if(Number(r[s])>0) priced++; }); return {cost:cost, priced:priced, n:n}; }
+function tocMat(m){ var o=Number((TOCS.mat||{})[m.id]); if(o>0) return {cost:o, manual:true}; var a=tocMatAuto(m); return {cost:a.cost, manual:false, priced:a.priced, n:a.n}; }
+/* Throughput T = selling price − truly variable cost (material). T/CU = T per standard assembly slot. */
+function tocT(m){ var p=tocPrice(m.id); if(!(p>0)) return null; return p-tocMat(m).cost; }
+function tocTCU(m){ var t=tocT(m); return t==null? null : t/tocFactor(m.id); }
+function tocSyncTHR(){ var ch=false; (DB&&DB.models||[]).forEach(function(m){ var t=tocT(m); if(t!=null){ var v=Math.round(t); if(THR[m.id]!==v){ THR[m.id]=v; ch=true; } } }); if(ch) saveTHR(); }
+async function tocSave(){ TOCS.kind="settings"; TOCS.ts=Date.now(); try{ localStorage.setItem("depl_toc_v1",JSON.stringify(TOCS)); }catch(e){}
+  tocSyncTHR(); if(DBH){ try{ await DBH.doc("toc/settings").set(JSON.parse(JSON.stringify(TOCS))); }catch(e){ toast("Not saved to the shared database: "+errText(e)); return false; } } return true; }
+
+/* ---- the drum: the shared week plan, scheduled against assembly capacity ---- */
+var _saveWeekLocal=saveWeek, _tocWeekT=null;
+saveWeek=function(){ WEEK.ts=Date.now(); _saveWeekLocal(); if(!DBH) return; clearTimeout(_tocWeekT);
+  _tocWeekT=setTimeout(function(){ try{ DBH.doc("toc/week").set({kind:"week", week:WEEK.week||"", rows:(WEEK.rows||[]).map(function(r){ return {date:r.date,unit:r.unit,id:r.id,qty:Number(r.qty)||0}; }), ts:WEEK.ts||Date.now()}); }catch(e){} },400); };
+function tocOnSnap(list){ var redraw=false;
+  list.forEach(function(d){ if(!d) return;
+    if(d.kind==="settings" && (Number(d.ts)||0)>=(Number(TOCS.ts)||0)){ TOCS=Object.assign({},TOCS_DEF,d); try{ localStorage.setItem("depl_toc_v1",JSON.stringify(TOCS)); }catch(e){} redraw=true; }
+    if(d.kind==="week" && Array.isArray(d.rows) && (Number(d.ts)||0)>(Number(WEEK.ts)||0)){ WEEK.rows=d.rows; WEEK.week=d.week||WEEK.week; WEEK.ts=d.ts; try{ localStorage.setItem(LS_WEEK, JSON.stringify(WEEK)); }catch(e){} refreshWeekSource(); redraw=true; } });
+  if(redraw && DB){ tocSyncTHR(); var at=(document.querySelector("#nav button.active")||{dataset:{}}).dataset.tab;
+    if(at==="toc") renderToc(); if(at==="week"){ try{ renderWeekEntry(); }catch(e){} renderWeek(); } if(at==="home") renderDash(); } }
+(function tocWire(){ var tries=0; (function go(){ if(!DBH){ if(++tries<100) return setTimeout(go,300); return; }
+  try{ DBH.collection("toc").onSnapshot(function(s){ tocOnSnap(snapDocs(s)); }); }catch(e){}
+  try{ if(DBH.collection("toc").get) DBH.collection("toc").get().then(function(s){ tocOnSnap(snapDocs(s)); }); }catch(e){} })(); })();
+
+/* Drum schedule: plan dates in order; inside a date the bottleneck works the best ₹/slot first.
+   Material is allocated order by order (earlier dates first). Full kit = release; anything less = hold
+   (Goldratt: never start what can't be finished — a half kit wastes the constraint). */
+function tocDrum(){ if(!DB) return null; refreshWeekSource(); if(!PP||!PP.dates||!PP.dates.length) return {dates:[], orders:[]};
+  var rem={}; Object.keys(DB.components).forEach(function(s){ rem[s]=availFor(s); });
+  var rope=Math.max(1,Math.round(tocNum(TOCS.ropeDays,2)));
+  var out=[], orders=[];
+  PP.dates.forEach(function(d,di){
+    var units={}, rows=d.rows.filter(function(r){ return r.modelId&&r.qty&&modelById(r.modelId); });
+    rows.sort(function(a,b){ var x=tocTCU(modelById(a.modelId)), y=tocTCU(modelById(b.modelId)); return (y==null?-1e15:y)-(x==null?-1e15:x); });
+    rows.forEach(function(r){ var m=modelById(r.modelId), f=tocFactor(m.id), load=r.qty*f;
+      var need={}; m.bom.forEach(function(b){ if(b.sku) need[b.sku]=(need[b.sku]||0)+b.qty*r.qty; });
+      var shorts=[]; Object.keys(need).forEach(function(s){ if(rem[s]===undefined) rem[s]=countedStock()?0:Infinity; if(rem[s]!==Infinity && rem[s]<need[s]-1e-6) shorts.push({sku:s,name:nameOf(s),short:need[s]-rem[s]}); });
+      var kit=!shorts.length; if(kit) Object.keys(need).forEach(function(s){ if(rem[s]!==Infinity) rem[s]-=need[s]; });
+      var o={date:d.date, di:di, unit:r.unit||"—", id:m.id, fg:fgOf(m), name:m.name, qty:r.qty, load:load, kit:kit, shorts:shorts.sort(function(a,b){return b.short-a.short;}), inRope:di<rope, tcu:tocTCU(m)};
+      orders.push(o); var u=(units[o.unit]=units[o.unit]||{unit:o.unit,load:0,cap:tocCap(o.unit),kitLoad:0,orders:[]}); u.load+=load; if(kit) u.kitLoad+=load; u.orders.push(o); });
+    var ul=Object.keys(units).map(function(k){ return units[k]; });
+    out.push({date:d.date, di:di, inRope:di<rope, units:ul, load:ul.reduce(function(s,u){return s+u.load;},0), cap:ul.reduce(function(s,u){return s+u.cap;},0), unmapped:d.rows.length-rows.length}); });
+  return {dates:out, orders:orders, rope:rope}; }
+function tocLoadPill(load,cap){ if(!(cap>0)) return '<span class="pill zna">capacity not set</span>'; var p=load/cap*100; var cls=p>100?"bad":p>=85?"warn":"ok"; return '<span class="pill '+cls+'">'+Math.round(p)+'% of capacity</span>'; }
+/* Constraint (time) buffer: full kits waiting in front of assembly for the rope window, vs what assembly can do in it */
+function tocBuffer(D){ if(!D) return null; var cap=tocCapTotal(); if(!(cap>0)) return {zone:"na", pct:null, kit:0, target:0};
+  var kit=D.orders.filter(function(o){ return o.inRope&&o.kit; }).reduce(function(s,o){ return s+o.load; },0);
+  var target=cap*D.rope; var pct=kit/target*100; return {zone:pct<33?"red":pct<66?"yellow":"green", pct:pct, kit:kit, target:target}; }
+function tocZonePill(z,p){ if(z==="na") return '<span class="pill zna">—</span>'; var cls=z==="red"?"zred":z==="yellow"?"zyel":"zgrn"; return '<span class="pill '+cls+'">'+(z==="red"?"RED":z==="yellow"?"YEL":"GRN")+(p!=null?' '+Math.round(p)+'%':'')+'</span>'; }
+
+/* Material buffers sized from the drum: daily use of each item at the planned assembly mix */
+function tocMix(){ var mix={}, days=0, src="";
+  refreshWeekSource();
+  if(PP&&PP.dates&&PP.dates.length){ days=PP.dates.length; PP.dates.forEach(function(d){ d.rows.forEach(function(r){ if(r.modelId&&r.qty) mix[r.modelId]=(mix[r.modelId]||0)+Number(r.qty); }); }); src="this week's plan ("+days+" dates)"; }
+  else if(PLAN.length){ var ds={}; PLAN.forEach(function(p){ ds[p.day||"?"]=1; if(p.id&&p.qty) mix[p.id]=(mix[p.id]||0)+Number(p.qty); }); days=Math.max(1,Object.keys(ds).length); src="the 7-day forecast plan"; }
+  else { var since=Date.now()-28*864e5; DISPLOG.forEach(function(dp){ if(dp.ts>=since&&dp.fgId&&modelById(dp.fgId)) mix[dp.fgId]=(mix[dp.fgId]||0)+(Number(dp.qty)||0); }); days=28; src="dispatches of the last 28 days"; }
+  Object.keys(mix).forEach(function(k){ mix[k]=mix[k]/Math.max(1,days); }); return {mix:mix, src:Object.keys(mix).length?src:""}; }
+function tocDailyUse(){ var M=tocMix(), use={}; Object.keys(M.mix).forEach(function(id){ var m=modelById(id); if(!m) return; m.bom.forEach(function(b){ if(b.sku) use[b.sku]=(use[b.sku]||0)+b.qty*M.mix[id]; }); }); return {use:use, src:M.src}; }
+function tocRoundUp(x){ if(x>=10) return Math.ceil(x-1e-9); if(x>=1) return Math.ceil(x*10-1e-9)/10; return Math.ceil(x*1e4-1e-9)/1e4; }
+function tocSizing(){ var U=tocDailyUse(), lead=tocNum(TOCS.lead,7), fac=tocNum(TOCS.bufFactor,1.5), rows=[];
+  Object.keys(U.use).forEach(function(sku){ if(!DB.components[sku]) return; var c=compC(sku); var cur=maxOf(sku); var want=tocRoundUp(U.use[sku]*lead*fac);
+    if(!(want>0)) return; var diff=cur>0? Math.abs(want-cur)/cur : 1; if(cur>0 && diff<0.1) return; rows.push({sku:sku, name:c.name, uom:c.uom, daily:U.use[sku], cur:cur, want:want}); });
+  rows.sort(function(a,b){ return (a.cur>0)-(b.cur>0) || b.daily-a.daily; }); return {rows:rows, src:U.src, lead:lead, fac:fac}; }
+async function tocApplySizing(rows){ var ops=rows.map(function(r){ return {path:"maxlevel/"+invKey(r.sku), data:{sku:r.sku, max:r.want, ts:Date.now(), by:"TOC drum sizing"}}; });
+  rows.forEach(function(r){ MAXOVR[r.sku]=r.want; }); try{ localStorage.setItem("depl_maxovr_v1",JSON.stringify(MAXOVR)); }catch(e){}
+  if(DBH){ if(DBH.batch){ for(var i=0;i<ops.length;i+=200) await DBH.batch(ops.slice(i,i+200)); } else { for(var j=0;j<ops.length;j++) await DBH.doc(ops[j].path).set(ops[j].data); } }
+  afterStockChange(); }
+
+/* Step 5: where the buffers are eaten — red items in the drum's mix, by supplier; repeat stoppage causes */
+function tocPenetration(){ var U=tocDailyUse().use, red=[]; Object.keys(U).forEach(function(sku){ if(!DB.components[sku]) return; var c=compC(sku); var z=bufZone(c); if(z==="red"||z==="bad") red.push({sku:sku,c:c,z:z,sup:(skuSupplier(sku)||"No GRN yet")}); });
+  var bySup={}; red.forEach(function(r){ (bySup[r.sup]=bySup[r.sup]||{sup:r.sup,n:0,items:[]}).n++; bySup[r.sup].items.push(r.c.name); });
+  return {red:red, sup:Object.keys(bySup).map(function(k){return bySup[k];}).sort(function(a,b){return b.n-a.n;})}; }
+function tocStopsWeek(){ var since=Date.now()-7*864e5, min=0; STOPS.forEach(function(s){ if((s.ts||0)>=since) min+=Number(s.min)||0; }); return {min:min, rs:moneyLost(min)}; }
+
+function renderToc(){ var host=document.getElementById("tocOut"); if(!host||!DB) return;
+  var D=tocDrum(), B=tocBuffer(D), cap=tocCapTotal(), units=tocUnits();
+  var totLoad=D.dates.reduce(function(s,d){return s+d.load;},0), weekCap=cap*D.dates.length;
+  var held=D.orders.filter(function(o){return o.inRope&&!o.kit;}), rel=D.orders.filter(function(o){return o.inRope&&o.kit;});
+  var P=tocPenetration(), SW=tocStopsWeek();
+  var noMax=Object.keys(tocDailyUse().use).filter(function(s){ return DB.components[s]&&!(maxOf(s)>0); }).length;
+  var steps='<div class="mini" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">'+
+    ['1 Identify: <b>'+esc(TOCS.constraint||"Assembly")+'</b>','2 Exploit: best ₹ per assembly slot, full kits only','3 Subordinate: release only full kits for the next '+D.rope+' plan date(s); buffers sized from the drum','4 Elevate: when load &gt; capacity','5 Repeat: attack what eats the buffers']
+    .map(function(t){ return '<span class="pill common" style="font-weight:500">'+t+'</span>'; }).join("")+'</div>';
+  var kpis='<div class="kpis">'+
+    '<div class="kpi '+(weekCap>0&&totLoad>weekCap?'bad':'ok')+'"><div class="v">'+(weekCap>0?Math.round(totLoad/weekCap*100)+'%':'—')+'</div><div class="l">Assembly load, this plan</div></div>'+
+    '<div class="kpi"><div class="v">'+tocZonePill(B.zone,B.pct)+'</div><div class="l">Assembly buffer (full kits ready, next '+D.rope+' date'+(D.rope>1?'s':'')+')</div></div>'+
+    '<div class="kpi ok"><div class="v">'+rel.length+'</div><div class="l">Orders to release (full kit)</div></div>'+
+    '<div class="kpi '+(held.length?'bad':'ok')+'"><div class="v">'+held.length+'</div><div class="l">Orders to hold (no full kit)</div></div>'+
+    '<div class="kpi '+(P.red.length?'bad':'ok')+'"><div class="v">'+P.red.length+'</div><div class="l">Plan items in red</div></div>'+
+    '<div class="kpi '+(SW.min?'warn':'ok')+'"><div class="v">'+fmt(SW.min)+' min</div><div class="l">Assembly time lost, 7 days'+(SW.rs?' · ₹'+fmtRsShort(SW.rs):'')+'</div></div></div>';
+  var setOpen=!(cap>0);
+  var settings='<details class="card" '+(setOpen?'open':'')+'><summary style="cursor:pointer;font-weight:700">⚙️ Constraint settings — shared by everyone'+(setOpen?' <span class="pill bad">set assembly capacity first</span>':'')+'</summary>'+
+    '<p class="hint">Capacity = fans a unit assembles in a day, counted in <b>standard fans</b>. A fan that takes longer gets a time factor in the product-mix table (1.5 = takes 50% longer).</p>'+
+    '<div class="row" style="gap:10px;flex-wrap:wrap">'+units.map(function(u){ return '<div style="min-width:110px"><label>'+esc(u)+' — fans/day</label><input type="number" min="0" data-tocunit="'+esc(u)+'" value="'+(tocCap(u)||'')+'" placeholder="0"></div>'; }).join("")+
+    '<div style="min-width:110px"><label>Add unit</label><input type="text" id="tocNewUnit" placeholder="e.g. U4"></div></div>'+
+    '<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px">'+
+    '<div><label>Supplier lead time (days)</label><input type="number" min="1" id="tocLead" value="'+esc(String(TOCS.lead))+'"></div>'+
+    '<div><label>Buffer factor (× lead-time use)</label><input type="number" min="1" step="0.1" id="tocFac" value="'+esc(String(TOCS.bufFactor))+'"></div>'+
+    '<div><label>Rope — release full kits for the next … plan dates</label><input type="number" min="1" id="tocRope" value="'+esc(String(TOCS.ropeDays))+'"></div></div>'+
+    '<button class="btn sm" id="tocSaveSet" style="margin-top:10px">Save settings</button></details>';
+  var drumRows=D.dates.map(function(d){ var urows=d.units.map(function(u){ var ord=u.orders.map(function(o){ return '<tr class="'+(o.kit?'':'short-row')+'"><td>'+esc(o.fg)+'</td><td>'+esc(o.name)+'</td><td class="num">'+fmt(o.qty)+'</td><td>'+(o.kit?(d.inRope?'<span class="pill ok">RELEASE</span>':'<span class="pill ok">kit OK</span>'):'<span class="pill bad">HOLD</span> <span class="mini">'+esc(o.shorts.slice(0,3).map(function(s){return s.name;}).join(", "))+(o.shorts.length>3?' +'+(o.shorts.length-3):'')+'</span>')+'</td><td class="num">'+(o.tcu!=null?'₹'+fmt(Math.round(o.tcu)):'—')+'</td></tr>'; }).join("");
+      return '<tr><td><b>'+esc(u.unit)+'</b></td><td class="num">'+fmt(Math.round(u.load))+' / '+(u.cap?fmt(u.cap):'—')+'</td><td>'+tocLoadPill(u.load,u.cap)+(u.cap>0&&u.load>u.cap?' <span class="mini danger">elevate: '+fmt(Math.ceil(u.load-u.cap))+' over — overtime / move to another unit</span>':'')+'</td></tr><tr><td colspan="3" style="padding:0 0 8px 14px"><table style="width:100%">'+ord+'</table></td></tr>'; }).join("");
+    return '<details class="card" '+(d.inRope?'open':'')+'><summary style="cursor:pointer"><b>'+esc(d.date)+'</b> '+(d.inRope?'<span class="pill common">in rope — release now</span> ':'')+tocLoadPill(d.load,d.cap)+(d.unmapped?' <span class="pill warn">'+d.unmapped+' to verify</span>':'')+'</summary><div class="tablewrap" style="margin-top:8px"><table><tr><th>Unit</th><th class="num">Load / capacity (std fans)</th><th></th></tr>'+urows+'</table></div></details>'; }).join("");
+  var drum='<div class="card"><h2>🥁 Drum — assembly schedule</h2><p class="hint">From the Week Plan (shared by everyone). Inside each date, assembly works the best ₹ per slot first. Material goes to an order only if the <b>whole kit</b> is there — a half kit stops the constraint. RELEASE = issue the kit now; HOLD = do not start, chase the short items.</p>'+(D.dates.length?'':'<p class="mini">No week plan yet — enter it in 📅 Week Plan.</p>')+'</div>'+drumRows;
+  var q=TOC_Q.toLowerCase(); var inPlan={}; D.orders.forEach(function(o){ inPlan[o.id]=1; });
+  var models=DB.models.filter(function(m){ return !q || (m.name+" "+fgOf(m)).toLowerCase().indexOf(q)>=0; });
+  models.sort(function(a,b){ return (inPlan[b.id]?1:0)-(inPlan[a.id]?1:0) || ((tocTCU(b)==null?-1e15:tocTCU(b))-(tocTCU(a)==null?-1e15:tocTCU(a))) || a.name.localeCompare(b.name); });
+  var priced=DB.models.filter(function(m){ return tocPrice(m.id)>0; }).length;
+  var mixRows=models.slice(0,120).map(function(m,i){ var mt=tocMat(m), t=tocT(m), tcu=tocTCU(m);
+    return '<tr><td>'+esc(fgOf(m))+(inPlan[m.id]?' <span class="pill common">plan</span>':'')+'</td><td>'+esc(m.name)+'</td><td><input type="number" min="0" style="width:90px" data-tocprice="'+esc(m.id)+'" value="'+(tocPrice(m.id)||'')+'" placeholder="₹"></td>'+
+      '<td><input type="number" min="0" style="width:90px" data-tocmat="'+esc(m.id)+'" value="'+(mt.manual?mt.cost:'')+'" placeholder="'+(mt.cost?Math.round(mt.cost):'₹')+'">'+(!mt.manual&&mt.n?'<div class="mini">'+mt.priced+'/'+mt.n+' items have a GRN rate</div>':'')+'</td>'+
+      '<td class="num">'+(t!=null?'₹'+fmt(Math.round(t)):'—')+'</td><td><input type="number" min="0.1" step="0.1" style="width:64px" data-tocfac="'+esc(m.id)+'" value="'+(TOCS.factor&&TOCS.factor[m.id]?TOCS.factor[m.id]:'')+'" placeholder="1"></td><td class="num"><b>'+(tcu!=null?'₹'+fmt(Math.round(tcu)):'—')+'</b></td></tr>'; }).join("");
+  var mix='<div class="card"><h2>💰 Exploit — product mix by ₹ per assembly slot</h2><p class="hint">Throughput T = selling price − material (BOM × last verified GRN rate, or your figure). The constraint decides profit, so rank fans by <b>T ÷ assembly time factor</b>, not by margin %. '+priced+' of '+DB.models.length+' fans have a price. Prices also feed the 7-Day Forecast priority and the ₹ lost on stoppages.</p>'+
+    '<input type="text" id="tocQ" placeholder="Search FG code or name…" value="'+esc(TOC_Q)+'" style="max-width:320px"><div class="tablewrap" style="margin-top:8px"><table><tr><th>FG code</th><th>Fan</th><th>Price ₹</th><th>Material ₹</th><th class="num">T ₹</th><th>Time factor</th><th class="num">T per slot</th></tr>'+mixRows+'</table></div>'+(models.length>120?'<p class="mini">First 120 of '+models.length+' — search to narrow.</p>':'')+'<button class="btn sm" id="tocSaveMix" style="margin-top:8px">Save prices &amp; factors</button></div>';
+  var Z=tocSizing();
+  var buf='<div class="card"><h2>📦 Subordinate — material buffers sized from the drum</h2>'+
+    (Z.src?'<p class="hint">Daily use at the assembly mix of '+esc(Z.src)+'. Max = daily use × '+Z.lead+' days lead time × '+Z.fac+'. '+noMax+' item(s) in the mix have no Max yet, so their buffer shows "—".</p>'+
+      (Z.rows.length?'<div class="tablewrap"><table><tr><th>Code</th><th>Item</th><th class="num">Use / day</th><th class="num">Max now</th><th class="num">Max from drum</th></tr>'+Z.rows.slice(0,25).map(function(r){ return '<tr><td>'+esc(r.sku)+'</td><td>'+esc(r.name)+'</td><td class="num">'+fmt(Math.round(r.daily*1e4)/1e4)+' '+esc(r.uom||'')+'</td><td class="num">'+(r.cur?fmt(r.cur):'—')+'</td><td class="num"><b>'+fmt(r.want)+'</b></td></tr>'; }).join("")+'</table></div>'+(Z.rows.length>25?'<p class="mini">…and '+(Z.rows.length-25)+' more.</p>':'')+
+        '<button class="btn sm" id="tocApplyMax" style="margin-top:8px">Set Max for these '+Z.rows.length+' item(s)</button>':'<p class="mini">All Max levels in the mix are within 10% of the drum figure.</p>')
+      :'<p class="mini">No mix yet — enter the Week Plan (or a 7-Day Forecast plan) so the drum can size the buffers.</p>')+'</div>';
+  var pen='<div class="card"><h2>🔁 Repeat — what eats the buffers</h2><p class="hint">Red / out items in the drum\'s mix, grouped by the supplier of their last verified GRN. Fix the top cause first, then the next.</p>'+
+    (P.sup.length?'<div class="tablewrap"><table><tr><th>Supplier</th><th class="num">Red items</th><th>Items</th></tr>'+P.sup.slice(0,10).map(function(s){ return '<tr><td>'+esc(s.sup)+'</td><td class="num">'+s.n+'</td><td class="mini">'+esc(s.items.slice(0,4).join(", "))+(s.items.length>4?' …':'')+'</td></tr>'; }).join("")+'</table></div>':'<p class="mini">No red items in the mix.</p>')+
+    (function(){ var ro=[]; try{ ro=repeatOffenders().slice(0,5); }catch(e){} return ro.length?'<h3 style="margin-top:10px">Repeat stoppage causes at assembly</h3><div class="tablewrap"><table><tr><th>Cause</th><th class="num">Times</th><th class="num">Minutes</th></tr>'+ro.map(function(o){ return '<tr><td>'+esc(o.cause)+'</td><td class="num">'+o.count+'</td><td class="num">'+fmt(o.min)+'</td></tr>'; }).join("")+'</table></div>':''; })()+'</div>';
+  host.innerHTML='<div class="card"><h2>🎯 Assembly is the drum</h2><p class="hint">Goldratt\'s Theory of Constraints: an hour lost at assembly is an hour lost for the whole plant; an hour saved anywhere else is a mirage. Everything below follows assembly.</p>'+steps+kpis+'</div>'+settings+drum+mix+buf+pen;
+  host.querySelectorAll("[data-tocunit]").forEach(function(i){ i.onchange=function(){ TOCS.units=TOCS.units||{}; var v=Number(i.value); if(v>0) TOCS.units[i.getAttribute("data-tocunit")]=v; else delete TOCS.units[i.getAttribute("data-tocunit")]; }; });
+  var nu=document.getElementById("tocNewUnit"); if(nu) nu.onchange=function(){ var u=nu.value.trim(); if(u){ TOCS.units=TOCS.units||{}; if(!(u in TOCS.units)) TOCS.units[u]=0; renderToc(); } };
+  var sv=document.getElementById("tocSaveSet"); if(sv) sv.onclick=async function(){ TOCS.lead=tocNum(document.getElementById("tocLead").value,7); TOCS.bufFactor=tocNum(document.getElementById("tocFac").value,1.5); TOCS.ropeDays=Math.round(tocNum(document.getElementById("tocRope").value,2)); host.querySelectorAll("[data-tocunit]").forEach(function(i){ i.onchange(); }); if(await tocSave()) toast("TOC settings saved"); renderToc(); };
+  var tq=document.getElementById("tocQ"); if(tq) tq.oninput=function(){ TOC_Q=tq.value; clearTimeout(tq._t); tq._t=setTimeout(function(){ renderToc(); var n=document.getElementById("tocQ"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },350); };
+  var sm=document.getElementById("tocSaveMix"); if(sm) sm.onclick=async function(){ ["price","mat","factor"].forEach(function(k){ TOCS[k]=TOCS[k]||{}; });
+    host.querySelectorAll("[data-tocprice]").forEach(function(i){ var v=Number(i.value); if(v>0) TOCS.price[i.getAttribute("data-tocprice")]=v; else delete TOCS.price[i.getAttribute("data-tocprice")]; });
+    host.querySelectorAll("[data-tocmat]").forEach(function(i){ var v=Number(i.value); if(v>0) TOCS.mat[i.getAttribute("data-tocmat")]=v; else delete TOCS.mat[i.getAttribute("data-tocmat")]; });
+    host.querySelectorAll("[data-tocfac]").forEach(function(i){ var v=Number(i.value); if(v>0&&v!==1) TOCS.factor[i.getAttribute("data-tocfac")]=v; else delete TOCS.factor[i.getAttribute("data-tocfac")]; });
+    if(await tocSave()) toast("Prices & factors saved"); renderToc(); };
+  var am=document.getElementById("tocApplyMax"); if(am) am.onclick=async function(){ var rows=tocSizing().rows; if(!rows.length) return; if(!confirm("Set Max for "+rows.length+" item(s) from the assembly drum?")) return; am.disabled=true; try{ await tocApplySizing(rows); toast("Max set for "+rows.length+" item(s)"); }catch(e){ toast("Could not save: "+errText(e)); } renderToc(); };
+}
+
+/* Forecast priority: ₹ throughput per assembly slot (bottleneck first) */
+var _orderedPlanBase=orderedPlan;
+orderedPlan=function(){ var mode=$("#priMode")?$("#priMode").value:"manual"; if(mode!=="tcu") return _orderedPlanBase();
+  var idx=PLAN.map(function(p,i){ return {p:p,i:i}; }); var v=function(p){ var m=modelById(p.id); var t=m?tocTCU(m):null; return t==null?-1e15:t; };
+  idx.sort(function(a,b){ return v(b.p)-v(a.p) || a.i-b.i; }); return idx.map(function(x){ return x.p; }); };
+
+/* Week Plan: show the assembly load of each date against capacity */
+var _renderWeekBase=renderWeek;
+renderWeek=function(){ _renderWeekBase(); var host=document.getElementById("weekOut"); if(!host||!PP||!DB) return; var D=tocDrum(); if(!D||!D.dates.length) return;
+  var cap=tocCapTotal(); var rows=D.dates.map(function(d){ return '<tr><td>'+esc(d.date)+'</td><td class="num">'+fmt(Math.round(d.load))+'</td><td class="num">'+(d.cap?fmt(d.cap):'—')+'</td><td>'+tocLoadPill(d.load,d.cap)+'</td><td class="num">'+D.orders.filter(function(o){return o.date===d.date&&!o.kit;}).length+'</td></tr>'; }).join("");
+  var card=document.createElement("div"); card.className="card"; card.innerHTML='<h2>🎯 Assembly (the bottleneck) — load per date</h2>'+(cap>0?'':'<p class="mini danger">Assembly capacity is not set — open 🎯 TOC — Assembly Drum → Constraint settings.</p>')+'<div class="tablewrap"><table><tr><th>Date</th><th class="num">Load (std fans)</th><th class="num">Capacity</th><th></th><th class="num">Orders on hold (no full kit)</th></tr>'+rows+'</table></div><p class="mini">Release plan and full-kit check per order: 🎯 TOC — Assembly Drum.</p>';
+  host.insertBefore(card, host.children[1]||null); };
+
+/* Dashboard: the drum first */
+var _renderDashBase=renderDash;
+renderDash=function(){ _renderDashBase(); var el=document.getElementById("tocDash"); if(!el||!DB) return; var D=tocDrum(), B=tocBuffer(D), cap=tocCapTotal();
+  var held=D.orders.filter(function(o){return o.inRope&&!o.kit;}).length, rel=D.orders.filter(function(o){return o.inRope&&o.kit;}).length;
+  el.innerHTML='<div class="card" style="border-left:4px solid var(--blue2)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>🎯 Assembly drum</b> '+(cap>0?tocZonePill(B.zone,B.pct)+' <span class="mini">full kits ready for the next '+D.rope+' plan date(s)</span>':'<span class="pill warn">set assembly capacity</span>')+
+    ' <span class="pill ok">'+rel+' to release</span>'+(held?' <span class="pill bad">'+held+' on hold</span>':'')+' <a href="#" id="tocGo" class="mini">Open TOC →</a></div></div>';
+  var g=document.getElementById("tocGo"); if(g) g.onclick=function(e){ e.preventDefault(); var b=document.querySelector('#nav button[data-tab="toc"]'); if(b) b.click(); }; };
+var _tocNav=document.querySelector('#nav button[data-tab="toc"]'); if(_tocNav) _tocNav.addEventListener("click", function(){ tocSyncTHR(); renderToc(); });
 </script>
 </body>
 </html>

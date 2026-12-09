@@ -472,7 +472,7 @@ function datalists() {
    Where both had the same job, one entry remains, and Kitting 360's screen wins. */
 var NAV = [
   [null, "dashboard", "🏠 Dashboard"], [null, "k/home", "📊 Kitting Dashboard"],
-  ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
+  ["Planning", "k/toc", "🎯 TOC — Assembly Drum"], ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
   ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
   ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
@@ -1797,7 +1797,7 @@ async function loadLeave() {
    Kitting 360's screens run in a frame that fills the main area, loaded once and
    kept alive. Its own sidebar and title bar are hidden (it sees data-maxerp on
    its frame), so the ERP menu is the only menu. Both share one database. */
-var K360_TABS = { home: "Kitting Dashboard", kit: "Full Kitting", week: "Week Plan", forecast: "7-Day Forecast", vendor: "Vendor Analysis",
+var K360_TABS = { home: "Kitting Dashboard", toc: "TOC — Assembly Drum", kit: "Full Kitting", week: "Week Plan", forecast: "7-Day Forecast", vendor: "Vendor Analysis",
   stock: "Live Inventory", master: "Item Master", grn: "GRN — Direct Material In", dispatch: "Dispatch — Direct Material Out", correct: "Stock Correction",
   stop: "Line Stoppages", bom: "Bill of Materials", data: "Master Data / Sync" };
 function k360Frame() {
