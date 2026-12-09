@@ -503,6 +503,17 @@
 
   <!-- DATA / SYNC -->
   <section class="tab" id="tab-data">
+    <div class="card" id="masterCard" hidden>
+      <h2>Item master &amp; BOM — IMS_ERP sheet</h2>
+      <div id="masterNow" class="hint"></div>
+      <p class="hint">After changing items or BOM in the sheet: in Google Sheets choose <b>File → Download → Microsoft Excel (.xlsx)</b>, then pick that file here. MAX ERP reads the <b>IMS</b> tab (fans across, items down, quantity per fan) and the <b>Items</b> tab (category). Stock is not touched.</p>
+      <div class="toolbar">
+        <a class="btn sec sm" id="masterOpen" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1-9Di8V_Q-bhk4gCmvf7Tw9PsvnRX4nNeRcgvv5k3x_g/edit">Open IMS_ERP sheet ↗</a>
+        <label class="btn sm" for="masterFile" style="cursor:pointer">⬆ Choose downloaded .xlsx</label>
+        <input type="file" id="masterFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </div>
+      <div id="masterPreview" style="margin-top:10px"></div>
+    </div>
     <div class="card">
       <h2>Data source &amp; sync</h2>
       <div id="metaBox" class="hint"></div>
@@ -630,13 +641,16 @@ function stockOf(sku){
 function nameOf(sku){ return DB.components[sku]? DB.components[sku].name : sku; }
 function uomOf(sku){ return DB.components[sku]? DB.components[sku].uom : ""; }
 // A stock figure is trusted only when it is positive. Negative/zero = IMS tracking drift → excluded from the verdict.
-function isReliable(sku){ return stockOf(sku) > 0; }
+// With the IMS_ERP master, stock is counted in MAX ERP itself: zero means really out (short); only negative is a data error.
+function countedStock(){ return !!(DB && DB.meta && DB.meta.master==="ims_erp"); }
+function relStock(v){ return countedStock() ? v >= 0 : v > 0; }
+function isReliable(sku){ return relStock(stockOf(sku)); }
 
 /* ---------- KITTING ENGINE ---------- */
 function computeKit(model, qty){
   const all=model.bom.map(b=>{
-    const stock=stockOf(b.sku), required=b.qty*qty, rel=stock>0;
-    const buildable=rel?(b.qty>0?Math.floor(stock/b.qty):Infinity):0;
+    const stock=stockOf(b.sku), required=b.qty*qty, rel=relStock(stock);
+    const buildable=rel?(b.qty>0?Math.floor(stock/b.qty+1e-9):Infinity):0;   // +1e-9: 3.5/0.14 is 24.999… in floating point
     return {sku:b.sku, name:b.item, unit:b.unit||uomOf(b.sku), per:b.qty, required, stock,
             short:Math.max(0,required-stock), buildable, reliable:rel, common:(USAGE[b.sku]||0)>1};
   });
@@ -662,7 +676,7 @@ function computeForecast(){
   const demand={};
   PLAN.forEach(p=>{ const m=modelById(p.id); if(!m)return; m.bom.forEach(b=>{ demand[b.sku]=(demand[b.sku]||0)+b.qty*(Number(p.qty)||0); }); });
   const allRows=Object.keys(demand).map(sku=>{
-    const stock=stockOf(sku), req=demand[sku], rel=stock>0;
+    const stock=stockOf(sku), req=demand[sku], rel=relStock(stock);
     return {sku, name:nameOf(sku), uom:uomOf(sku), stock, req, reliable:rel, short:rel?Math.max(0,req-stock):0, common:(USAGE[sku]||0)>1};
   });
   const compRows=allRows.filter(r=>r.reliable).sort((a,b)=>(b.short-a.short)||(b.req-a.req));
@@ -675,9 +689,9 @@ function computeForecast(){
     const m=modelById(p.id), qty=Number(p.qty)||0;
     if(!m) return {i,day:p.day,name:"(unknown)",plan:qty,build:0,status:"err",limits:[]};
     let build=qty;
-    m.bom.forEach(b=>{ const c=b.qty>0?Math.floor((rem[b.sku]||0)/b.qty):Infinity; if(c<build)build=c; });
+    m.bom.forEach(b=>{ const c=b.qty>0?Math.floor((rem[b.sku]||0)/b.qty+1e-9):Infinity; if(c<build)build=c; });
     build=Math.max(0,build);
-    let limits=[]; m.bom.forEach(b=>{ const avail=rem[b.sku]; if(avail===Infinity) return; const c=b.qty>0?Math.floor(avail/b.qty):Infinity; if(c<qty) limits.push(nameOf(b.sku)); });
+    let limits=[]; m.bom.forEach(b=>{ const avail=rem[b.sku]; if(avail===Infinity) return; const c=b.qty>0?Math.floor(avail/b.qty+1e-9):Infinity; if(c<qty) limits.push(nameOf(b.sku)); });
     m.bom.forEach(b=>{ if(rem[b.sku]!==Infinity) rem[b.sku]=(rem[b.sku]||0)-b.qty*build; });
     const status=build>=qty?"full":(build>0?"partial":"blocked");
     return {i,day:p.day,name:m.name,plan:qty,build,status,limits};
@@ -1104,11 +1118,77 @@ $("#runForecast").onclick=()=>{
 };
 
 /* ---------- DATA/SYNC ---------- */
+/* ---------- ITEM MASTER & BOM from the IMS_ERP sheet (MAX ERP database only) ---------- */
+function imsErpParse(wb){
+  const ws=wb.Sheets["IMS"]; if(!ws) throw new Error('No tab called "IMS" in this file');
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:true});
+  const cell=v=>v==null?"":(typeof v==="number"?String(Math.round(v)===v?v:v):String(v)).trim();
+  const tabs=rows[1]||[], codes=rows[2]||[], fgn=rows[3]||[], status=rows[4]||[];
+  const cols=[]; for(let i=3;i<codes.length;i++) if(cell(codes[i])) cols.push(i);
+  if(!cols.length) throw new Error("No FG codes found in row 3 of the IMS tab");
+  const fans=cols.map((i,k)=>{
+    const code=cell(codes[i]), name=(cell(tabs[i])||cell(fgn[i])).replace(/\s+/g," ").trim();
+    const kind={"11":"Wall","12":"Pedestal"}[code.slice(2,4)]||"", size=/^\d\d$/.test(code.slice(4,6))?code.slice(4,6):"";
+    const mats=(name.match(/\(([^)]*)\)/g)||[]).map(x=>x.slice(1,-1).trim());
+    const brand=name.replace(/\([^)]*\)/g," ").replace(/\d+\s*("|inch|mm)/gi," ").replace(/\b(wall|pedestal)\b/gi," ").replace(/\s+/g," ").trim();
+    const config=[{"Wall":"WF","Pedestal":"PF"}[kind]||""].concat(mats).filter(Boolean).join(" · ");
+    return {code,name,fg_name:cell(fgn[i]),size,kind,brand,config,status:cell(status[i]),col_order:k,bom:{}};
+  });
+  const items={}; let skipped=0, bad=[];
+  rows.slice(6).forEach((r,ri)=>{
+    if(!r||!r.some(v=>v!==null&&v!=="")) return;
+    const code=cell(r[0]); if(!code){ skipped++; return; }
+    let used=0;
+    cols.forEach((i,k)=>{ const v=r[i]; if(v===null||v==="") return; const q=typeof v==="number"?v:(/^\s*-?\d*\.?\d+\s*$/.test(String(v))?parseFloat(v):NaN);
+      if(isNaN(q)){ bad.push("row "+(ri+7)+": "+String(v).slice(0,20)); return; } if(q>0){ fans[k].bom[code]=q; used++; } });
+    items[code]={code,name:cell(r[1])||code,uom:cell(r[2]),category:"",used_in:used};
+  });
+  const it=wb.Sheets["Items"];
+  if(it) XLSX.utils.sheet_to_json(it,{defval:null}).forEach(o=>{ const c=cell(o.item_code); if(!c) return;
+    if(items[c]){ items[c].category=cell(o.category); if(!items[c].uom) items[c].uom=cell(o.uom); }
+    else items[c]={code:c,name:cell(o.item_name)||c,uom:cell(o.uom),category:cell(o.category),used_in:0}; });
+  const lines=fans.reduce((a,f)=>a+Object.keys(f.bom).length,0);
+  return {source:"IMS_ERP → IMS tab",items:Object.values(items),fans,lines,skipped,bad};
+}
+let MASTER_PENDING=null;
+function masterDb(){ return window.MAXDB&&MAXDB.mode==="database"&&MAXDB.sb?MAXDB:null; }
+function renderMasterCard(){
+  const card=$("#masterCard"); if(!card) return; const db=masterDb(); card.hidden=!db; if(!db) return;
+  const m=DB.meta||{}, li=m.lastImport;
+  $("#masterNow").innerHTML = m.master==="ims_erp"
+    ? `In use: <b>${DB.models.length}</b> fans · <b>${Object.keys(DB.components).length}</b> items${li?` · <b>${fmt(li.lines)}</b> BOM lines · last updated <b>${esc(li.at)}</b>`:""}.`
+    : `<span class="danger">Still on the earlier IMS master (${DB.models.length} models).</span> Load the IMS_ERP sheet below to switch.`;
+}
+$("#masterFile") && ($("#masterFile").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return; const box=$("#masterPreview");
+  try{
+    if(!window.XLSX) throw new Error("The Excel reader did not load — check the internet connection and reload");
+    const wb=XLSX.read(await f.arrayBuffer(),{type:"array"}); const p=imsErpParse(wb); MASTER_PENDING=p;
+    const big=p.fans.slice().sort((a,b)=>Object.keys(b.bom).length-Object.keys(a.bom).length)[0];
+    box.innerHTML=`<div style="background:var(--warn-bg,#fff8e1);border-radius:10px;padding:10px 12px">Read <b>${esc(f.name)}</b>: <b>${p.fans.length}</b> fans · <b>${p.items.length}</b> items · <b>${fmt(p.lines)}</b> BOM lines`+
+      (p.skipped?` · ${p.skipped} row(s) without an item code skipped`:"")+(p.bad.length?` · <span class="danger">${p.bad.length} cell(s) not a number (left out): ${esc(p.bad.slice(0,3).join("; "))}</span>`:"")+
+      `<br><span class="mini">e.g. ${esc(big.name)} (${esc(big.code)}) — ${Object.keys(big.bom).length} items</span></div>`+
+      `<div class="toolbar" style="margin-top:8px"><button class="btn sm" id="masterGo">Replace item master &amp; BOM</button><button class="btn ghost sm" id="masterNo">Cancel</button></div>`;
+    $("#masterNo").onclick=()=>{ MASTER_PENDING=null; box.innerHTML=""; };
+    $("#masterGo").onclick=async()=>{
+      const b=$("#masterGo"); if(b.disabled) return; b.disabled=true; b.textContent="Saving…";
+      const send={source:p.source+" ("+f.name+")",items:p.items,fans:p.fans};
+      const r=await masterDb().sb.rpc("maxerp_import_master",{p:send});
+      if(r.error){ b.disabled=false; b.textContent="Replace item master & BOM"; box.insertAdjacentHTML("beforeend",`<div class="danger" style="margin-top:6px">${esc(r.error.message)}</div>`); return; }
+      box.innerHTML=`<div style="background:#e7f6ec;border-radius:10px;padding:10px 12px">Saved: <b>${r.data.fans}</b> fans · <b>${r.data.items}</b> items · <b>${fmt(r.data.lines)}</b> BOM lines. Reloading…</div>`;
+      setTimeout(()=>{ try{ window.top.location.reload(); }catch(x){ location.reload(); } },900);
+    };
+  }catch(err){ MASTER_PENDING=null; box.innerHTML=`<div class="danger">${esc(err.message||err)}</div>`; }
+});
 function renderMeta(){
   const m=DB.meta||{};
+  renderMasterCard();
   $("#srcbar").innerHTML=`<span>BOM: <b>${esc(m.bomSheet||'?')}</b></span><span>Stock: <b>${esc(m.stockSheet||'?')}</b></span><span>Synced: <b>${esc(m.synced||'?')}</b></span>`;
   $("#metaBox").innerHTML=`BOM sheet: <b>${esc(m.bomSheet||'?')}</b><br>Stock sheet: <b>${esc(m.stockSheet||'?')}</b><br>Stock field: ${esc(m.stockField||'?')}<br>Models: <b>${DB.models.length}</b> &middot; Items: <b>${Object.keys(DB.components).length}</b><br>Snapshot taken: <b>${esc(m.synced||'?')}</b><br>Stock rule: negative/zero Total Available is flagged "fix in IMS" and excluded from the verdict.`;
   if(m.bomUrl)$("#openBom").href=m.bomUrl; if(m.stockUrl)$("#openStock").href=m.stockUrl;
+  // IMS_ERP master: the old two-sheet snapshot notes and links no longer apply
+  const card=$("#metaBox").closest(".card"); if(card) card.querySelectorAll("p,.toolbar").forEach(e=>{ e.hidden=countedStock(); });
+  if(countedStock()) $("#metaBox").innerHTML=`Item master &amp; BOM: <b>${esc(m.bomSheet||'IMS_ERP → IMS tab')}</b>${m.synced?` (loaded ${esc(m.synced)})`:""}<br>Stock: <b>entered in MAX ERP</b> — GRN, Dispatch, Stock Correction, deliveries and receipts<br>Fans: <b>${DB.models.length}</b> &middot; Items: <b>${Object.keys(DB.components).length}</b><br>Stock rule: zero stock is <b>out</b> (counted as short); negative stock is a data error, excluded from the verdict — fix it in Stock Correction.`;
 }
 function dl(name,text){ try{const b=new Blob([text],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},100);}catch(e){}
   if(window.claude&&window.claude.use){ window.claude.use("downloads").then(d=>{ if(d) d.save({filename:name,data:text}); }).catch(()=>{}); } }
