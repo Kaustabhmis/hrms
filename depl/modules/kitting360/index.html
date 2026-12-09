@@ -2909,6 +2909,21 @@ renderDash=function(){ _renderDashBase(); var el=document.getElementById("tocDas
     ' <span class="pill ok">'+rel+' to release</span>'+(held?' <span class="pill bad">'+held+' on hold</span>':'')+' <a href="#" id="tocGo" class="mini">Open TOC →</a></div></div>';
   var g=document.getElementById("tocGo"); if(g) g.onclick=function(e){ e.preventDefault(); var b=document.querySelector('#nav button[data-tab="toc"]'); if(b) b.click(); }; };
 var _tocNav=document.querySelector('#nav button[data-tab="toc"]'); if(_tocNav) _tocNav.addEventListener("click", function(){ tocSyncTHR(); renderToc(); });
+
+/* ===== One post at a time (audit 9 Dec 2026): a dispatch of 800 fans was posted 5 times in 45 s because the
+   button stayed live while ~150 stock writes ran. Every posting button now locks until its write finishes. ===== */
+function onePost(fn){ var busy=false; return async function(){ if(busy){ toast("Still saving — please wait"); return; } busy=true; var b=this&&this.tagName?this:null; if(b) b.disabled=true;
+  try{ return await fn.apply(this, arguments); } finally{ busy=false; if(b) b.disabled=false; } }; }
+["corrApply","grnPost","dispPost"].forEach(function(id){ var b=document.getElementById(id); if(b&&b.onclick) b.onclick=onePost(b.onclick); });
+verifyApprove=onePost(verifyApprove); verifyReject=onePost(verifyReject);
+/* Dispatch: the same bill + fan + qty already posted → ask before deducting stock again */
+(function(){ var b=document.getElementById("dispPost"); if(!b||!b.onclick) return; var inner=b.onclick;
+  b.onclick=async function(){ var dup=DISPDRAFT.filter(function(r){ return DISPLOG.some(function(x){ return x.fgId===r.id && Number(x.qty)===Number(r.qty) && (x.ref||"")===(r.ref||"") && (r.ref||x.date===new Date().toISOString().slice(0,10)); }); });
+    if(dup.length && !confirm(dup.length+" line(s) look already posted (same fan, qty"+(dup[0].ref?" and bill "+dup[0].ref:" today")+"). Post again and deduct stock a second time?")) return;
+    if(countedStock()){ var need={}; DISPDRAFT.forEach(function(r){ var m=modelById(r.id); if(m) m.bom.forEach(function(x){ if(x.sku) need[x.sku]=(need[x.sku]||0)+x.qty*r.qty; }); });
+      var neg=Object.keys(need).filter(function(k){ return stockOf(k)-need[k] < -1e-6; });
+      if(neg.length && !confirm(neg.length+" item(s) do not have enough stock for this dispatch and will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+").\nEnter the opening stock / GRN first, or post anyway?")) return; }
+    return inner.apply(this, arguments); }; })();
 </script>
 </body>
 </html>

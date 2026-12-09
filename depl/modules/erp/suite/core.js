@@ -234,7 +234,12 @@
     $$("[data-ldel]").forEach(function (b) { b.onclick = function () { d.lines.splice(+b.getAttribute("data-ldel"), 1); S.state.dirty = true; drawLines(t, d, ro); }; });
   }
 
+  var BUSY = false;   // one save at a time: a double click must not create two records / two numbers
   async function commit(t, d, isNew, submit) {
+    if (BUSY) return;
+    BUSY = true; try { await commit0(t, d, isNew, submit); } finally { BUSY = false; }
+  }
+  async function commit0(t, d, isNew, submit) {
     try {
       // read every visible field once more (an input still focused has not fired "change")
       (t.fields || []).forEach(function (f) { var el = $("#f_" + f.k); if (el && !f.ro && f.type !== "show") d[f.k] = readField(f, el); });
