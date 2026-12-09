@@ -175,7 +175,11 @@
     sb.auth.getSession().then(function (r) { if (r.data && r.data.session) gotSession(); });
     return sessionP;
   }
-  sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT" && me) location.reload(); });
+  sb.auth.onAuthStateChange(function (ev) {
+    if (ev === "SIGNED_OUT" && me) location.reload();
+    // a password-reset e-mail link opened straight into MAX ERP: ask for the new password
+    if (ev === "PASSWORD_RECOVERY") setTimeout(function () { location.hash = "#/password/reset"; }, 0);
+  });
 
   var user = {
     id: function () { return Promise.resolve(me ? me.email : ""); },

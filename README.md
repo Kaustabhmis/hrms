@@ -1578,3 +1578,14 @@ How it works: the server function `admin-add-user` (supabase/functions) makes
 the login with the service key, which never reaches a browser, then saves role
 and modules through `adm.save_user` as the Admin who pressed the button — the
 same rules and history as the Save button.
+
+## Change my password
+
+Bottom of the left menu → **🔑 Change my password** (everyone signed in, whatever
+modules they have). Type the current password and the new one twice (8+
+characters). People who only use *Sign in with Google* tick "I sign in with
+Google and have no password yet" to set one.
+
+**Forgot password?** on the sign-in screen e-mails a reset link. The link now
+opens **Set a new password** in MAX ERP (before this fix it signed the person in
+without asking for a new password).
