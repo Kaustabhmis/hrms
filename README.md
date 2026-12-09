@@ -67,6 +67,15 @@ is counted twice. Stores should stop entering movements in the IMS sheet. If
 physical stock has moved since the last IMS import (28 Nov), count it and post
 the differences through Stock Correction.
 
+### One screen
+
+max-erp.netlify.app opens MAX ERP; it is the whole system. The DEPL portal's
+Gate, Masters and Users & Permissions open inside it (their own sidebar hidden,
+`modules/shared/depl-embed.js` on the portal branch), HRMS and DomeBox are menu
+links, and old portal addresses forward into MAX ERP. Kraya (the portal's
+buying) is retired: buying is MAX ERP's Purchase Orders → Purchase Receipts →
+Purchase Invoices, and Gate's "Make GRN" opens a new Purchase Receipt.
+
 ### Item master and BOM — the IMS_ERP sheet
 
 The items, fans and BOM come from the **IMS** tab of the IMS_ERP Google Sheet
