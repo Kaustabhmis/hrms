@@ -48,7 +48,8 @@ var C = {};                                  // memo, cleared on every db change
 function memo(k, f) { if (!(k in C)) C[k] = f(); return C[k]; }
 
 function fgMap() { try { return JSON.parse(localStorage.getItem("depl_fullkit_fgmap_v1") || "{}") || {}; } catch (e) { return {}; } }
-function fgOf(m) { return m ? String(fgMap()[m.id] || m.fg || "").trim() : ""; }
+/* IMS_ERP master: the fan code IS the IMS FG code, so an old browser-saved mapping no longer applies */
+function fgOf(m) { return m ? String((K.meta.master === "ims_erp" ? m.fg : fgMap()[m.id] || m.fg) || "").trim() : ""; }
 function liveStock() {
   return memo("live", function () { var m = {}; MAXDB.all("inv").forEach(function (d) { if (d.sku != null) m[d.sku] = num(d.qty); }); return m; });
 }
@@ -1222,13 +1223,15 @@ var REPORTS = {
   "stock-moves": function () {
     setTitle("Stock Movements");
     var rows = [];
-    MAXDB.all("grn").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: num(g.qty) < 0 ? "GRN reversal" : "GRN in", ref: g.billId, what: g.sku + " " + (g.name || nameOf(g.sku)), qty: num(g.qty), party: g.vendor, src: g.source || "Kitting 360" }); });
-    MAXDB.all("dispatch").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: num(g.qty) < 0 ? "Dispatch reversal" : "Dispatch (BOM backflush)", ref: g.ref, what: g.fgName || g.fgId, qty: -num(g.qty), party: "", src: g.source || "Kitting 360" }); });
-    MAXDB.all("corrections").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: "Correction", ref: g.reason, what: g.sku + " " + (g.name || ""), qty: num(g.delta), party: "", src: "Kitting 360" }); });
+    // the code and the current master name (IMS_ERP: the IMS code and IMS name), whatever name was typed at the time
+    function what(code, saved) { code = String(code || ""); var m = K.comps[code] ? K.comps[code].name : K.modelMap[code] ? K.modelMap[code].name : (saved || ""); return { code: code, name: m }; }
+    MAXDB.all("grn").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: num(g.qty) < 0 ? "GRN reversal" : "GRN in", ref: g.billId, w: what(g.sku, g.name), uom: uomOf(g.sku), qty: num(g.qty), party: g.vendor, src: g.source || "Kitting 360" }); });
+    MAXDB.all("dispatch").forEach(function (g) { var id = g.fgId && K.modelMap[g.fgId] ? g.fgId : (g.fg || g.fgId); rows.push({ ts: num(g.ts), date: g.date, type: num(g.qty) < 0 ? "Dispatch reversal" : "Dispatch (BOM backflush)", ref: g.ref, w: what(id, g.fgName), uom: "fans", qty: -num(g.qty), party: "", src: g.source || "Kitting 360" }); });
+    MAXDB.all("corrections").forEach(function (g) { rows.push({ ts: num(g.ts), date: g.date, type: "Correction", ref: g.reason, w: what(g.sku, g.name), uom: uomOf(g.sku), qty: num(g.delta), party: "", src: "Kitting 360" }); });
     rows.sort(function (a, b) { return b.ts - a.ts; });
     VIEW.innerHTML = '<div class="card"><h2>Material in and out — Kitting 360 and ERP</h2><p class="hint">Every GRN, dispatch and correction, whichever screen it came from. Dispatch quantities are fans; their components are deducted by BOM.</p>' +
-      (rows.length ? '<div class="tbl-wrap"><table><tr><th>Date</th><th>Type</th><th>Item / model</th><th class="num">Qty</th><th>Reference</th><th>Party</th><th>Source</th></tr>' +
-        rows.slice(0, 500).map(function (r) { return "<tr><td>" + esc(r.date) + "</td><td>" + esc(r.type) + "</td><td>" + esc(r.what) + '</td><td class="num ' + (r.qty < 0 ? "danger" : "okc") + '">' + (r.qty > 0 ? "+" : "") + qf(r.qty) + "</td><td>" + esc(r.ref || "") + "</td><td>" + esc(r.party || "") + "</td><td>" + esc(r.src) + "</td></tr>"; }).join("") + "</table></div>" : '<p class="hint">No movements recorded yet.</p>') + "</div>";
+      (rows.length ? '<div class="tbl-wrap"><table><tr><th>Date</th><th>Type</th><th>Code</th><th>Item / FG name</th><th class="num">Qty</th><th>UOM</th><th>Reference</th><th>Party</th><th>Source</th></tr>' +
+        rows.slice(0, 500).map(function (r) { return "<tr><td>" + esc(r.date) + "</td><td>" + esc(r.type) + "</td><td><b>" + esc(r.w.code) + "</b></td><td>" + esc(r.w.name) + '</td><td class="num ' + (r.qty < 0 ? "danger" : "okc") + '">' + (r.qty > 0 ? "+" : "") + qf(r.qty) + "</td><td>" + esc(r.uom || "") + "</td><td>" + esc(r.ref || "") + "</td><td>" + esc(r.party || "") + "</td><td>" + esc(r.src) + "</td></tr>"; }).join("") + "</table></div>" : '<p class="hint">No movements recorded yet.</p>') + "</div>";
   },
   gl: function () {
     setTitle("General Ledger");

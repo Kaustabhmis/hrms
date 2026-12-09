@@ -601,7 +601,7 @@ const LS_FG="depl_fullkit_fgmap_v1";
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function fgOf(m){ if(!m) return ""; return (FGMAP[m.id]||m.fg||"").trim(); }
+function fgOf(m){ if(!m) return ""; return ((DB&&DB.meta&&DB.meta.master==="ims_erp")?(m.fg||m.id):(FGMAP[m.id]||m.fg)||"").trim(); }
 function saveFG(){ try{ localStorage.setItem(LS_FG, JSON.stringify(FGMAP)); }catch(e){} }
 
 /* throughput (margin per fan) per model, and stoppage log — user data */
@@ -618,7 +618,9 @@ function compC(sku){ const c=DB.components[sku]; if(!c) return null;
 function dailyRate(c){ if(!c) return 0; return Number(c[RATE])|| Number(c.dNorm)||0; }
 function daysCover(c){ const r=dailyRate(c); return r>0 ? c.stock/r : Infinity; }
 function bufPct(c){ return (c&&c.max>0)? (c.stock/c.max*100) : null; }
-function bufZone(c){ if(!c||c.stock<=0) return "bad"; const p=bufPct(c); if(p==null) return "na"; if(p<33) return "red"; if(p<66) return "yellow"; return "green"; }
+function imsMaster(){ return !!(DB&&DB.meta&&DB.meta.master==="ims_erp"); }
+/* IMS_ERP master: stock is counted in MAX ERP, so zero is really out (red); only negative is a data error */
+function bufZone(c){ if(!c) return "bad"; if(imsMaster()){ if(c.stock<0) return "bad"; if(c.stock===0) return "red"; } else if(c.stock<=0) return "bad"; const p=bufPct(c); if(p==null) return "na"; if(p<33) return "red"; if(p<66) return "yellow"; return "green"; }
 function zonePill(c){ const z=bufZone(c); const p=bufPct(c);
   if(z==="bad") return `<span class="pill bad">DATA</span>`;
   if(z==="na") return `<span class="pill zna">—</span>`;
@@ -2672,6 +2674,43 @@ var _vms2=document.getElementById("vmSearch"); if(_vms2) _vms2.oninput=renderVen
 var _mb=document.querySelector('#nav button[data-tab="master"]'); if(_mb) _mb.addEventListener("click", function(){ renderItemMaster(); });
 var _imTabWait=setInterval(function(){ if(IMRAW){ clearInterval(_imTabWait); var act=document.querySelector("#nav button.active"); if(act&&act.getAttribute("data-tab")==="master") renderItemMaster(); } },600);
 setTimeout(function(){ try{clearInterval(_imTabWait);}catch(e){} },20000);
+
+/* ===== Item Master on the IMS_ERP master: every IMS item (code + IMS name), with its purchase history where linked ===== */
+var _renderItemMasterOld = renderItemMaster;
+renderItemMaster = function(){
+  if(!imsMaster()) return _renderItemMasterOld();
+  var host=document.getElementById("imOut"); if(!host) return; var sum=document.getElementById("imSum");
+  var range={from:IM_FROM,to:IM_TO}, M=IMRAW?imAllReceipts(range):{};
+  var used={}; DB.models.forEach(function(m){ m.bom.forEach(function(b){ used[b.sku]=(used[b.sku]||0)+1; }); });
+  var q=((document.getElementById("imSearch")||{}).value||"").toLowerCase();
+  var linkedNames={};
+  var items=Object.keys(DB.components).map(function(sku){ var c=DB.components[sku], hn=(SKU2IM&&SKU2IM[sku])||null; if(hn) linkedNames[hn]=1;
+    return {sku:sku,name:c.name||sku,uom:c.uom||"",cat:c.cat||"",stock:stockOf(sku),used:used[sku]||0,hist:hn&&M[hn]?{name:hn,rec:M[hn]}:null}; });
+  items=items.filter(function(x){ if(!q) return true; return (x.sku+" "+x.name+" "+x.cat).toLowerCase().indexOf(q)>=0 || (x.hist&&x.hist.rec.some(function(r){return (r.vendor||"").toLowerCase().indexOf(q)>=0;})); })
+    .sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+  var unlinked=Object.keys(M).filter(function(n){ return !linkedNames[n]; }).length;
+  if(sum) sum.innerHTML='<b>'+Object.keys(DB.components).length+'</b> IMS items · '+Object.keys(DB.components).filter(function(s){return SKU2IM&&SKU2IM[s];}).length+' with purchase history';
+  var fromStr=IM_FROM?new Date(IM_FROM).toISOString().slice(0,10):'', toStr=IM_TO?new Date(IM_TO).toISOString().slice(0,10):'';
+  var ctrl='<div class="card"><p class="hint" style="margin-top:0">Item codes and names are the <b>IMS_ERP master</b> ('+esc(DB.meta.synced||"")+'). Supplier rates come from purchase history where the item is linked to it.</p><div class="row" style="align-items:flex-end"><div><label>From</label><input type="date" id="imFrom" value="'+fromStr+'"></div><div><label>To</label><input type="date" id="imTo" value="'+toStr+'"></div></div><div class="toolbar" style="margin-top:8px"><button class="btn ghost sm" data-impreset="month">This month</button><button class="btn ghost sm" data-impreset="3m">3 months</button><button class="btn ghost sm" data-impreset="all">All (Sep→today)</button><button class="btn ghost sm" id="imCsv">⬇ CSV</button></div></div>';
+  var shown=items.slice(0,400);
+  var cards=shown.map(function(x){
+    var head='<span style="flex:1;font-weight:700"><span class="pill common">'+esc(x.sku)+'</span> '+esc(x.name)+' <span class="mini">· '+esc(x.uom||"—")+(x.cat?' · '+esc(x.cat):'')+' · in '+x.used+' fan(s) · stock '+fmt(x.stock)+(x.hist?' · '+x.hist.rec.length+' receipt(s)':'')+'</span></span>';
+    if(!x.hist) return '<div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;align-items:center">'+head+'<span class="mini">no purchase history linked</span></div>';
+    var rep=cfReport({title:x.name,name:x.hist.name,sku:x.sku,receipts:x.hist.rec,from:IM_FROM,to:IM_TO});
+    var supRows=rep.sups.map(function(o,i){ var best=(i===0&&o.avg>0); return '<tr'+(best?' style="background:var(--ok-bg)"':'')+'><td><span class="pill" style="background:'+rep.tcolor[o.v]+';color:#fff">'+rep.tier[o.v]+'</span></td><td><b>'+esc(o.v)+'</b></td><td class="num">'+fmt(o.qty)+'</td><td class="num">'+o.n+'</td><td class="num">₹'+fmt(o.lr)+'</td><td class="num">₹'+fmt(o.mn)+'</td><td class="num">₹'+fmt(o.mx)+'</td><td class="num"><b>₹'+fmt(Math.round(o.avg))+'</b></td></tr>'; }).join("");
+    return '<details class="card" style="padding:10px 12px;margin-bottom:8px"><summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+head+'<button class="btn ghost sm impdf" data-name="'+esc(x.hist.name)+'">📄 PDF</button></summary><div style="margin-top:8px"><div class="mini" style="margin-bottom:6px">Purchase history name: '+esc(x.hist.name)+'</div><div class="tablewrap"><table><tr><th>Tier</th><th>Supplier / Vendor</th><th class="num">Qty</th><th class="num">Bills</th><th class="num">Last ₹</th><th class="num">Min ₹</th><th class="num">Max ₹</th><th class="num">Avg ₹</th></tr>'+supRows+'</table></div></div></details>'; }).join("");
+  host.innerHTML=ctrl+(items.length?cards:'<p class="mini">No items match.</p>')+(items.length>shown.length?'<p class="mini">First 400 of '+items.length+' shown — search to narrow, or download the CSV.</p>':'')+
+    (unlinked?'<p class="mini">'+unlinked+' purchase-history item name(s) in this period are not linked to an IMS code, so they are not listed.</p>':'');
+  var ff=document.getElementById("imFrom"), tt=document.getElementById("imTo");
+  if(ff) ff.onchange=function(){ IM_FROM= ff.value?new Date(ff.value+"T00:00:00").getTime():null; renderItemMaster(); };
+  if(tt) tt.onchange=function(){ IM_TO= tt.value?new Date(tt.value+"T23:59:59").getTime():null; renderItemMaster(); };
+  host.querySelectorAll("[data-impreset]").forEach(function(b){ b.onclick=function(){ var p=b.getAttribute("data-impreset"); var now=Date.now(); if(p==="all"){IM_FROM=null;IM_TO=null;} else if(p==="month"){ var d=new Date(); IM_FROM=new Date(d.getFullYear(),d.getMonth(),1).getTime(); IM_TO=now;} else { IM_FROM=now-90*864e5; IM_TO=now; } renderItemMaster(); }; });
+  host.querySelectorAll(".impdf").forEach(function(b){ b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); imDownloadPdf(b.getAttribute("data-name")); }; });
+  var cb=document.getElementById("imCsv"); if(cb) cb.onclick=function(){
+    var rows=[["IMS code","IMS name","UOM","Category","Used in fans","Stock","Purchase history name"]].concat(items.map(function(x){ return [x.sku,x.name,x.uom,x.cat,x.used,x.stock,(SKU2IM&&SKU2IM[x.sku])||""]; }));
+    var csv=rows.map(function(r){ return r.map(function(v){ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(","); }).join("\n");
+    saveFile("IMS_Item_Master.csv", new Blob([csv],{type:"text/csv"})); };
+};
 </script>
 </body>
 </html>
