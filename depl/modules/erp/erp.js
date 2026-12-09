@@ -463,7 +463,7 @@ var NAV = [
   [null, "dashboard", "🏠 Dashboard"], [null, "k/home", "📊 Kitting Dashboard"],
   ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
   ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
-  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"], ["Buying", "p/kraya", "🧾 Kraya — Indents, POs & GRN", "kraya"],
+  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
   ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 Bill of Materials"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
   ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"], ["Stock", "p/gate", "🚚 Gate — In / Out Passes", "gate"],
@@ -1812,12 +1812,11 @@ function showK360(tab) {
     try { f.contentWindow.scrollTo(0, 0); } catch (e) {}
   })();
 }
-/* The DEPL portal's own screens (Gate, Kraya, Masters, Users & Permissions) also
+/* The DEPL portal's own screens (Gate, Masters, Users & Permissions) also
    run inside this page, in a second frame, with their sidebar and top bar hidden
    (modules/shared/depl-embed.js). Same sign-in, same database; this menu is the only menu. */
 var PORTAL = {
   gate: { file: "depl-gate.html", title: "Gate — In / Out Passes", mod: "gate" },
-  kraya: { file: "depl-kraya.html", title: "Kraya — Indents, POs & GRN", mod: "kraya" },
   masters: { file: "depl-masters.html", title: "Masters — Items, Parties, Machines", mod: "core" },
   admin: { file: "depl-admin.html", title: "Users & Permissions", mod: "admin" }
 };
