@@ -1620,3 +1620,10 @@ The IMS_ERP master (sheet of 9 Dec 2026: 88 fans, 653 items, 9,875 BOM lines) is
 - **Stock movements:** Stock → Stock Movements shows Code + the IMS name (not the name typed at the time) and UOM; dispatches show the FG code.
 - **Stock:** counted in MAX ERP from the switch. The old IMS stock was **not** carried over (only 12 of 253 positive balances matched an IMS code, and 309 were negative). Enter opening stock from a physical count (Stock Correction). Zero stock now shows as out (red), not as a data error.
 - To reload after changing the sheet: Kitting 360 → Data / Sync → Load IMS_ERP master (MAX ERP admin).
+
+
+## Week Plan buffer and one code = one name (9 Dec 2026)
+
+- **Week Plan / 7-Day Forecast:** with the IMS_ERP master, stock is counted. An item at 0 stock is out, so a fan that needs it is SHORT / BLOCKED. Negative stock counts as 0 and is flagged for Stock Correction. (Earlier, 0 was read as "not counted" and treated as unlimited.)
+- **Buffer %** = stock ÷ Max level. IMS codes need their Max levels set (Kitting 360 → Buffer), or the buffer shows "—".
+- **One code = one name:** the IMS_ERP master is the only source of item names. The shared item list (Gate, Masters) is synced to it on every master load (`maxerp.sync_core_items`, now an upsert; name limit 80 characters). Kitting 360 GRN and correction histories show the current master name for the code.

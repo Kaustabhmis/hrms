@@ -641,12 +641,16 @@ function stockOf(sku){
   return baseStock(sku); // today's IMS base
 }
 function nameOf(sku){ return DB.components[sku]? DB.components[sku].name : sku; }
+function curName(r){ const c=r&&r.sku&&DB&&DB.components&&DB.components[r.sku]; return (c&&c.name)||(r&&r.name)||(r&&r.sku)||""; }
 function uomOf(sku){ return DB.components[sku]? DB.components[sku].uom : ""; }
 // A stock figure is trusted only when it is positive. Negative/zero = IMS tracking drift → excluded from the verdict.
 // With the IMS_ERP master, stock is counted in MAX ERP itself: zero means really out (short); only negative is a data error.
 function countedStock(){ return !!(DB && DB.meta && DB.meta.master==="ims_erp"); }
 function relStock(v){ return countedStock() ? v >= 0 : v > 0; }
 function isReliable(sku){ return relStock(stockOf(sku)); }
+/* What the planners may use of an item. IMS_ERP master: exactly what is on hand (0 = nothing; negative counts as 0 and is
+   listed as a data error). Earlier IMS master: zero/negative was IMS drift and left out of the decision (unlimited). */
+function availFor(sku){ const st=stockOf(sku); if(countedStock()) return Math.max(0, Number(st)||0); return st>0?st:Infinity; }
 
 /* ---------- KITTING ENGINE ---------- */
 function computeKit(model, qty){
@@ -685,7 +689,7 @@ function computeForecast(){
   const flaggedRows=allRows.filter(r=>!r.reliable).sort((a,b)=>a.stock-b.stock);
 
   // priority allocation — only reliable items constrain; unreliable treated as unlimited (excluded)
-  let rem={}; Object.keys(DB.components).forEach(s=>{ rem[s]= stockOf(s)>0?stockOf(s):Infinity; });
+  let rem={}; Object.keys(DB.components).forEach(s=>{ rem[s]= availFor(s); });
   const ordered=orderedPlan();
   const alloc=ordered.map((p,i)=>{
     const m=modelById(p.id), qty=Number(p.qty)||0;
@@ -861,18 +865,19 @@ function renderWeekEntry(){
 
 function computeWeek(){
   if(!PP||!PP.dates) return null;
-  let rem={}; Object.keys(DB.components).forEach(s=>rem[s]= stockOf(s)>0?stockOf(s):Infinity);
+  let rem={}; Object.keys(DB.components).forEach(s=>rem[s]= availFor(s));
   return PP.dates.map(d=>{
     const mapped=d.rows.filter(r=>r.modelId&&r.qty);
     const unmapped=d.rows.filter(r=>!r.modelId||!r.qty);
     const demand={};
     mapped.forEach(r=>{ const m=modelById(r.modelId); if(!m)return; m.bom.forEach(b=>{ demand[b.sku]=(demand[b.sku]||0)+b.qty*r.qty; }); });
     const shorts=[];
-    Object.keys(demand).forEach(sku=>{ const av=rem[sku]; if(av===Infinity)return; if(av<demand[sku]-1e-6) shorts.push({sku,name:nameOf(sku),short:demand[sku]-av,uom:uomOf(sku)}); });
+    Object.keys(demand).forEach(sku=>{ if(rem[sku]===undefined) rem[sku]=countedStock()?0:Infinity; const av=rem[sku]; if(av===Infinity)return; if(av<demand[sku]-1e-6) shorts.push({sku,name:nameOf(sku),short:demand[sku]-av,uom:uomOf(sku)}); });
     Object.keys(demand).forEach(sku=>{ if(rem[sku]!==Infinity) rem[sku]-=demand[sku]; });
     shorts.sort((a,b)=>b.short-a.short);
+    const negs=countedStock()?Object.keys(demand).filter(sku=>stockOf(sku)<0):[];
     const totalQty=mapped.reduce((s,r)=>s+(Number(r.qty)||0),0);
-    return {date:d.date, rows:d.rows, mapped, unmapped, shorts, totalQty, status: shorts.length?'short':'ok'};
+    return {date:d.date, rows:d.rows, mapped, unmapped, shorts, negs, totalQty, status: shorts.length?'short':'ok'};
   });
 }
 function renderWeek(){
@@ -896,13 +901,14 @@ function renderWeek(){
       return `<tr class="${okmap?'':'warn-row'}"><td>${esc(r.unit)}</td><td>${esc(r.label||'')}<div class="mini">${okmap?'→ '+esc(nm):(r.flag?esc(r.flag):'not mapped')}</div></td><td class="num">${r.qty!=null?fmt(r.qty):'?'}</td><td>${tag}</td></tr>`;
     }).join("");
     const shortRows=d.shorts.slice(0,30).map(s=>`<tr class="short-row"><td>${esc(s.sku)}</td><td>${esc(s.name)}</td><td class="num">${fmt(s.short)}</td><td>${esc(s.uom||'')}</td></tr>`).join("");
+    const negNote = d.negs&&d.negs.length? `<p class="mini danger" style="margin-top:6px">⚠ ${d.negs.length} item(s) show negative stock (counted as 0): ${esc(d.negs.slice(0,5).map(nameOf).join(', '))}${d.negs.length>5?' …':''} — fix in Stock Correction.</p>` : '';
     const shortBlock = d.shorts.length? `<div class="tablewrap" style="margin-top:8px"><table><tr><th>SKU</th><th>Short material</th><th class="num">Short by</th><th>UOM</th></tr>${shortRows}</table></div>` : `<p class="mini" style="margin-top:6px">All mapped orders can be fully kitted from stock available on this date.</p>`;
     return `<div class="card">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <h2 style="margin:0">${esc(d.date)}</h2>${pill}
         <span class="mini">${d.mapped.length} order(s) checked${d.unmapped.length?` · ${d.unmapped.length} to verify`:''} · ${fmt(d.totalQty)} fans</span>
       </div>
-      ${shortBlock}
+      ${shortBlock}${negNote}
       <details style="margin-top:10px"><summary>Orders this date</summary>
         <div class="tablewrap" style="margin-top:8px"><table><tr><th>Unit</th><th>Order (as read)</th><th class="num">Qty</th><th></th></tr>${ordRows}</table></div></details>
     </div>`;
@@ -1029,7 +1035,7 @@ $("#corrApply") && ($("#corrApply").onclick=async()=>{
 });
 function renderCorrLog(){ const t=$("#corrLog"); if(!t) return;
   if(!CORRLOG.length){ t.innerHTML=`<tr><td class="mini">No corrections yet.</td></tr>`; return; }
-  t.innerHTML=`<tr><th>Date</th><th>Item</th><th class="num">From</th><th class="num">To</th><th class="num">Δ</th><th>Reason</th></tr>`+CORRLOG.map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(r.name||r.sku||'')}</td><td class="num">${fmt(r.from)}</td><td class="num">${fmt(r.to)}</td><td class="num" style="color:${r.delta>=0?'var(--ok)':'var(--bad)'}">${r.delta>=0?'+':''}${fmt(r.delta)}</td><td>${esc(r.reason||'')}</td></tr>`).join(""); }
+  t.innerHTML=`<tr><th>Date</th><th>Item</th><th class="num">From</th><th class="num">To</th><th class="num">Δ</th><th>Reason</th></tr>`+CORRLOG.map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(curName(r))}</td><td class="num">${fmt(r.from)}</td><td class="num">${fmt(r.to)}</td><td class="num" style="color:${r.delta>=0?'var(--ok)':'var(--bad)'}">${r.delta>=0?'+':''}${fmt(r.delta)}</td><td>${esc(r.reason||'')}</td></tr>`).join(""); }
 
 /* ---------- REPLENISHMENT (feature 2 + 3) ---------- */
 
@@ -1403,7 +1409,7 @@ $("#grnPhoto") && ($("#grnPhoto").onchange=async e=>{ const f=e.target.files[0];
 $("#grnRead") && ($("#grnRead").onclick=grnReadPhoto);
 function renderGrnLog(){ const t=$("#grnLog"); if(!t) return;
   if(!GRNLOG.length){ t.innerHTML=`<tr><td class="mini">No receipts yet.</td></tr>`; return; }
-  t.innerHTML=`<tr><th>Date</th><th>Vendor</th><th>SKU</th><th>Item</th><th class="num">Qty</th><th class="num">Rate</th></tr>`+GRNLOG.map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(r.vendor||'')}${r.gst?`<div class="mini">${esc(r.gst)}${r.paymentDays?' · '+r.paymentDays+'d':''}</div>`:''}</td><td>${esc(r.sku||'')}</td><td>${esc(r.name||'')}</td><td class="num">${fmt(r.qty)}</td><td class="num">${r.rate?fmt(r.rate):'—'}</td></tr>`).join(""); }
+  t.innerHTML=`<tr><th>Date</th><th>Vendor</th><th>SKU</th><th>Item</th><th class="num">Qty</th><th class="num">Rate</th></tr>`+GRNLOG.map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(r.vendor||'')}${r.gst?`<div class="mini">${esc(r.gst)}${r.paymentDays?' · '+r.paymentDays+'d':''}</div>`:''}</td><td>${esc(r.sku||'')}</td><td>${esc(curName(r))}</td><td class="num">${fmt(r.qty)}</td><td class="num">${r.rate?fmt(r.rate):'—'}</td></tr>`).join(""); }
 
 /* ----- GRN REGISTER (live, in-tool) ----- */
 function openGrnReg(){ const m=$("#grnRegModal"); if(!m) return; m.classList.add("show"); renderGrnReg(); }
@@ -1467,7 +1473,7 @@ function renderDash(){
   const urg=attn.length
     ? `<div class="tablewrap"><table><tr><th>Item</th><th>Buffer</th><th class="num">On hand</th></tr>${attn.map(c=>`<tr class="${c.stock<=0?'short-row':'warn-row'}"><td>${esc(c.name)}</td><td>${zonePill(c)}</td><td class="num">${fmt(c.stock)}</td></tr>`).join("")}</table></div>`
     : `<p class="mini">All tracked items are in healthy buffer zones.</p>`;
-  const recv=GRNLOG.slice(0,6).map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(r.name||'')}</td><td class="num" style="color:var(--ok)">+${fmt(r.qty)}</td></tr>`).join("");
+  const recv=GRNLOG.slice(0,6).map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(curName(r))}</td><td class="num" style="color:var(--ok)">+${fmt(r.qty)}</td></tr>`).join("");
   const disp=DISPLOG.slice(0,6).map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(r.fgName||r.fgId||'')}</td><td class="num">${fmt(r.qty)}</td></tr>`).join("");
   $("#dashOut").innerHTML=`
     <div class="card"><h2>Overview</h2>
@@ -1652,7 +1658,7 @@ function renderDash(){ if(!DB) return;
     +'</div>';
   var attn=comps.map(compC).filter(function(c){return bufZone(c)==="red"||c.stock<=0;}).sort(function(a,b){ var pa=(bufPct(a)==null?999:bufPct(a)), pb=(bufPct(b)==null?999:bufPct(b)); return (a.stock<=0?-1:0)-(b.stock<=0?-1:0)||pa-pb; }).slice(0,8);
   var urg=attn.length?('<div class="tablewrap"><table><tr><th>Item</th><th>Buffer</th><th class="num">On hand</th></tr>'+attn.map(function(c){return '<tr class="'+(c.stock<=0?"short-row":"warn-row")+'"><td>'+esc(c.name)+'</td><td>'+zonePill(c)+'</td><td class="num">'+fmt(c.stock)+'</td></tr>';}).join("")+'</table></div>'):'<p class="mini">All tracked items are in healthy buffer zones.</p>';
-  var recv=GRNLOG.slice(0,6).map(function(r){return '<tr><td>'+esc(r.date||"")+'</td><td>'+esc(r.name||"")+'</td><td class="num" style="color:var(--ok)">+'+fmt(r.qty)+'</td></tr>';}).join("");
+  var recv=GRNLOG.slice(0,6).map(function(r){return '<tr><td>'+esc(r.date||"")+'</td><td>'+esc(curName(r))+'</td><td class="num" style="color:var(--ok)">+'+fmt(r.qty)+'</td></tr>';}).join("");
   var disp=DISPLOG.slice(0,6).map(function(r){return '<tr><td>'+esc(r.date||"")+'</td><td>'+esc(r.fgName||r.fgId||"")+'</td><td class="num">'+fmt(r.qty)+'</td></tr>';}).join("");
   document.querySelector("#dashOut").innerHTML=head+kpis+'<div class="grid2">'+trend+stopCard+'</div>'
     +'<div class="grid2"><div class="card"><h2>⚠ Needs attention</h2><p class="hint">Out of stock or red buffer — check first.</p>'+urg+'</div>'
@@ -1692,7 +1698,7 @@ function renderDash(){ if(!DB) return;
   var trend='<div class="card"><h2>📈 Inventory value — monthly trend</h2><p class="hint">Value of stock on hand, one bar per month. Now: <b>'+fmtRsFull(iv.value)+'</b> ('+iv.valued+' items valued from GRN rates).</p>'+renderInvTrend(iv)+'</div>';
   var attn=comps.map(compC).filter(function(c){return bufZone(c)==="red"||c.stock<=0;}).sort(function(a,b){ var pa=(bufPct(a)==null?999:bufPct(a)), pb=(bufPct(b)==null?999:bufPct(b)); return (a.stock<=0?-1:0)-(b.stock<=0?-1:0)||pa-pb; }).slice(0,8);
   var urg=attn.length?('<div class="tablewrap"><table><tr><th>Item</th><th>Buffer</th><th class="num">On hand</th></tr>'+attn.map(function(c){return '<tr class="'+(c.stock<=0?"short-row":"warn-row")+'"><td>'+esc(c.name)+'</td><td>'+zonePill(c)+'</td><td class="num">'+fmt(c.stock)+'</td></tr>';}).join("")+'</table></div>'):'<p class="mini">All tracked items are in healthy buffer zones.</p>';
-  var recv=GRNLOG.slice(0,6).map(function(r){return '<tr><td>'+esc(r.date||"")+'</td><td>'+esc(r.name||"")+'</td><td class="num" style="color:var(--ok)">+'+fmt(r.qty)+'</td></tr>';}).join("");
+  var recv=GRNLOG.slice(0,6).map(function(r){return '<tr><td>'+esc(r.date||"")+'</td><td>'+esc(curName(r))+'</td><td class="num" style="color:var(--ok)">+'+fmt(r.qty)+'</td></tr>';}).join("");
   var disp=DISPLOG.slice(0,6).map(function(r){return '<tr><td>'+esc(r.date||"")+'</td><td>'+esc(r.fgName||r.fgId||"")+'</td><td class="num">'+fmt(r.qty)+'</td></tr>';}).join("");
   document.querySelector("#dashOut").innerHTML=head+hero+'<div class="grid2">'+loss+trend+'</div>'
     +'<div class="grid2"><div class="card"><h2>⚠ Needs attention</h2><p class="hint">Out of stock or red buffer — check first.</p>'+urg+'</div>'
@@ -1953,7 +1959,7 @@ $("#grnClearBtn") && ($("#grnClearBtn").onclick=grnClearForm);
 /* ===== GRN recent receipts table: Supplier / SKU name + Unit + Amount ===== */
 function renderGrnLog(){ var t=$("#grnLog"); if(!t) return;
   if(!GRNLOG.length){ t.innerHTML='<tr><td class="mini">No receipts yet.</td></tr>'; return; }
-  t.innerHTML='<tr><th>Date</th><th>Supplier</th><th>SKU</th><th>SKU name</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">Amount</th></tr>'+GRNLOG.map(function(r){ var qty=Number(r.qty)||0, rate=Number(r.rate)||0; var uom=(DB.components[r.sku]&&DB.components[r.sku].uom)||''; return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.vendor||'')+(r.gst?'<div class="mini">'+esc(r.gst)+(r.paymentDays?' · '+r.paymentDays+'d':'')+'</div>':'')+'</td><td>'+esc(r.sku||'')+'</td><td>'+esc(r.name||'')+'</td><td class="num">'+fmt(qty)+'</td><td>'+esc(uom)+'</td><td class="num">'+(rate?('₹'+fmt(rate)):'—')+'</td><td class="num">'+(rate?grnAmt(qty*rate):'—')+'</td></tr>'; }).join(""); }
+  t.innerHTML='<tr><th>Date</th><th>Supplier</th><th>SKU</th><th>SKU name</th><th class="num">Qty</th><th>Unit</th><th class="num">Rate</th><th class="num">Amount</th></tr>'+GRNLOG.map(function(r){ var qty=Number(r.qty)||0, rate=Number(r.rate)||0; var uom=(DB.components[r.sku]&&DB.components[r.sku].uom)||''; return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.vendor||'')+(r.gst?'<div class="mini">'+esc(r.gst)+(r.paymentDays?' · '+r.paymentDays+'d':'')+'</div>':'')+'</td><td>'+esc(r.sku||'')+'</td><td>'+esc(curName(r))+'</td><td class="num">'+fmt(qty)+'</td><td>'+esc(uom)+'</td><td class="num">'+(rate?('₹'+fmt(rate)):'—')+'</td><td class="num">'+(rate?grnAmt(qty*rate):'—')+'</td></tr>'; }).join(""); }
 
 /* ===== GRN VERIFICATION WORKFLOW (entry → verify → stock) ===== */
 function grnVerified(){ return GRNBILLS.filter(function(b){ return !b.status || b.status==="verified"; }); }
