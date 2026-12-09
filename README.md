@@ -1589,3 +1589,24 @@ Google and have no password yet" to set one.
 **Forgot password?** on the sign-in screen e-mails a reset link. The link now
 opens **Set a new password** in MAX ERP (before this fix it signed the person in
 without asking for a new password).
+
+## Suppliers — SRM (9 Dec 2026)
+
+Supplier management like SAP SRM, inside MAX ERP (menu group **Suppliers — SRM**). Permission key **"Suppliers (SRM)"** (`srm`) in DEPL Admin → Users & Permissions.
+
+| Screen | What it does |
+|---|---|
+| 🤝 Supplier Dashboard | Active suppliers, open PO lines and value, overdue deliveries, ASNs in transit, lots rejected (90 days), payables and overdue; blocked suppliers with open orders, certificates and audits due; best and lowest rated |
+| 🏭 Supplier Profiles | Approval (Approved / Conditional / Under evaluation / **Blocked**, with reason and history), category, contact, WhatsApp, email, payment terms, ISO certificate and expiry, audits, service score, other spellings of the name |
+| 🚚 ASN | Supplier dispatch against an open PO (MAX ERP or VMS): invoice, vehicle, LR, e-way bill, expected arrival. One click makes the Purchase Receipt (GRN); the ASN then shows Received. Old VMS-form ASNs are listed below |
+| ⏳ Pending Orders | Every open PO line (MAX ERP + VMS) with in-transit, due date, days late, WhatsApp / email reminder, CSV |
+| ⛔ Lot Rejections | LabQC rejections/deviations + IQC register FAIL / UNDER DEVIATION lots |
+| 💳 Supplier Payments | Outstanding and overdue per supplier from purchase invoices |
+| ⭐ Vendor Rating | Quality 40 % (lots passed, deviation = ½), Delivery 30 % (receipt vs PO Required-By, 2 days' grace), Price 20 % (lowest rate for the item ÷ supplier's rate), Service 10 % (profile score). Missing parts are left out and the rest re-weighted. A ≥ 90, B ≥ 75, C ≥ 60, else D |
+| Supplier 360 | Everything about one supplier on one page |
+| 📥 Import VMS / IQC | Download the VMS sheet and the IQC register as .xlsx and choose both. Reads tabs VENDOR, vms, PO, Report and DUMP. Existing profiles only get blanks filled; importing again replaces the VMS/IQC snapshot |
+
+- **Blocked supplier:** a purchase order to them cannot be submitted (checked in MAX ERP's PO submit). Profiles are readable by everyone who opens MAX ERP, so the block applies to every buyer.
+- Imported VENDOR rows also appear in MAX ERP's supplier list (they don't override an existing supplier).
+- Database: `srm_sup`, `srm_asn` (series ASN), `srm_sync` in `maxerp.docs`; migrations `20261209_maxerp_v2_srm.sql`, `20261209_maxerp_v2_srm_sup_read.sql`.
+- VMS lines count as open until the VMS sheet's Pending Qty is 0 or Status is Completed/Closed; due date is the PO date + 15 days (est.).
