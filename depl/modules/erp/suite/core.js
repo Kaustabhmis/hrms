@@ -60,7 +60,7 @@
   S.pill = function (s) {
     var c = { Draft: "muted", Cancelled: "bad", Submitted: "info", Open: "info", Closed: "ok", Completed: "ok", Returned: "ok", Accepted: "ok", Pass: "ok",
       Approved: "ok", Implemented: "ok", Issued: "ok", Active: "ok", OK: "ok", Rejected: "bad", Fail: "bad", Overdue: "bad", Expired: "bad",
-      "Due soon": "warn", "Partly returned": "warn", "Out": "warn", "Accepted with deviation": "warn", Submitted_: "info", Obsolete: "muted", "Out of service": "muted" }[s] || "info";
+      "Due soon": "warn", "Partly returned": "warn", "Out": "warn", "Accepted with deviation": "warn", Submitted_: "info", Obsolete: "muted", "Out of service": "muted", "In transit": "warn", Received: "ok", Blocked: "bad", Conditional: "warn", "Under evaluation": "info" }[s] || "info";
     return '<span class="pill ' + c + '">' + esc(s) + "</span>";
   };
   S.statusOf = function (t, d) {

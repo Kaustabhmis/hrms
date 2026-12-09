@@ -131,6 +131,7 @@ function suppliers() {
     var m = {};
     coreParties("is_vendor").forEach(function (p) { m[p.key] = p; });
     MAXDB.all("vendors").forEach(function (v) { if (!v || !(v.vendor || v.gst)) return; var k = String(v.key || v.gst || v.vendor).toUpperCase(); m[k] = Object.assign({}, m[k] || {}, { key: k, name: v.vendor || v.gst, gstin: v.gst || "", paymentDays: num(v.paymentDays) || (m[k] && m[k].paymentDays) || 0, fromK360: true }); });
+    MAXDB.all("srm_sup").forEach(function (p) { if (p && p.key && p.supplier && !m[p.key]) m[p.key] = { key: p.key, name: p.supplier, gstin: p.gstin || "", paymentDays: num(p.terms), phone: p.phone || "", email: p.email || "", address: p.address || "", fromSrm: true }; });
     MAXDB.all("erp_supplier").forEach(function (s) { if (s.key) m[s.key] = Object.assign({}, m[s.key] || {}, s); });
     return m;
   });
@@ -719,6 +720,7 @@ function markDirty() { if (FORM) FORM.dirty = true; }
 
 /* Validate, name and write one document (and, on submit, its stock + ledger) in one transaction. */
 async function commit(dt, d, submit) {
+    if (submit && dt === "po" && window.MAXSRM) { var blockedWhy = MAXSRM.poBlock(d.party, d.partyName); if (blockedWhy) throw new Error(blockedWhy); }
     if (dt === "wo") validateWO(d); else if (dt === "pay") validatePay(d); else if (dt === "je") validateJE(d); else { calc(dt, d); validateTxn(dt, d); }
     var ops = [];
     if (!d.name) {
