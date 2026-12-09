@@ -1627,3 +1627,21 @@ The IMS_ERP master (sheet of 9 Dec 2026: 88 fans, 653 items, 9,875 BOM lines) is
 - **Week Plan / 7-Day Forecast:** with the IMS_ERP master, stock is counted. An item at 0 stock is out, so a fan that needs it is SHORT / BLOCKED. Negative stock counts as 0 and is flagged for Stock Correction. (Earlier, 0 was read as "not counted" and treated as unlimited.)
 - **Buffer %** = stock ÷ Max level. IMS codes need their Max levels set (Kitting 360 → Buffer), or the buffer shows "—".
 - **One code = one name:** the IMS_ERP master is the only source of item names. The shared item list (Gate, Masters) is synced to it on every master load (`maxerp.sync_core_items`, now an upsert; name limit 80 characters). Kitting 360 GRN and correction histories show the current master name for the code.
+
+
+## TOC — Assembly is the drum (Goldratt, 9 Dec 2026)
+
+Planning → **🎯 TOC — Assembly Drum** (Kitting 360 tab `toc`). The five focusing steps:
+
+1. **Identify:** Assembly is the constraint. Capacity is set per unit (U1, U2/1, U2/2, U3 …) in standard fans per day.
+2. **Exploit:** product mix by ₹ throughput per assembly slot. T = selling price − material (BOM × last verified GRN rate, or a typed figure); T per slot = T ÷ assembly time factor. T also feeds the 7-Day Forecast priority (new default "₹ per assembly slot") and the ₹ lost on stoppages.
+3. **Subordinate (drum-buffer-rope):**
+   - The Week Plan is the drum, now saved for everyone (`toc/week`).
+   - Each order gets material only if the whole kit is there: RELEASE, otherwise HOLD.
+   - The rope releases kits only for the next N plan dates.
+   - Assembly buffer = full kits ready ÷ capacity in the rope window (red / yellow / green).
+   - Material Max levels are sized from the drum: daily use at the plan mix × lead time × buffer factor, with one button to apply them.
+4. **Elevate:** load over capacity per unit and date, with how many fans over.
+5. **Repeat:** red items in the mix grouped by supplier, plus repeat stoppage causes.
+
+Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load per date; the Kitting dashboard leads with the drum.
