@@ -1645,3 +1645,19 @@ Planning → **🎯 TOC — Assembly Drum** (Kitting 360 tab `toc`). The five fo
 5. **Repeat:** red items in the mix grouped by supplier, plus repeat stoppage causes.
 
 Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load per date; the Kitting dashboard leads with the drum.
+
+
+## Audit and menu by plant flow (9 Dec 2026)
+
+- **Menu sections follow the plant flow,** with the assembly drum first: Plan — Assembly Drum → Make — Assembly & Job Work → Buy — Suppliers (SRM) → Quality — LabQC → Stores — Stock → Sell — Customers & OEM → Accounts → Documents & Compliance → Setup & Masters → People & Tasks. Suite modules join the section their work belongs to (`NAV_SECTIONS` in `erp.js`). Click a section header to fold it; the section of the open screen always stays open.
+- **One post at a time:** a dispatch of 800 fans had been posted 5 times in 45 seconds, because the button stayed live while about 150 stock writes ran. These now lock until saving finishes and ignore repeat clicks:
+  - Kitting 360: Post dispatch, Submit GRN, Apply correction, Verify / Reject GRN.
+  - ERP: Save / Submit.
+  - Suite modules: Save / Submit.
+- **Dispatch checks:**
+  - Asks before posting the same bill + fan + qty again.
+  - Warns when stock would go negative.
+- **Audit results:**
+  - All 76 menu screens and 10 new-document forms open with no errors.
+  - Live data: no orphan BOM lines, codes or dispatches.
+  - All 8 database functions open to signed-in users check permissions.

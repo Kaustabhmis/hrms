@@ -503,15 +503,47 @@ function canAdmin(mod) {
 }
 function navShown(n) { return canView(n[3]) && (!/^p\//.test(n[1]) || (window.MAXDB && MAXDB.mode === "database")); }
 function firstAllowed() { var n = NAV.filter(function (x) { return navShown(x) && !/^https:/.test(x[1]); })[0]; return n ? n[1] : null; }
+/* The menu follows the flow of the plant (Theory of Constraints: the assembly drum sets the pace for all):
+   Plan the drum -> Make -> Buy -> check Quality -> Stores -> Sell -> Accounts -> Documents -> Setup.
+   Suite modules (SRM, Sampark, LabQC, Jobber, Tally, Doc, ISO, Badlav) join the section their work belongs to. */
+var NAV_SECTIONS = [
+  [null, ["dashboard", "k/home"]],
+  ["Plan — Assembly Drum", ["k/toc", "k/week", "k/forecast", "kitting", "k/kit", "list/mr"]],
+  ["Make — Assembly & Job Work", ["list/wo", "k/stop", "s/job_out", "s/job_in", "s/job_pend"]],
+  ["Buy — Suppliers (SRM)", ["s/srm_home", "m/suppliers", "s/srm_sup", "k/vendor", "s/srm_rating", "list/po", "s/srm_pending", "s/srm_asn", "list/pr", "list/pinv", "s/srm_reject", "s/srm_pay", "s/srm_import"]],
+  ["Quality — LabQC", ["s/qc_pend", "s/qc_lot", "s/qc_plan", "s/qc_test", "s/qc_vendor"]],
+  ["Stores — Stock", ["k/stock", "k/grn", "k/dispatch", "k/correct", "p/gate", "r/stock-balance", "r/stock-moves", "r/ims-late", "s/chg_corr"]],
+  ["Sell — Customers & OEM", ["m/customers", "s/smp_sched", "list/so", "s/smp_plan", "list/dn", "list/sinv", "s/smp_adh", "s/smp_stmt", "m/products"]],
+  ["Accounts", ["list/pay", "list/je", "r/ar", "r/ap", "r/gl", "r/tb", "r/pnl", "r/bs", "r/registers", "s/tly_import", "s/tly_day", "s/tly_led", "s/tly_recon"]],
+  ["Documents & Compliance", ["s/dcm_doc", "s/dcm_tc", "s/dcm_due", "s/iso_due", "s/iso_instr", "s/iso_lic", "s/chg_req"]],
+  ["Setup & Masters", ["k/master", "k/bom", "p/masters", "k/data", "p/admin", "connections", "settings"]],
+  ["People & Tasks", []]
+];
+function navSorted() {
+  var at = {}; NAV_SECTIONS.forEach(function (s, si) { s[1].forEach(function (r, ri) { at[r] = [si, ri]; }); });
+  var secOf = {}; NAV_SECTIONS.forEach(function (s, si) { if (s[0]) secOf[s[0]] = si; });
+  var rest = NAV_SECTIONS.length;
+  return NAV.map(function (n, i) {
+    var a = at[n[1]], si = a ? a[0] : (n[0] in secOf ? secOf[n[0]] : (n[0] == null ? 0 : rest)), ri = a ? a[1] : 1000 + i;
+    return { n: n, si: si, ri: ri, sec: si < rest ? NAV_SECTIONS[si][0] : n[0] };
+  }).sort(function (x, y) { return x.si - y.si || x.ri - y.ri; });
+}
+var NAV_CLOSED = {}; try { NAV_CLOSED = JSON.parse(localStorage.getItem("maxerp_nav_closed") || "{}") || {}; } catch (e) {}
 function renderNav(active) {
-  var g = null, h = "";
-  NAV.forEach(function (n) {
-    if (!navShown(n)) return;
-    if (n[0] !== g) { g = n[0]; if (g) h += '<div class="navgroup">' + esc(g) + "</div>"; }
-    if (/^https:/.test(n[1])) { h += '<a href="' + esc(n[1]) + '" target="_blank" rel="noopener">' + esc(n[2]) + ' <span style="opacity:.6">↗</span></a>'; return; }
-    h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '">' + esc(n[2]) + "</a>";
+  var g = null, h = "", list = navSorted().filter(function (x) { return navShown(x.n); });
+  var activeSec = (list.find(function (x) { return x.n[1] === active; }) || {}).sec;
+  list.forEach(function (x) {
+    var n = x.n, closed = x.sec && x.sec !== activeSec && NAV_CLOSED[x.sec];
+    if (x.sec !== g) { g = x.sec; if (g) h += '<div class="navgroup" data-sec="' + esc(g) + '" style="cursor:pointer" title="Click to fold / unfold">' + (closed ? "▸ " : "▾ ") + esc(g) + "</div>"; }
+    var hid = closed ? " hidden" : "";
+    if (/^https:/.test(n[1])) { h += '<a href="' + esc(n[1]) + '" target="_blank" rel="noopener"' + hid + '>' + esc(n[2]) + ' <span style="opacity:.6">↗</span></a>'; return; }
+    h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '"' + hid + '>' + esc(n[2]) + "</a>";
   });
-  $("#nav").innerHTML = h;
+  var nav = document.getElementById("nav"); nav.innerHTML = h;
+  Array.prototype.forEach.call(nav.querySelectorAll(".navgroup[data-sec]"), function (el) {
+    el.onclick = function () { var sec = el.getAttribute("data-sec"); if (NAV_CLOSED[sec]) delete NAV_CLOSED[sec]; else NAV_CLOSED[sec] = 1;
+      try { localStorage.setItem("maxerp_nav_closed", JSON.stringify(NAV_CLOSED)); } catch (e) {} renderNav(active); };
+  });
 }
 
 var SKIP_RENDER = false;
@@ -743,7 +775,12 @@ async function commit(dt, d, submit) {
     C = {};
     return d;
 }
+var SAVING = false;   // a second click while the first save is still writing must not make a second document
 async function saveDoc(submit) {
+  if (SAVING) return;
+  SAVING = true; try { await saveDoc0(submit); } finally { SAVING = false; }
+}
+async function saveDoc0(submit) {
   var dt = FORM.dt, d = FORM.doc;
   try {
     await commit(dt, d, submit);
