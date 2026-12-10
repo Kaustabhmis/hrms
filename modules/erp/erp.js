@@ -476,7 +476,7 @@ var NAV = [
   ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
   ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
-  ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 Bill of Materials"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
+  ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 BOM — Kitting view"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
   ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"], ["Stock", "p/gate", "🚚 Gate — In / Out Passes", "gate"],
   ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
@@ -514,9 +514,9 @@ var NAV_SECTIONS = [
   ["Quality — LabQC", ["s/qc_pend", "s/qc_lot", "s/qc_plan", "s/qc_test", "s/qc_vendor"]],
   ["Stores — Stock", ["k/stock", "k/grn", "k/dispatch", "k/correct", "p/gate", "r/stock-balance", "r/stock-moves", "r/ims-late", "s/chg_corr"]],
   ["Sell — Customers & OEM", ["m/customers", "s/smp_sched", "list/so", "s/smp_plan", "list/dn", "list/sinv", "s/smp_adh", "s/smp_stmt", "m/products"]],
-  ["Accounts", ["list/pay", "list/je", "r/ar", "r/ap", "r/gl", "r/tb", "r/pnl", "r/bs", "r/registers", "s/tly_import", "s/tly_day", "s/tly_led", "s/tly_recon"]],
+  ["Accounts", ["s/bomcost", "s/bomcost_rates", "list/pay", "list/je", "r/ar", "r/ap", "r/gl", "r/tb", "r/pnl", "r/bs", "r/registers", "s/tly_import", "s/tly_day", "s/tly_led", "s/tly_recon"]],
   ["Documents & Compliance", ["s/dcm_doc", "s/dcm_tc", "s/dcm_due", "s/iso_due", "s/iso_instr", "s/iso_lic", "s/chg_req"]],
-  ["Setup & Masters", ["k/master", "k/bom", "p/masters", "k/data", "p/admin", "connections", "settings"]],
+  ["Setup & Masters", ["s/bom", "s/bom_items", "s/bom_hist", "k/master", "k/bom", "p/masters", "k/data", "p/admin", "connections", "settings"]],
   ["People & Tasks", []]
 ];
 function navSorted() {
