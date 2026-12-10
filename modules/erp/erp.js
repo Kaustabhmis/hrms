@@ -2002,8 +2002,11 @@ function signInScreen() {
       '<form id="siForm"><div class="fld" style="margin-bottom:10px"><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="username" required></div>' +
       '<div class="fld" style="margin-bottom:14px"><label for="siPass">Password</label><input id="siPass" type="password" autocomplete="current-password" required></div>' +
       '<div class="actions"><button class="btn" id="siGo" type="submit">Sign in</button><a href="#" id="siForgot">Forgot password?</a></div></form>' +
-      (window.MAXERP_SUPABASE && MAXERP_SUPABASE.portal ? '<p class="hint" style="margin-top:14px">Company Google account? <a href="' + esc(MAXERP_SUPABASE.portal) + '?google=1" id="siGoogle">Sign in with Google</a></p>' : "") + '</div>';
+      (window.MAXERP_SUPABASE && MAXERP_SUPABASE.portal ? '<p class="hint" style="margin-top:14px" id="siGoogleP" hidden>Company Google account? <a href="' + esc(MAXERP_SUPABASE.portal) + '?google=1" id="siGoogle">Sign in with Google</a></p>' : "") + '</div>';
     $("#siEmail").focus();
+    // show "Sign in with Google" only when Google is switched on in Supabase
+    if ($("#siGoogleP") && MAXERP_SUPABASE.url) fetch(MAXERP_SUPABASE.url + "/auth/v1/settings", { headers: { apikey: MAXERP_SUPABASE.key } })
+      .then(function (r) { return r.json(); }).then(function (j) { var p = $("#siGoogleP"); if (p && j && j.external && j.external.google) p.hidden = false; }).catch(function () {});
     $("#siForm").onsubmit = async function (e) {
       e.preventDefault();
       var b = $("#siGo"); b.disabled = true; b.textContent = "Signing in…";

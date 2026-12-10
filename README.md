@@ -1724,3 +1724,7 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
 - Redrawn as vector from the supplied design. Company documents (PO, ASN) keep the Dynamic Engineers logo.
 
 - Update: the logo and favicon are now cut straight from the supplied artwork (transparent PNG): `maxerp-logo.png`, `maxerp-mark.png`, `favicon-16/32/192.png`, `apple-touch-icon.png`, `favicon.ico`. The earlier SVG redraw was removed.
+
+### Google sign-in check (Dec 2026)
+- Google sign-in is off in Supabase (Authentication → Providers → Google), which made the button land on `{"msg":"Unsupported provider: provider is not enabled"}`.
+- The portal now checks `/auth/v1/settings` before redirecting and shows "Google sign-in is not switched on yet…" instead; MAX ERP shows "Sign in with Google" only when Google is switched on. Nothing to change in code once it is enabled.
