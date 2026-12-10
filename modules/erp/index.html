@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MAX ERP — Dynamic Engineers Pvt. Ltd.</title>
+<link rel="icon" type="image/svg+xml" href="../shared/brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../shared/brand/favicon-16.png">
+<link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
 <!-- shared database (the DEPL portal's); without maxerp-config.js MAX ERP runs in this browser only -->
 <script src="../shared/maxerp-config.js"></script>
 <script src="../shared/vendor/supabase.js"></script>
@@ -21,7 +25,8 @@
   .shell{display:flex;min-height:100vh}
   .sidebar{width:238px;flex-shrink:0;background:linear-gradient(180deg,#07245f,#0b3d91);color:#cfe0ff;position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;z-index:40;transition:transform .25s}
   .brand{display:flex;align-items:center;gap:10px;padding:15px 15px 13px;border-bottom:1px solid rgba(255,255,255,.12)}
-  .logo{width:36px;height:36px;border-radius:9px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+  .logo{width:38px;height:38px;border-radius:9px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+  .logo img{width:31px;height:auto;display:block}
   .brand h1{font-size:15px;margin:0;color:#fff}
   .brand .sub{font-size:10px;color:#9fc0ff}
   nav{flex:1;overflow-y:auto;padding:6px 8px 14px}
@@ -126,16 +131,16 @@
   }
   @media print{
     body{background:#fff}
-    .shell{display:none} #printArea{display:block;padding:10mm;font-size:12px}
-    #printArea table{font-size:11px} #printArea th{position:static}
+    .shell,.toast{display:none!important} #printArea{display:block;padding:0}
   }
+  .a4erp{font-size:12px;line-height:1.35} .a4erp table{font-size:11px} .a4erp th{position:static;top:auto}
 </style>
 </head>
 <body>
 <div class="shell">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="logo">MAX</div>
+      <div class="logo"><img src="../shared/brand/maxerp-mark.svg" alt="MAX ERP"></div>
       <div><h1>MAX ERP</h1><div class="sub">Dynamic Engineers Pvt. Ltd.</div></div>
     </div>
     <div class="navsearch"><input id="navQ" type="search" placeholder="🔍 Search modules" autocomplete="off" aria-label="Search modules"><button id="navFold" type="button" title="Close all sections">⇕</button></div>
@@ -159,6 +164,7 @@
 <div id="printArea"></div>
 <div class="toast" id="toast"></div>
 <script src="../shared/connectors.js"></script>
+<script src="../shared/a4print.js"></script>
 <script src="erp.js"></script>
 <!-- the rest of the DEPL suite, inside MAX ERP (each module shows only for people with its permission) -->
 <script src="suite/core.js"></script>

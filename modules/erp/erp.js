@@ -1434,26 +1434,39 @@ function inWords(n) {
 function printDoc(dt, d) {
   var s = settings(), D = DT[dt], P = $("#printArea");
   var party = D.party ? (D.party === "supplier" ? suppliers() : customers())[d.party] || {} : {};
-  if (dt === "po" && window.MAXERP_PRINT && MAXERP_PRINT.po) { P.innerHTML = MAXERP_PRINT.po(d, s, party); window.print(); return; }
+  if (dt === "po" && window.MAXERP_PRINT && MAXERP_PRINT.po) { printNow(MAXERP_PRINT.po(d, s, party)); return; }
   var head = '<div style="display:flex;justify-content:space-between;border-bottom:2px solid #0b3d91;padding-bottom:8px;margin-bottom:10px"><div><div style="font-size:18px;font-weight:800;color:#0b3d91">' + esc(s.company) + "</div><div>" + esc(s.address) + "</div>" + (s.gstin ? "<div>GSTIN: " + esc(s.gstin) + "</div>" : "") +
     '</div><div style="text-align:right"><div style="font-size:16px;font-weight:700">' + esc(dt === "sinv" ? "Tax Invoice" : D.label) + "</div><div>" + esc(d.name) + "</div><div>Date: " + esc(d.date) + "</div>" + (d.docstatus === 2 ? '<div style="color:#c62828;font-weight:800">CANCELLED</div>' : "") + "</div></div>";
   var body = "";
   if (d.lines) {
     body = (D.party ? '<div style="margin-bottom:10px"><b>' + (D.party === "supplier" ? "Supplier" : "Bill to") + ":</b> " + esc(d.partyName) + (party.address ? "<br>" + esc(party.address) : "") + (d.gstin ? "<br>GSTIN: " + esc(d.gstin) + " (" + esc(stateOf(d.gstin)) + ")" : "") + "</div>" : "") +
       (d.billNo ? "<div>Supplier invoice: " + esc(d.billNo) + " dated " + esc(d.billDate || "") + "</div>" : "") +
-      '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="4"><tr><th>#</th><th>Code</th><th>Description</th><th>UOM</th><th>Qty</th>' + (D.rate ? "<th>Rate</th><th>Amount</th>" : "") + "</tr>" +
+      '<table data-a4-items style="width:100%;border-collapse:collapse" border="1" cellpadding="4"><tr><th>#</th><th>Code</th><th>Description</th><th>UOM</th><th>Qty</th>' + (D.rate ? "<th>Rate</th><th>Amount</th>" : "") + "</tr>" +
       d.lines.map(function (l, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(l.code) + "</td><td>" + esc(l.name) + "</td><td>" + esc(l.uom) + '</td><td style="text-align:right">' + qf(l.qty) + "</td>" + (D.rate ? '<td style="text-align:right">' + money(l.rate) + '</td><td style="text-align:right">' + money(l.amount) + "</td>" : "") + "</tr>"; }).join("") + "</table>" +
       (D.rate ? '<table style="margin-left:auto;margin-top:8px"><tr><td>Taxable value</td><td style="text-align:right">' + money(d.net) + "</td></tr>" + (d.taxes || []).map(function (t) { return "<tr><td>" + esc(t.account.replace(/^(Input|Output) /, "")) + " @ " + t.rate + '%</td><td style="text-align:right">' + money(t.amount) + "</td></tr>"; }).join("") + '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + money(d.grand) + "</b></td></tr></table><p><b>" + esc(inWords(d.grand)) + "</b></p>" : "");
   } else if (dt === "pay") {
     body = "<p>" + (d.ptype === "Receive" ? "Received from" : "Paid to") + " <b>" + esc(d.partyName) + "</b> the sum of <b>" + money(d.amount) + "</b> (" + esc(inWords(d.amount)) + ") by " + esc(d.account) + (d.refNo ? ", reference " + esc(d.refNo) + " dated " + esc(d.refDate) : "") + ".</p>" +
       ((d.refs || []).length ? "<p>Against: " + d.refs.map(function (r) { return esc(r.name) + " (" + money(r.allocated) + ")"; }).join(", ") + "</p>" : "");
   } else if (dt === "je") {
-    body = '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="4"><tr><th>Account</th><th>Party</th><th>Debit</th><th>Credit</th></tr>' + d.rows.map(function (r) { return "<tr><td>" + esc(r.account) + "</td><td>" + esc(r.partyName || r.party || "") + '</td><td style="text-align:right">' + (num(r.debit) ? money(r.debit) : "") + '</td><td style="text-align:right">' + (num(r.credit) ? money(r.credit) : "") + "</td></tr>"; }).join("") + "</table>";
+    body = '<table data-a4-items style="width:100%;border-collapse:collapse" border="1" cellpadding="4"><tr><th>Account</th><th>Party</th><th>Debit</th><th>Credit</th></tr>' + d.rows.map(function (r) { return "<tr><td>" + esc(r.account) + "</td><td>" + esc(r.partyName || r.party || "") + '</td><td style="text-align:right">' + (num(r.debit) ? money(r.debit) : "") + '</td><td style="text-align:right">' + (num(r.credit) ? money(r.credit) : "") + "</td></tr>"; }).join("") + "</table>";
   } else if (dt === "wo") {
     body = "<p>Model: <b>" + esc(d.modelName) + "</b> (" + esc(d.model) + ")<br>Quantity: " + qf(d.qty) + " · Produced: " + qf(d.produced) + "<br>Sales Order: " + esc(d.so || "—") + "</p>";
   }
-  P.innerHTML = head + body + (d.remarks ? "<p>Remarks: " + esc(d.remarks) + "</p>" : "") + '<div style="display:flex;justify-content:space-between;margin-top:50px"><div>Prepared by: ' + esc(d.owner || "") + "</div><div>For " + esc(s.company) + "<br><br>Authorised signatory</div></div>";
-  window.print();
+  printNow(head + body + (d.remarks ? "<p>Remarks: " + esc(d.remarks) + "</p>" : "") + '<div style="display:flex;justify-content:space-between;margin-top:50px"><div>Prepared by: ' + esc(d.owner || "") + "</div><div>For " + esc(s.company) + "<br><br>Authorised signatory</div></div>");
+}
+/* every print goes out as A4 pages: header repeated, rows continued, P.T.O. and page numbers (shared/a4print.js) */
+function printNow(html) {
+  var P = $("#printArea"), src = document.createElement("div");
+  src.className = "a4erp"; src.innerHTML = html;
+  var go = function () {                         // images first, so the pages are measured with the logo in place
+    P.innerHTML = "";
+    if (window.A4PRINT) P.appendChild(A4PRINT.pages(src)); else P.appendChild(src);
+    window.print();
+  };
+  var urls = Array.prototype.map.call(src.querySelectorAll("img"), function (i) { return i.getAttribute("src"); }).filter(Boolean);
+  if (!urls.length) return go();
+  var left = urls.length, t = setTimeout(function () { left = -1; go(); }, 2000);
+  urls.forEach(function (u) { var im = new Image(); im.onload = im.onerror = function () { if (--left === 0) { clearTimeout(t); go(); } }; im.src = u; });
 }
 
 
@@ -1984,7 +1997,7 @@ function viewPassword(reset) {
 function signInScreen() {
   return new Promise(function (done) {
     $("#nav").innerHTML = "";
-    VIEW.innerHTML = '<div class="card" style="max-width:420px;margin:40px auto"><h2 style="font-size:20px">Sign in to MAX ERP</h2>' +
+    VIEW.innerHTML = '<div class="card" style="max-width:420px;margin:40px auto"><img src="../shared/brand/maxerp-logo.svg" alt="MAX ERP — Enterprise Resource Planning" style="display:block;width:230px;max-width:80%;margin:4px auto 14px"><h2 style="font-size:20px">Sign in to MAX ERP</h2>' +
       '<p class="hint">Use your DEPL portal account. Your Admin decides what you can open.</p><div id="formErr"></div>' +
       '<form id="siForm"><div class="fld" style="margin-bottom:10px"><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="username" required></div>' +
       '<div class="fld" style="margin-bottom:14px"><label for="siPass">Password</label><input id="siPass" type="password" autocomplete="current-password" required></div>' +
@@ -2087,8 +2100,7 @@ window.MAXERP_API = {
   },
   printHTML: function (title, html) {
     var s = settings();
-    $("#printArea").innerHTML = '<div style="border-bottom:2px solid #0b3d91;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between"><div><div style="font-size:18px;font-weight:800;color:#0b3d91">' + esc(s.company) + "</div><div>" + esc(s.address) + "</div>" + (s.gstin ? "<div>GSTIN: " + esc(s.gstin) + "</div>" : "") + '</div><div style="font-size:16px;font-weight:700">' + esc(title) + "</div></div>" + html;
-    window.print();
+    printNow('<div style="border-bottom:2px solid #0b3d91;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between"><div><div style="font-size:18px;font-weight:800;color:#0b3d91">' + esc(s.company) + "</div><div>" + esc(s.address) + "</div>" + (s.gstin ? "<div>GSTIN: " + esc(s.gstin) + "</div>" : "") + '</div><div style="font-size:16px;font-weight:700">' + esc(title) + "</div></div>" + html);
   }
 };
 window.MAXERP = { K: K, DT: DT, stockOf: stockOf, statusOf: statusOf, outstanding: outstanding, computeKit: computeKit, balances: balances, glRows: glRows, docs: docs, inWords: inWords, gstSplit: gstSplit, reset: function () { C = {}; } };

@@ -78,7 +78,7 @@
     print: function (d) {
       return "<p>Certificate no. <b>" + esc(d.name || "") + "</b> · Date " + esc(d.date || "") + "<br>Customer: <b>" + esc(d.customer || "") + "</b><br>Product: <b>" + esc(d.model ? A.nameOf(d.model) : "") + "</b> (" + esc(d.model || "") + ")" +
         (d.serials ? "<br>Serial nos.: " + esc(d.serials) : "") + (d.dnRef ? "<br>Delivery / batch: " + esc(d.dnRef) : "") + (d.testRef ? "<br>Lab test: " + esc(d.testRef) + " (" + esc(d.testType || "") + ")" : "") + "</p>" +
-        '<table border="1" cellpadding="5" style="width:100%;border-collapse:collapse"><tr><th>Parameter</th><th>Unit</th><th>Specification</th><th>Observed</th><th>Result</th></tr>' +
+        '<table data-a4-items border="1" cellpadding="5" style="width:100%;border-collapse:collapse"><tr><th>Parameter</th><th>Unit</th><th>Specification</th><th>Observed</th><th>Result</th></tr>' +
         (d.lines || []).map(function (l) { var spec = (l.min !== "" && l.min != null ? "≥ " + l.min : "") + (l.min !== "" && l.min != null && l.max !== "" && l.max != null ? ", " : "") + (l.max !== "" && l.max != null ? "≤ " + l.max : ""); return "<tr><td>" + esc(l.param) + "</td><td>" + esc(l.unit) + "</td><td>" + esc(spec || "—") + "</td><td>" + esc(l.observed) + "</td><td>" + esc(S.judge(l)) + "</td></tr>"; }).join("") +
         "</table><p>We certify that the above product has been tested and conforms to the stated specification.</p>" +
         (d.remarks ? "<p>" + esc(d.remarks) + "</p>" : "") + '<div style="display:flex;justify-content:space-between;margin-top:50px"><div>Tested by: ' + esc(d.owner || "") + "</div><div>Quality Head<br><br>Authorised signatory</div></div>";

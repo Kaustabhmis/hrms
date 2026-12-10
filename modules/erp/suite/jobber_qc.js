@@ -76,7 +76,7 @@
       var p = A.suppliers()[d.jobberKey] || {};
       return "<p><b>Job work challan</b> (returnable — material sent for " + esc(d.process) + ")<br>To: <b>" + esc(d.jobber) + "</b>" + (d.jobberGstin ? " · GSTIN " + esc(d.jobberGstin) : "") + (p.address ? "<br>" + esc(p.address) : "") +
         "<br>Date: " + esc(d.date) + " · Expected back: " + esc(d.expected || "") + (d.gatePass ? " · Gate pass " + esc(d.gatePass) : "") + "</p>" +
-        '<table border="1" cellpadding="4" style="width:100%;border-collapse:collapse"><tr><th>#</th><th>Item</th><th>Qty</th><th>UOM</th><th>Returns as</th></tr>' +
+        '<table data-a4-items border="1" cellpadding="4" style="width:100%;border-collapse:collapse"><tr><th>#</th><th>Item</th><th>Qty</th><th>UOM</th><th>Returns as</th></tr>' +
         d.lines.map(function (l, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(l.sku + " " + nm(l.sku)) + '</td><td style="text-align:right">' + qf(l.qty) + "</td><td>" + esc(A.uomOf(l.sku)) + "</td><td>" + esc(l.returnSku === l.sku ? "same" : l.returnSku + " " + nm(l.returnSku)) + "</td></tr>"; }).join("") +
         "</table><p>Goods sent for job work under the CGST Act, to be returned within one year. Not for sale.</p>";
     },
@@ -229,7 +229,7 @@
     onCancel: function (d, ops) { if (num(d.rejected) > 0) { var dl = {}; dl[d.sku] = num(d.rejected); A.stockOps(ops, dl, "LabQC rejection cancelled", d.name); } },
     print: function (d) {
       return "<p>Item <b>" + esc(d.sku + " " + nm(d.sku)) + "</b> · Supplier " + esc(d.vendor || "") + " · GRN " + esc(d.grnRef || "") + "<br>Received " + qf(d.recvQty) + " · sample " + qf(d.sample || 0) + " · <b>" + esc(d.decision || "") + "</b> (accepted " + qf(d.accepted || 0) + ", rejected " + qf(d.rejected || 0) + ")</p>" +
-        '<table border="1" cellpadding="4" style="width:100%;border-collapse:collapse"><tr><th>Check</th><th>Unit</th><th>Min</th><th>Max</th><th>Observed</th><th>Result</th></tr>' +
+        '<table data-a4-items border="1" cellpadding="4" style="width:100%;border-collapse:collapse"><tr><th>Check</th><th>Unit</th><th>Min</th><th>Max</th><th>Observed</th><th>Result</th></tr>' +
         (d.lines || []).map(function (l) { return "<tr><td>" + esc(l.param) + "</td><td>" + esc(l.unit) + "</td><td>" + esc(l.min) + "</td><td>" + esc(l.max) + "</td><td>" + esc(l.observed) + "</td><td>" + esc(judge(l)) + "</td></tr>"; }).join("") + "</table>" +
         (d.remarks ? "<p>Remarks: " + esc(d.remarks) + "</p>" : "") + '<p style="margin-top:40px">Inspected by: ' + esc(d.submittedBy || d.owner || "") + "</p>";
     },

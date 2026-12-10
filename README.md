@@ -1712,3 +1712,13 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
 - Click a section name to open its sub-modules (the › arrow turns down); click it again to close it. Opening one section closes the other (accordion).
 - The section of the page you are on stays open. Hover no longer opens a side menu. ⇕ closes all sections.
 - Fix: a style rule had kept "folded" links visible; `nav a[hidden]` now really hides them.
+
+### A4 printing for every document (Dec 2026)
+- `modules/shared/a4print.js` turns any print into A4 pages. Used by every MAX ERP print (PO, GRN/Purchase Receipt, invoices, payments, journals, work orders, job-work challans, LabQC sheets, test certificates, customer statements) and by the supplier ASN page.
+- Everything above the item table (logo, company, document no., party, shipping details) repeats at the top of every page; the table heading row repeats; rows continue on the next page with "…continued from page n".
+- Totals, amount in words, terms and signatures print once, on the last page. If they do not fit, the last item row moves with them to a new page.
+- Every page shows "Page x of n" and, on all but the last, "P.T.O. →". The item table is the one marked `data-a4-items` (else the table with most rows); row heights are measured, so wrapped descriptions are allowed for. Images are loaded before measuring.
+
+### MAX ERP logo and favicon (Dec 2026)
+- `modules/shared/brand/`: `maxerp-logo.svg` (full logo, sign-in screen), `maxerp-mark.svg` (sidebar), `favicon.svg`, `favicon-16/32/192/512.png`, `apple-touch-icon.png`, `favicon.ico` (also at the site root).
+- Redrawn as vector from the supplied design. Company documents (PO, ASN) keep the Dynamic Engineers logo.
