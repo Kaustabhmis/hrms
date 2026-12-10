@@ -1740,3 +1740,13 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
 - Tiles and one card per module with counts and status pills; "Start something" only lists what they may create; "Recent in your areas" only shows documents from their modules.
 - Money figures (sales, receivable, payable, stock value, amounts, payments) only for DIRECTOR / ADMIN roles or MAX ERP admins.
 - Code: `viewDashboard()` in erp.js (MOD_LABEL, ATTN, myModules, seesMoney); `MAXSUITE.qcPending()` shared with the LabQC page.
+
+
+### Dashboard charts (2026-12-10)
+The dashboard now has a **Charts** section, built for the person signed in like the rest of the dashboard:
+- **Sales invoiced per month (₹, last 6 months)**: only for Directors, Admins and MAX ERP admins.
+- **Fans still to deliver, by model**: for people who can see sales orders.
+- **Stock items by buffer zone** and **Fans dispatched per month**: for stores / Kitting 360.
+- **Records in your areas, by state** (needs attention / open / done): only the registers the person can open.
+
+Charts are plain HTML bars with no library, so they work offline and in print. Hover or tab onto a bar to see its value. "See the numbers" opens the table behind each chart.
