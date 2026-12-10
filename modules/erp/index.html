@@ -26,6 +26,22 @@
   .brand .sub{font-size:10px;color:#9fc0ff}
   nav{flex:1;overflow-y:auto;padding:6px 8px 14px}
   .navgroup{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:#7fa6e8;padding:11px 10px 4px;font-weight:700}
+  .navsearch{display:flex;gap:6px;padding:10px 10px 2px}
+  .navsearch input{flex:1;min-width:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:7px 10px;font-size:12.5px}
+  .navsearch input::placeholder{color:#9fb9e8}
+  .navsearch input:focus{outline:none;background:rgba(255,255,255,.16);border-color:#9fc0ff}
+  .navsearch button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#cfe0ff;border-radius:8px;padding:0 9px;cursor:pointer;font-size:13px}
+  .navgroup[data-sec]{display:flex;align-items:center;border-radius:6px;user-select:none}
+  .navgroup[data-sec]:hover{background:rgba(255,255,255,.06);color:#b9d2ff}
+  .navgroup[data-sec]::after{content:"›";margin-left:auto;font-size:15px;line-height:1;opacity:.75;padding-right:2px}
+  .navgroup.navhit{color:#ffd27a}
+  .navnone{color:#9fb9e8;font-size:12px;padding:10px}
+  .navfly{position:fixed;z-index:500;background:#fff;border:1px solid #d5deec;border-radius:8px;box-shadow:0 10px 30px rgba(10,24,50,.25);min-width:230px;max-width:300px;padding:5px 0;max-height:80vh;overflow-y:auto}
+  .navfly .ft{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:#6b7a93;font-weight:700;padding:6px 14px 4px}
+  .navfly a{display:flex;align-items:center;justify-content:space-between;color:#1b2a44;text-decoration:none;padding:8px 14px;font-size:13px}
+  .navfly a:hover{background:#eef2f9}
+  .navfly a.active{background:#e7eefb;color:var(--blue);font-weight:600}
+  @media (max-width:900px){.navfly{display:none!important}}
   nav a{display:block;color:#dbe8ff;text-decoration:none;padding:6px 10px;border-radius:7px;font-size:13px}
   nav a:hover{background:rgba(255,255,255,.08)}
   nav a.active{background:#fff;color:var(--blue);font-weight:600}
@@ -94,8 +110,12 @@
   .launch a:hover{border-color:var(--blue2)}
   .launch b{display:block;margin-bottom:2px}
   .launch small{color:var(--muted)}
-  .dlg-back{position:fixed;inset:0;background:rgba(10,24,50,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
-  .dlg{background:#fff;border-radius:12px;padding:18px;max-width:440px;width:100%;box-shadow:0 12px 40px rgba(10,24,50,.3)}
+  .dlg-back{position:fixed;inset:0;background:rgba(40,50,66,.5);display:flex;align-items:center;justify-content:center;z-index:10050;padding:16px;animation:dlgIn .12s ease-out}
+  .dlg-t{font-size:18px;font-weight:700;margin-bottom:10px;color:#13203a}
+  .dlg p{font-size:14px;line-height:1.5;color:#2b3445}
+  .dlg #dlgIn{width:100%;margin-top:4px}
+  @keyframes dlgIn{from{opacity:0}to{opacity:1}}
+  .dlg{background:#fff;border-radius:10px;padding:24px 26px 20px;max-width:440px;width:100%;box-shadow:0 18px 50px rgba(10,24,50,.35)}
   .dlg p{margin:0 0 10px;white-space:pre-line}
   #k360{display:block;width:100%;border:0;background:var(--bg)}
   #k360[hidden]{display:none}
@@ -122,6 +142,7 @@
       <div class="logo">MAX</div>
       <div><h1>MAX ERP</h1><div class="sub">Dynamic Engineers Pvt. Ltd.</div></div>
     </div>
+    <div class="navsearch"><input id="navQ" type="search" placeholder="🔍 Search modules" autocomplete="off" aria-label="Search modules"><button id="navFold" type="button" title="Fold / unfold all sections">⇕</button></div>
     <nav id="nav"></nav>
     <div class="side-foot">
       <div id="dbState">Opening database…</div>
@@ -152,5 +173,7 @@
 <script src="suite/srm.js"></script>
 <script src="suite/bom.js"></script>
 <script src="suite/bomcost.js"></script>
+<script src="suite/asn_in.js"></script>
+<script src="suite/print_po.js"></script>
 </body>
 </html>

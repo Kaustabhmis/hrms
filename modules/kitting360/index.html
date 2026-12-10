@@ -1347,8 +1347,14 @@ function renderGrnDraft(){ const t=$("#grnDraft"); if(!t) return;
   t.innerHTML=`<tr><th>SKU</th><th>Item</th><th class="num">Qty in</th><th class="num">Rate ₹</th><th class="num">New stock</th><th></th></tr>`+GRNDRAFT.map((r,i)=>{
     const conf=r.conf?`<span class="pill ${r.conf==='high'?'ok':r.conf==='low'?'bad':'warn'}">${esc(r.conf)}</span>`:'';
     const note=r.desc?`<div class="mini">bill: ${esc(r.desc)} ${conf}</div>`:'';
-    return `<tr><td>${esc(r.sku)}</td><td>${esc(r.name)}${note}</td><td class="num">${fmt(r.qty)}</td><td class="num">${r.rate?fmt(r.rate):'—'}</td><td class="num">${fmt((Number(LIVE[r.sku])||0)+r.qty)}</td><td><button class="btn ghost sm" data-gdel="${i}">✕</button></td></tr>`; }).join("");
-  t.querySelectorAll("button[data-gdel]").forEach(b=>b.onclick=e=>{ GRNDRAFT.splice(+e.target.dataset.gdel,1); renderGrnDraft(); }); }
+    return `<tr${r.sku?'':' style="background:var(--bad-bg,#fdeaea)"'}><td><input class="gsku" data-i="${i}" list="grnSkuDl" value="${esc(r.sku)}" placeholder="pick item" style="width:130px;padding:5px"></td><td>${r.sku?esc(r.name):'<b class="danger">Pick the item</b>'}${note}</td><td class="num"><input type="number" class="gqty" data-i="${i}" min="0" step="any" value="${r.qty}" style="width:90px;padding:5px;text-align:right"></td><td class="num"><input type="number" class="grate" data-i="${i}" min="0" step="any" value="${r.rate||""}" placeholder="—" style="width:84px;padding:5px;text-align:right"></td><td class="num" data-gnew="${i}">${fmt((Number(LIVE[r.sku])||0)+r.qty)}</td><td><button class="btn ghost sm" data-gdel="${i}">✕</button></td></tr>`; }).join("");
+  t.querySelectorAll("button[data-gdel]").forEach(b=>b.onclick=e=>{ GRNDRAFT.splice(+e.target.dataset.gdel,1); renderGrnDraft(); });
+  if(!document.getElementById("grnSkuDl")){ const dl=document.createElement("datalist"); dl.id="grnSkuDl"; dl.innerHTML=Object.keys(DB.components).map(k=>`<option value="${esc(k)}">${esc(DB.components[k].name)}</option>`).join(""); document.body.appendChild(dl); }
+  t.querySelectorAll("input.gsku").forEach(inp=>inp.onchange=()=>{ const r=GRNDRAFT[+inp.dataset.i]; if(!r) return; const v=String(inp.value||"").trim().split(/\s+/)[0];
+    const hit=DB.components[v]?v:Object.keys(DB.components).find(k=>String(DB.components[k].name||"").toLowerCase()===String(inp.value||"").trim().toLowerCase());
+    if(!hit){ toast("Not an item in the master: "+inp.value); inp.value=r.sku||""; return; } r.sku=hit; r.name=DB.components[hit].name; setTimeout(renderGrnDraft,0); });
+  t.querySelectorAll("input.gqty,input.grate").forEach(inp=>inp.oninput=()=>{ const r=GRNDRAFT[+inp.dataset.i]; if(!r) return; const v=Math.max(0,Number(inp.value)||0);
+    if(inp.classList.contains("gqty")){ r.qty=v; const c=t.querySelector('[data-gnew="'+inp.dataset.i+'"]'); if(c) c.textContent=fmt((Number(LIVE[r.sku])||0)+v); } else r.rate=v; }); }
 $("#grnPost") && ($("#grnPost").onclick=async()=>{
   if(!DBH){ toast("Database not available in this view"); return; }
   if(!GRNDRAFT.length){ toast("No lines to post"); return; }
@@ -1403,11 +1409,27 @@ async function grnReadPhoto(){
   let add=0; const misses=[];
   arr.forEach(o=>{ const qty=parseInt(o.qty,10)||0; const sku=(o.sku||"").trim().toUpperCase(); const rate=parseFloat(o.rate)||0;
     if(sku && DB.components[sku] && qty>0){ GRNDRAFT.push({sku,name:DB.components[sku].name,qty,rate,desc:(o.desc||""),conf:(o.confidence||"")}); add++; }
-    else misses.push(((o.desc||o.name||"?"))+(qty?` (${qty})`:"")); });
+    else { misses.push(((o.desc||o.name||"?"))+(qty?` (${qty})`:"")); if(qty>0) GRNDRAFT.push({sku:"",name:"",qty,rate,desc:(o.desc||o.name||""),conf:(o.confidence||"")}); } });
   renderGrnDraft();
   st.innerHTML=`Vendor: <b>${esc(obj.vendor||'—')}</b>${obj.gst?` · GST ${esc(obj.gst)}`:''}. Read <b>${arr.length}</b> line(s), <b>${add}</b> matched.`+(misses.length?` <span class="danger">Unmatched: ${misses.slice(0,5).map(esc).join("; ")}${misses.length>5?'…':''}</span>`:" Review & post.");
 }
 let GRN_IMAGES=[];
+let GRN_ASN="";
+window.grnPrefillFromAsn=function(o){
+  o=o||{}; const dup=GRNBILLS.filter(b=>b.asn&&b.asn===o.asn&&b.status!=="rejected");
+  grnClearForm(); GRN_ASN=String(o.asn||"");
+  const set=(id,v)=>{ const el=$(id); if(el) el.value=v||""; };
+  set("#grnVendor",o.vendor); set("#grnGst",o.gst); set("#grnRef",o.bill); set("#grnInvDate",o.invDate);
+  try{ grnVendorLookup(); }catch(e){}
+  const miss=[];
+  (o.lines||[]).forEach(l=>{ const c=DB.components[l.sku], q=Number(l.qty)||0; if(c&&q>0) GRNDRAFT.push({sku:l.sku,name:c.name,qty:q,rate:Number(l.rate)||0,desc:"ASN "+GRN_ASN}); else if(q>0) miss.push(l.sku||"?"); });
+  renderGrnDraft();
+  const st=$("#grnReadStatus");
+  if(st) st.innerHTML='<div id="grnAsnNote" style="background:var(--blue-l);border-radius:8px;padding:8px 10px;margin:6px 0">📦 Filled from <b>ASN '+esc(GRN_ASN)+'</b> — '+GRNDRAFT.length+' line(s). Check each line against the material, correct quantity / rate or remove lines, then <b>Submit</b>. The verifier approves before stock moves.'+
+    (dup.length?' <b class="danger">This ASN already has '+dup.length+' GRN bill(s) — submit only if this is another lot.</b>':'')+(miss.length?' <span class="danger">Not in the item master: '+miss.map(esc).join(", ")+'</span>':'')+'</div>';
+  const el=$("#grnVendor"); if(el&&el.scrollIntoView) el.scrollIntoView({block:"center"});
+  return GRNDRAFT.length;
+};
 $("#grnPhoto") && ($("#grnPhoto").onchange=async e=>{ const f=e.target.files[0]; if(!f)return; toast("Processing attachment…");
   try{ GRN_IMAGES=await fileToImages(f,8,1500,0.78);
     $("#grnPhotoWrap").innerHTML=`<img src="${GRN_IMAGES[0]}" style="max-width:100%;border:1px solid var(--line);border-radius:10px">${GRN_IMAGES.length>1?`<div class="mini">${GRN_IMAGES.length} pages attached</div>`:''}`;
@@ -1961,7 +1983,7 @@ function inventoryValue(){ var rp=ratePairMap(); var val=0, valOld=0, valued=0, 
   Object.keys(DB.components).forEach(function(sku){ var st=stockOf(sku); if(st>0){ units+=st; var p=rp[sku]; if(p&&p.newR>0){ val+=st*p.newR; valued++; var o=(p.oldR!=null&&p.oldR>0)?p.oldR:p.newR; valOld+=st*o; } } }); return {value:val, valueOld:valOld, valued:valued, units:units}; }
 
 /* ===== GRN manual clear ===== */
-function grnClearForm(){ GRNDRAFT=[]; GRN_IMAGES=[]; var pw=$("#grnPhotoWrap"); if(pw) pw.innerHTML=""; renderGrnDraft(); ["#grnVendor","#grnGst","#grnRef","#grnInvDate","#grnPayDays","#grnSearch","#grnQty","#grnRate"].forEach(function(id){ var el=$(id); if(el) el.value=""; }); var gp=$("#grnPhoto"); if(gp) gp.value=""; var rs=$("#grnReadStatus"); if(rs) rs.innerHTML=""; renderGrnItemSel(); toast("Form cleared"); }
+function grnClearForm(){ GRN_ASN=""; GRNDRAFT=[]; GRN_IMAGES=[]; var pw=$("#grnPhotoWrap"); if(pw) pw.innerHTML=""; renderGrnDraft(); ["#grnVendor","#grnGst","#grnRef","#grnInvDate","#grnPayDays","#grnSearch","#grnQty","#grnRate"].forEach(function(id){ var el=$(id); if(el) el.value=""; }); var gp=$("#grnPhoto"); if(gp) gp.value=""; var rs=$("#grnReadStatus"); if(rs) rs.innerHTML=""; renderGrnItemSel(); toast("Form cleared"); }
 $("#grnClearBtn") && ($("#grnClearBtn").onclick=grnClearForm);
 
 /* ===== GRN recent receipts table: Supplier / SKU name + Unit + Amount ===== */
@@ -2000,7 +2022,7 @@ async function verifyApprove(){ if(!VERBILL||!DBH){ toast("Not available"); retu
   var ts=Date.now(), date=new Date().toISOString().slice(0,10); var by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
   var changes={}; lines.forEach(function(r){ if(!r.sku) return; var cur=(r.sku in changes)?changes[r.sku]:stockOf(r.sku); changes[r.sku]=cur+(Number(r.qty)||0); });
   try{ await applyStockChanges(changes); }catch(e){ toast("Stock write failed: "+errText(e)); return; }
-  for(var i=0;i<lines.length;i++){ var r=lines[i]; try{ await addDoc("grn",{billId:b.billId,date:b.date||date,sku:r.sku,name:r.name,qty:r.qty,rate:r.rate||0,vendor:b.vendor||"",gst:b.gst||"",paymentDays:b.paymentDays||0,bill:b.bill||"",invDate:b.invDate||"",by:b.by||"",ts:b.ts||ts}); }catch(e){} }
+  for(var i=0;i<lines.length;i++){ var r=lines[i]; try{ await addDoc("grn",{billId:b.billId,asn:b.asn||"",date:b.date||date,sku:r.sku,name:r.name,qty:r.qty,rate:r.rate||0,vendor:b.vendor||"",gst:b.gst||"",paymentDays:b.paymentDays||0,bill:b.bill||"",invDate:b.invDate||"",by:b.by||"",ts:b.ts||ts}); }catch(e){} }
   try{ await DBH.doc("grnbills/"+b.billId).set(Object.assign({},b,{lines:lines,status:"verified",verifiedBy:by,verifiedByName:vname,verifiedTs:ts})); }catch(e){}
   document.getElementById("verModal").classList.remove("show"); toast("Verified ✓ added to inventory"); afterStockChange(); renderGrnDash(); renderGrnPending(); }
 async function verifyReject(){ if(!VERBILL||!DBH){ toast("Not available"); return; } var b=VERBILL; var reason=(document.getElementById("verReason").value||"").trim(); var vname=(document.getElementById("verName").value||"").trim(); var ts=Date.now(); var by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
@@ -2011,6 +2033,8 @@ document.getElementById("verModal") && (document.getElementById("verModal").oncl
 $("#grnPost") && ($("#grnPost").onclick=async function(){
   if(!DBH){ toast("Database not available in this view"); return; }
   if(!GRNDRAFT.length){ toast("No lines to submit"); return; }
+  if(GRNDRAFT.some(r=>!r.sku||!DB.components[r.sku])){ toast("Pick the item for every line (red rows) or remove it"); return; }
+  if(GRNDRAFT.some(r=>!(Number(r.qty)>0))){ toast("Every line needs a quantity above 0"); return; }
   var st=$("#grnReadStatus"); if(st) st.innerHTML="Submitting…";
   var ts=Date.now(), date=new Date().toISOString().slice(0,10); var by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
   var vendor=($("#grnVendor").value||"").trim(), gst=($("#grnGst").value||"").trim(), payDays=parseInt($("#grnPayDays").value,10)||0, bill=($("#grnRef").value||"").trim(), invDate=($("#grnInvDate").value||"").trim();
@@ -2018,7 +2042,7 @@ $("#grnPost") && ($("#grnPost").onclick=async function(){
   var lines=GRNDRAFT.map(function(r){ return {sku:r.sku,name:r.name,qty:Number(r.qty)||0,rate:Number(r.rate)||0}; });
   if(vendor||gst){ var key=(gst||vendor).toUpperCase(); VENDORS[key]={key:key,vendor:vendor,gst:gst,paymentDays:payDays}; try{ await DBH.doc("vendors/"+(key.replace(/[^A-Za-z0-9_-]/g,'')||"v"+ts)).set(VENDORS[key]); }catch(e){} }
   try{ var img=GRN_IMAGES[0]||""; if(img) img=await shrinkDataURL(img,1000,0.5);
-    await DBH.doc("grnbills/"+billId).set({billId:billId,vendor:vendor,gst:gst,paymentDays:payDays,bill:bill,invDate:invDate,date:date,by:by,ts:ts,image:img,lineCount:lines.length,lines:lines,status:"pending"});
+    await DBH.doc("grnbills/"+billId).set({billId:billId,vendor:vendor,gst:gst,paymentDays:payDays,bill:bill,invDate:invDate,date:date,by:by,ts:ts,image:img,lineCount:lines.length,lines:lines,status:"pending",asn:GRN_ASN||""});
   }catch(e){ toast("Submit failed: "+errText(e)); if(st) st.innerHTML='<span class="danger">Submit failed</span>'; return; }
   grnClearForm(); toast("GRN submitted ✓ sent for verification");
   if(st) st.innerHTML='<span style="color:var(--warn)">Submitted — awaiting verification before it adds to inventory.</span>';
@@ -2885,7 +2909,7 @@ function renderToc(){ var host=document.getElementById("tocOut"); if(!host||!DB)
     host.querySelectorAll("[data-tocmat]").forEach(function(i){ var v=Number(i.value); if(v>0) TOCS.mat[i.getAttribute("data-tocmat")]=v; else delete TOCS.mat[i.getAttribute("data-tocmat")]; });
     host.querySelectorAll("[data-tocfac]").forEach(function(i){ var v=Number(i.value); if(v>0&&v!==1) TOCS.factor[i.getAttribute("data-tocfac")]=v; else delete TOCS.factor[i.getAttribute("data-tocfac")]; });
     if(await tocSave()) toast("Prices & factors saved"); renderToc(); };
-  var am=document.getElementById("tocApplyMax"); if(am) am.onclick=async function(){ var rows=tocSizing().rows; if(!rows.length) return; if(!confirm("Set Max for "+rows.length+" item(s) from the assembly drum?")) return; am.disabled=true; try{ await tocApplySizing(rows); toast("Max set for "+rows.length+" item(s)"); }catch(e){ toast("Could not save: "+errText(e)); } renderToc(); };
+  var am=document.getElementById("tocApplyMax"); if(am) am.onclick=async function(){ var rows=tocSizing().rows; if(!rows.length) return; if(!await kAsk("Set Max for "+rows.length+" item(s) from the assembly drum?")) return; am.disabled=true; try{ await tocApplySizing(rows); toast("Max set for "+rows.length+" item(s)"); }catch(e){ toast("Could not save: "+errText(e)); } renderToc(); };
 }
 
 /* Forecast priority: ₹ throughput per assembly slot (bottleneck first) */
@@ -2912,6 +2936,17 @@ var _tocNav=document.querySelector('#nav button[data-tab="toc"]'); if(_tocNav) _
 
 /* ===== One post at a time (audit 9 Dec 2026): a dispatch of 800 fans was posted 5 times in 45 s because the
    button stayed live while ~150 stock writes ran. Every posting button now locks until its write finishes. ===== */
+/* centred pop-up: MAX ERP's own dialog when inside MAX ERP, else the same look here */
+function kAsk(msg, o){ o=o||{};
+  try{ if(window.parent!==window && window.parent.MAXERP_API && window.parent.MAXERP_API.ask) return window.parent.MAXERP_API.ask(msg, Object.assign({ title:"Please confirm", ok:"Confirm" }, o)); }catch(e){}
+  return new Promise(function(res){ var w=document.createElement("div");
+    w.style.cssText="position:fixed;inset:0;background:rgba(40,50,66,.5);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px";
+    w.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;border-radius:10px;max-width:440px;width:100%;padding:24px 26px;box-shadow:0 18px 50px rgba(10,24,50,.35)"><div style="font-size:18px;font-weight:700;margin-bottom:10px"></div><p style="margin:0 0 18px;white-space:pre-line;font-size:14px;line-height:1.5"></p><div style="display:flex;justify-content:flex-end;gap:10px">'+(o.noCancel?'':'<button class="btn ghost" data-r="0">'+esc(o.cancel||"Cancel")+'</button>')+'<button class="btn" data-r="1"'+(o.danger?' style="background:var(--bad);border-color:var(--bad)"':'')+'>'+esc(o.ok||"Confirm")+'</button></div></div>';
+    w.querySelector("div div").textContent=o.title||"Please confirm"; w.querySelector("p").textContent=msg; w.className="dlg";
+    var done=function(y){ document.removeEventListener("keydown",key); w.remove(); res(!!y); }, key=function(e){ if(e.key==="Escape") done(false); if(e.key==="Enter") done(true); };
+    w.querySelectorAll("[data-r]").forEach(function(b){ b.onclick=function(){ done(b.getAttribute("data-r")==="1"); }; });
+    w.onclick=function(e){ if(e.target===w) done(false); }; document.addEventListener("keydown",key); document.body.appendChild(w); setTimeout(function(){ var b=w.querySelector('[data-r="1"]'); if(b) b.focus(); },0); }); }
+function kAlert(msg){ kAsk(msg, { title:"Cannot do this", ok:"OK", noCancel:true }); }
 function onePost(fn){ var busy=false; return async function(){ if(busy){ toast("Still saving — please wait"); return; } busy=true; var b=this&&this.tagName?this:null; if(b) b.disabled=true;
   try{ return await fn.apply(this, arguments); } finally{ busy=false; if(b) b.disabled=false; } }; }
 ["corrApply","grnPost","dispPost"].forEach(function(id){ var b=document.getElementById(id); if(b&&b.onclick) b.onclick=onePost(b.onclick); });
@@ -2919,10 +2954,10 @@ verifyApprove=onePost(verifyApprove); verifyReject=onePost(verifyReject);
 /* Dispatch: the same bill + fan + qty already posted → ask before deducting stock again */
 (function(){ var b=document.getElementById("dispPost"); if(!b||!b.onclick) return; var inner=b.onclick;
   b.onclick=async function(){ var dup=DISPDRAFT.filter(function(r){ return DISPLOG.some(function(x){ return x.fgId===r.id && Number(x.qty)===Number(r.qty) && (x.ref||"")===(r.ref||"") && (r.ref||x.date===new Date().toISOString().slice(0,10)); }); });
-    if(dup.length && !confirm(dup.length+" line(s) look already posted (same fan, qty"+(dup[0].ref?" and bill "+dup[0].ref:" today")+"). Post again and deduct stock a second time?")) return;
+    if(dup.length && !await kAsk(dup.length+" line(s) look already posted (same fan, qty"+(dup[0].ref?" and bill "+dup[0].ref:" today")+"). Post again and deduct stock a second time?")) return;
     if(countedStock()){ var need={}; DISPDRAFT.forEach(function(r){ var m=modelById(r.id); if(m) m.bom.forEach(function(x){ if(x.sku) need[x.sku]=(need[x.sku]||0)+x.qty*r.qty; }); });
       var neg=Object.keys(need).filter(function(k){ return stockOf(k)-need[k] < -1e-6; });
-      if(neg.length && !confirm(neg.length+" item(s) do not have enough stock for this dispatch and will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+").\nEnter the opening stock / GRN first, or post anyway?")) return; }
+      if(neg.length && !await kAsk(neg.length+" item(s) do not have enough stock for this dispatch and will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+").\nEnter the opening stock / GRN first, or post anyway?")) return; }
     return inner.apply(this, arguments); }; })();
 
 /* ===== Correct posted GRNs and dispatches (10 Dec 2026) =====
@@ -2941,9 +2976,9 @@ function fixStockOps(delta, ref){ return Object.keys(delta).filter(function(k){ 
   return {path:"inv/"+invKey(k), data:{sku:k, qty:stockOf(k)+delta[k], ts:Date.now(), source:"Correction", ref:String(ref).slice(0,120)}}; }); }
 function fixNeg(delta){ return Object.keys(delta).filter(function(k){ return stockOf(k)+delta[k] < -1e-6 && delta[k]<0; }); }
 async function fixWho(){ try{ return (USERH&&USERH.id)? await USERH.id() : ""; }catch(e){ return ""; } }
-async function fixCommit(ops, msg){ try{ await DBH.batch(ops); toast(msg); afterStockChange(); return true; }catch(e){ alert("Not saved: "+errText(e)); return false; } }
+async function fixCommit(ops, msg){ try{ await DBH.batch(ops); toast(msg); afterStockChange(); return true; }catch(e){ kAlert("Not saved: "+errText(e)); return false; } }
 function fixModal(title, body, onSave){ var w=document.getElementById("fixModal"); if(!w){ w=document.createElement("div"); w.id="fixModal";
-    w.style.cssText="position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto"; document.body.appendChild(w); }
+    w.style.cssText="position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:30px 12px;overflow:auto"; document.body.appendChild(w); }
   w.innerHTML='<div class="card" style="max-width:760px;width:100%;margin:0"><h2>'+esc(title)+'</h2><div id="fixBody">'+body+'</div><div class="toolbar" style="margin-top:12px"><button class="btn" id="fixSave">Save correction</button><button class="btn ghost" id="fixCancel">Cancel</button></div><p class="mini" id="fixMsg"></p></div>';
   w.style.display="flex"; document.getElementById("fixCancel").onclick=function(){ w.style.display="none"; };
   document.getElementById("fixSave").onclick=onePost(async function(){ var ok=await onSave(); if(ok) w.style.display="none"; }); }
@@ -2952,14 +2987,14 @@ function fixClose(){ var w=document.getElementById("fixModal"); if(w) w.style.di
 /* ---- dispatch ---- */
 function dispFromErp(d){ return /^ERP/.test(d.source||""); }
 async function dispDelete(id){ var d=fixAll("dispatch").find(function(x){ return x._id===id; }); if(!d) return toast("Not found");
-  if(dispFromErp(d)) return alert("This dispatch was made by ERP document "+(d.ref||"")+". Cancel that Delivery Note in MAX ERP instead — it reverses the stock itself.");
-  var m=modelById(d.fgId); if(!m) return alert("Fan "+d.fgId+" is not in the master any more, so its BOM consumption cannot be worked out.");
+  if(dispFromErp(d)) return kAlert("This dispatch was made by ERP document "+(d.ref||"")+". Cancel that Delivery Note in MAX ERP instead — it reverses the stock itself.");
+  var m=modelById(d.fgId); if(!m) return kAlert("Fan "+d.fgId+" is not in the master any more, so its BOM consumption cannot be worked out.");
   var back=bomUse(m, Number(d.qty)||0);
-  if(!confirm("Delete dispatch of "+fmt(d.qty)+" × "+fgOf(m)+" "+m.name+(d.ref?" (bill "+d.ref+")":"")+"?\n\nIts BOM consumption ("+Object.keys(back).length+" items) goes back into stock.")) return;
+  if(!await kAsk("Delete dispatch of "+fmt(d.qty)+" × "+fgOf(m)+" "+m.name+(d.ref?" (bill "+d.ref+")":"")+"?\n\nIts BOM consumption ("+Object.keys(back).length+" items) goes back into stock.")) return;
   var ops=fixStockOps(back, "Dispatch deleted: "+(d.ref||"")+" "+fgOf(m)+" × "+d.qty); ops.push({path:"dispatch/"+id, data:null});
   await fixCommit(ops, "Dispatch deleted ✓ BOM consumption returned to stock"); }
 function dispEdit(id){ var d=fixAll("dispatch").find(function(x){ return x._id===id; }); if(!d) return toast("Not found");
-  if(dispFromErp(d)) return alert("This dispatch was made by ERP document "+(d.ref||"")+". Cancel that Delivery Note in MAX ERP and make a new one.");
+  if(dispFromErp(d)) return kAlert("This dispatch was made by ERP document "+(d.ref||"")+". Cancel that Delivery Note in MAX ERP and make a new one.");
   fixModal("Correct dispatch", '<div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:3;min-width:260px"><label>Fan (FG)</label><select id="fxFan">'+modelOptionHtml(DB.models)+'</select></div>'+
     '<div><label>Qty</label><input type="number" min="1" id="fxQty" value="'+esc(String(d.qty))+'"></div><div><label>Bill / note</label><input type="text" id="fxRef" value="'+esc(d.ref||"")+'"></div></div>'+
     '<p class="mini">Stock moves by the difference: the old consumption comes back, the new one goes out (current BOM).</p>', async function(){
@@ -2967,7 +3002,7 @@ function dispEdit(id){ var d=fixAll("dispatch").find(function(x){ return x._id==
       var om=modelById(d.fgId), nm=modelById(nid); if(!nm||nq<=0){ document.getElementById("fixMsg").textContent="Pick a fan and a quantity above 0."; return false; }
       if(!om){ document.getElementById("fixMsg").textContent="The old fan is no longer in the master — delete and post again instead."; return false; }
       var oldU=bomUse(om, Number(d.qty)||0), newU=bomUse(nm, nq), delta={}; Object.keys(oldU).forEach(function(k){ delta[k]=(delta[k]||0)+oldU[k]; }); Object.keys(newU).forEach(function(k){ delta[k]=(delta[k]||0)-newU[k]; });
-      var neg=fixNeg(delta); if(neg.length && !confirm(neg.length+" item(s) will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+"). Save anyway?")) return false;
+      var neg=fixNeg(delta); if(neg.length && !await kAsk(neg.length+" item(s) will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+"). Save anyway?")) return false;
       var who=await fixWho(); var rec=Object.assign({}, d); delete rec._id;
       Object.assign(rec, {fgId:nid, fg:fgOf(nm), fgName:nm.name, qty:nq, ref:nref, editedBy:who, editedTs:Date.now(), orig:d.orig||{fgId:d.fgId, qty:d.qty, ref:d.ref||""}});
       var ops=fixStockOps(delta, "Dispatch corrected: "+(d.ref||"")+" "+(om?fgOf(om):d.fgId)+" × "+d.qty+" → "+fgOf(nm)+" × "+nq); ops.push({path:"dispatch/"+id, data:rec});
@@ -2979,15 +3014,15 @@ function grnFromErp(b){ return !/^bill-/.test(String(b.billId||"")); }
 function grnAdded(b){ return !b.status || b.status==="verified"; }        // only verified bills put stock in
 function grnBillRec(billId){ return fixAll("grnbills").find(function(x){ return x.billId===billId; }); }
 async function grnDelete(billId){ var b=grnBillRec(billId); if(!b) return toast("Not found");
-  if(grnFromErp(b)) return alert("This receipt was made by ERP document "+b.billId+". Cancel that Purchase Receipt in MAX ERP instead — it reverses the stock itself.");
+  if(grnFromErp(b)) return kAlert("This receipt was made by ERP document "+b.billId+". Cancel that Purchase Receipt in MAX ERP instead — it reverses the stock itself.");
   var out={}; if(grnAdded(b)) (b.lines||[]).forEach(function(l){ if(l.sku) out[l.sku]=(out[l.sku]||0)-(Number(l.qty)||0); });
   var neg=fixNeg(out);
-  if(!confirm("Delete GRN "+(b.bill||b.billId)+" from "+(b.vendor||"—")+"?\n\n"+(grnAdded(b)?"Its received qty ("+Object.keys(out).length+" items) comes out of stock.":"It was "+(b.status||"")+", so stock does not change.")+(neg.length?"\n\n⚠ "+neg.length+" item(s) will go negative — material already used.":""))) return;
+  if(!await kAsk("Delete GRN "+(b.bill||b.billId)+" from "+(b.vendor||"—")+"?\n\n"+(grnAdded(b)?"Its received qty ("+Object.keys(out).length+" items) comes out of stock.":"It was "+(b.status||"")+", so stock does not change.")+(neg.length?"\n\n⚠ "+neg.length+" item(s) will go negative — material already used.":""))) return;
   var ops=fixStockOps(out, "GRN deleted: "+(b.bill||b.billId)+" "+(b.vendor||"")); ops.push({path:"grnbills/"+b._id, data:null});
   fixAll("grn").forEach(function(g){ if(g.billId===b.billId) ops.push({path:"grn/"+g._id, data:null}); });
   await fixCommit(ops, "GRN deleted ✓"+(grnAdded(b)?" stock adjusted":"")); }
 function grnEdit(billId){ var b=grnBillRec(billId); if(!b) return toast("Not found");
-  if(grnFromErp(b)) return alert("This receipt was made by ERP document "+b.billId+". Cancel that Purchase Receipt in MAX ERP and make a new one.");
+  if(grnFromErp(b)) return kAlert("This receipt was made by ERP document "+b.billId+". Cancel that Purchase Receipt in MAX ERP and make a new one.");
   var rows=(b.lines||[]).map(function(l,i){ return '<tr><td>'+esc(l.sku||"")+'</td><td>'+esc(curName(l))+'</td><td><input type="number" min="0" step="any" style="width:100px" data-fq="'+i+'" value="'+esc(String(l.qty))+'"></td><td><input type="number" min="0" step="any" style="width:90px" data-fr="'+i+'" value="'+esc(String(l.rate||""))+'"></td><td><label class="mini"><input type="checkbox" data-fx="'+i+'"> remove</label></td></tr>'; }).join("");
   fixModal("Correct GRN "+(b.bill||b.billId), '<div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:2"><label>Supplier</label><input type="text" id="fxVen" value="'+esc(b.vendor||"")+'"></div><div><label>Invoice no</label><input type="text" id="fxBill" value="'+esc(b.bill||"")+'"></div><div><label>Invoice date</label><input type="text" id="fxDate" value="'+esc(b.invDate||"")+'"></div></div>'+
     '<div class="tablewrap" style="margin-top:8px"><table><tr><th>Code</th><th>Item</th><th>Qty</th><th>Rate ₹</th><th></th></tr>'+rows+'</table></div>'+
@@ -2996,7 +3031,7 @@ function grnEdit(billId){ var b=grnBillRec(billId); if(!b) return toast("Not fou
         nl.push(Object.assign({}, l, {qty:q, rate:Number(document.querySelector('[data-fr="'+i+'"]').value)||0})); });
       if(!nl.length){ document.getElementById("fixMsg").textContent="No lines left — use Delete instead."; return false; }
       var delta={}; if(grnAdded(b)){ (b.lines||[]).forEach(function(l){ if(l.sku) delta[l.sku]=(delta[l.sku]||0)-(Number(l.qty)||0); }); nl.forEach(function(l){ if(l.sku) delta[l.sku]=(delta[l.sku]||0)+l.qty; }); }
-      var neg=fixNeg(delta); if(neg.length && !confirm(neg.length+" item(s) will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+"). Save anyway?")) return false;
+      var neg=fixNeg(delta); if(neg.length && !await kAsk(neg.length+" item(s) will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+"). Save anyway?")) return false;
       var who=await fixWho(), ts=Date.now(); var rec=Object.assign({}, b); delete rec._id;
       Object.assign(rec, {vendor:document.getElementById("fxVen").value.trim(), bill:document.getElementById("fxBill").value.trim(), invDate:document.getElementById("fxDate").value.trim(), lines:nl, lineCount:nl.length, editedBy:who, editedTs:ts,
         orig:b.orig||{lines:b.lines, vendor:b.vendor, bill:b.bill, invDate:b.invDate}});

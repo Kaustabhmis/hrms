@@ -1676,3 +1676,33 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
   - Each correction is one transaction (stock + record) and is logged as stock moves with source "Correction" and a reference.
   - A corrected record keeps its original values (`orig`) and who / when.
   - Entries made by ERP documents are corrected by cancelling the Purchase Receipt / Delivery Note.
+
+## BOM module and BOM Costing (Dec 2026)
+
+**BOM — Bill of Materials** (Setup & Masters; DEPL Admin key `bom`):
+- **🧩 BOM — Edit & New** lists every FG BOM from the IMS_ERP master. Open one to change quantities, add or remove items, or change the header (name, FG name, size, type, brand, config, status). Changed lines are highlighted before you save, and the save asks you to confirm the list of changes.
+- **New BOM**: start blank, or open a BOM and use **Copy to new BOM**. The FG code must be the 13-digit IMS code.
+- **🔩 BOM Items**: add an item (11-digit IMS code) or rename one. One code has one name everywhere.
+- **🕘 BOM Change History**: every save is a revision, recording who, when, what changed and why. A deleted BOM keeps its last copy here.
+- Permissions: `view` reads; `add` creates BOMs and items; `edit` changes them; `admin` deletes. The database checks all of these (`maxerp_bom_save`, `maxerp_bom_delete`, `maxerp_item_save`, `maxerp_bom_revs`, `maxerp_bom_fans`).
+- From the next screen load, Kitting, Week Plan, TOC and dispatch consumption all use the saved BOM.
+- ⚠️ Re-importing the IMS_ERP sheet (Kitting 360 → Data) replaces **all** BOMs with the sheet. Update the sheet as well, or stop re-importing.
+
+**BOM Costing** is a separate module (Accounts; DEPL Admin key `bomcost`):
+- **💰 per FG**: material cost per fan = Σ BOM qty × item rate. The view lists every FG with its cost and the number of items with no rate. Click an FG for its lines (biggest cost first, with the source of each rate) and a batch-quantity cost. CSV export is available.
+- **🏷 Item Rates**: the rate used comes from, in order: the standard cost set here, then the last GRN / valuation rate, then the last PO rate. Type a standard rate in the table, or paste `code, rate, note` lines from Excel. Users with `add` can set rates; `view` users can only read.
+
+## ASN with QR → GRN, and the new PO print (Dec 2026)
+
+- **ASN print**: on a dispatched ASN, **🖨 Print / Download ASN** opens the ASN in the DEPL format, with a QR code; print it or save it as PDF.
+- **🔗 Link for supplier** copies a no-login link, with an option to send it on WhatsApp. The supplier opens the link, prints the ASN and sends it with the material. The link carries a random 24-character token; the ASN number alone does not open the page without signing in.
+- **Scan at the gate**: the QR opens **Stores → 📷 Receive ASN**. It also accepts a barcode scanner, a typed ASN number, or the phone camera where supported. Lines are matched to IMS items by code or exact name, and you pick the rest. Set the quantity actually received, then **Fill GRN**: Kitting 360 → GRN is filled in (supplier, GST, invoice, lines).
+- **Approval**: quantity and rate can be edited in the GRN draft. **Submit** sends the GRN for verification, and stock moves only when the verifier approves. The GRN bill and its lines keep the ASN number, so the ASN shows **Received**, and scanning it again warns.
+- **PO print** now follows the DEPL format:
+  - company block (GSTIN, email, phone from Settings) and PO no / date / payment terms / schedule month;
+  - vendor details, and lines with GST %;
+  - totals, bill amount in words, terms and conditions (editable in Settings) and the signatory box.
+- **Pop-ups**: every question and warning, including Kitting 360's dispatch / GRN warnings, is now a centred MAX ERP pop-up with a title and Cancel / Confirm buttons. The browser's own "max-erp.netlify.app says" box is no longer used.
+- **Menu search**: the box at the top of the menu searches every module (press `/` to jump to it, Enter to open the first match, Esc to clear).
+- **Menu sections**: hover a section title (›) to open its sub-modules in a flyout menu beside the sidebar. ⇕ folds or unfolds all sections.
+- **GRN Read & scan editing**: each line in the GRN draft can be edited before **Submit** (item, quantity, rate), whether it came from a bill photo, an ASN scan or was entered by hand. Lines the photo read could not match stay in red for you to pick the item, and Submit waits until every line has an item and a quantity.
