@@ -647,6 +647,108 @@ function modHome(m) {
   if (m === "maxerp") return "#/list/so"; if (m === "kit") return "#/k/home";
   var n = NAV.filter(function (x) { return x[3] === m && navShown(x); })[0]; return n ? (/^https:/.test(n[1]) ? n[1] : "#/" + n[1]) : "";
 }
+/* ------------------------------------------------ dashboard charts
+   Plain HTML bars (no library): they work offline, print, and follow the page width.
+   Each chart has a hover tooltip and a "See the numbers" table. */
+function moneyShort(v) { v = num(v); var a = Math.abs(v); return "₹" + (a >= 1e7 ? +(v / 1e7).toFixed(2) + " Cr" : a >= 1e5 ? +(v / 1e5).toFixed(1) + " L" : a >= 1e3 ? +(v / 1e3).toFixed(1) + "k" : Math.round(v)); }
+function niceMax(v) { if (!(v > 0)) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function chTable(rows, head) {
+  return '<details class="chtbl"><summary>See the numbers</summary><table><tr>' + head.map(function (h, i) { return "<th" + (i ? ' class="num"' : "") + ">" + esc(h) + "</th>"; }).join("") + "</tr>" +
+    rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td" + (i ? ' class="num"' : "") + ">" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></details>";
+}
+function chCard(id, title, sub, body, table) {
+  return '<div class="card dch" id="' + id + '"><h3>' + esc(title) + "</h3>" + (sub ? '<p class="hint">' + esc(sub) + "</p>" : "") + body + (table || "") + "</div>";
+}
+/* columns over time — one series, so no legend; only the latest value is labelled */
+function chCols(id, title, sub, pts, fmt, href, short) {
+  var sf = short || fmt;
+  var mx = niceMax(Math.max.apply(null, pts.map(function (p) { return p.v; }).concat([0]))), last = pts.length - 1;
+  var grid = [1, 0.5, 0].map(function (f) { return '<div class="cgl" style="bottom:' + f * 100 + '%"><span>' + esc(sf(mx * f)) + "</span></div>"; }).join("");
+  var bars = pts.map(function (p, i) {
+    var h = Math.max(0, p.v) / mx * 100;
+    return '<div class="cb" tabindex="0" data-tip="' + esc(p.l + ": " + fmt(p.v)) + '"' + (href ? ' onclick="location.hash=\'' + href + '\'"' : "") + '><div class="cbt">' +
+      (i === last && p.v > 0 ? '<b class="cbv" style="bottom:' + h + '%">' + esc(sf(p.v)) + "</b>" : "") + '<i style="height:' + h + '%"></i></div><span>' + esc(p.s || p.l) + "</span></div>";
+  }).join("");
+  return chCard(id, title, sub, '<div class="ccol"><div class="cgrid">' + grid + '</div><div class="cbars">' + bars + "</div></div>",
+    chTable(pts.map(function (p) { return [p.l, fmt(p.v)]; }), ["Period", title.split(",")[0]]));
+}
+/* horizontal bars — a ranked list, each bar named and valued */
+function chBars(id, title, sub, rows, fmt, head) {
+  var mx = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1]));
+  var body = '<div class="chb">' + rows.map(function (r) {
+    return '<a class="hb" ' + (r.href ? 'href="' + r.href + '"' : "") + ' data-tip="' + esc(r.l + ": " + fmt(r.v)) + '"><span class="hl">' + (r.icon ? r.icon + " " : "") + esc(r.l) + '</span><span class="ht"><i style="width:' + Math.max(r.v ? 1.5 : 0, r.v / mx * 100) + "%" + (r.c ? ";background:" + r.c : "") + '"></i></span><span class="hv">' + esc(fmt(r.v)) + "</span></a>";
+  }).join("") + "</div>";
+  return chCard(id, title, sub, body, chTable(rows.map(function (r) { return [r.l, fmt(r.v)]; }), head));
+}
+/* one stacked bar per row, the same three parts in the same order and colour on every row */
+function chStack(id, title, sub, parts, rows) {
+  var legend = '<div class="clg">' + parts.map(function (p) { return '<span><i style="background:' + p.c + '"></i>' + esc(p.l) + "</span>"; }).join("") + "</div>";
+  var mx = Math.max.apply(null, rows.map(function (r) { return r.n; }).concat([1]));
+  var body = legend + '<div class="chb">' + rows.map(function (r) {
+    var seg = parts.map(function (p, i) { var v = r.v[i]; if (!v) return ""; return '<i style="width:' + v / mx * 100 + "%;background:" + p.c + '" data-tip="' + esc(r.l + " — " + p.l + ": " + v) + '">' + (v / mx > 0.12 ? "<em" + (p.ink ? ' style="color:' + p.ink + '"' : "") + ">" + v + "</em>" : "") + "</i>"; }).join("");
+    return '<a class="hb" href="' + r.href + '"><span class="hl">' + esc(r.l) + '</span><span class="ht hs">' + seg + '</span><span class="hv">' + r.n + "</span></a>";
+  }).join("") + "</div>";
+  return chCard(id, title, sub, body, chTable(rows.map(function (r) { return [r.l].concat(r.v.map(String), [String(r.n)]); }), ["Register"].concat(parts.map(function (p) { return p.l; }), ["Total"])));
+}
+function chTip() {
+  if (document.getElementById("ctip")) return;
+  var t = document.createElement("div"); t.id = "ctip"; t.setAttribute("role", "tooltip"); document.body.appendChild(t);
+  function show(e) { var el = e.target.closest && e.target.closest("[data-tip]"); if (!el || !el.closest(".dch")) { t.style.display = "none"; return; }
+    t.textContent = el.getAttribute("data-tip"); t.style.display = "block"; var r = el.getBoundingClientRect();
+    var x = e.type === "focusin" ? r.left + r.width / 2 : e.clientX, y = e.type === "focusin" ? r.top : e.clientY;
+    t.style.left = Math.min(innerWidth - t.offsetWidth - 8, Math.max(8, x - t.offsetWidth / 2)) + "px"; t.style.top = Math.max(8, y - t.offsetHeight - 12) + "px"; }
+  document.addEventListener("mousemove", show); document.addEventListener("focusin", show);
+  document.addEventListener("mouseleave", function () { t.style.display = "none"; }); addEventListener("scroll", function () { t.style.display = "none"; }, true);
+}
+function lastMonths(n) {
+  var out = [], d = new Date(today() + "T00:00:00"); d.setDate(1);
+  for (var i = n - 1; i >= 0; i--) { var x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push({ k: x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"), l: x.toLocaleString("en-IN", { month: "long", year: "numeric" }), s: x.toLocaleString("en-IN", { month: "short" }), v: 0 }); }
+  return out;
+}
+function byMonth(n, list, dateOf, valOf) {
+  var m = lastMonths(n), ix = {}; m.forEach(function (x, i) { ix[x.k] = i; });
+  list.forEach(function (d) { var k = String(dateOf(d) || "").slice(0, 7); if (ix[k] != null) m[ix[k]].v += num(valOf(d)); });
+  return m;
+}
+var CH_DONE = /Completed|Closed|Accepted|Approved|Released|Verified|Returned|Valid|Pass|Done|Implemented|Delivered|Received|Paid|Cancelled|Active|Calibrated/;
+function dashCharts(o) {
+  var out = [], S = window.MAXSUITE;
+  if (o.core && o.money) {
+    var sm = byMonth(6, docs("sinv").filter(function (d) { return d.docstatus === 1; }), function (d) { return d.date; }, function (d) { return d.net; });
+    out.push(chCols("chSales", "Sales invoiced per month, ₹", "Submitted sales invoices, before tax — last 6 months", sm, money, "#/r/registers", moneyShort));
+  }
+  if (o.core) {
+    var pend = {};
+    docs("so").filter(function (d) { return d.docstatus === 1 && statusOf("so", d) !== "Completed"; }).forEach(function (d) {
+      (d.lines || []).forEach(function (l) { var q = Math.max(0, num(l.qty) - num(l.delivered)); if (q) { var k = l.name || l.code || "—"; pend[k] = (pend[k] || 0) + q; } }); });
+    var pr = Object.keys(pend).map(function (k) { return { l: k, v: pend[k], href: "#/kitting" }; }).sort(function (a, b) { return b.v - a.v; });
+    if (pr.length > 8) { var rest = pr.slice(7); pr = pr.slice(0, 7).concat([{ l: "Other " + rest.length + " models", v: sum(rest, function (r) { return r.v; }), href: "#/kitting" }]); }
+    if (pr.length) out.push(chBars("chDeliver", "Fans still to deliver, by model", "Open sales orders, quantity not yet delivered", pr, qf, ["Model", "Fans"]));
+  }
+  if (o.kit && K && K.comps) {
+    var z = { red: 0, yellow: 0, green: 0, na: 0, bad: 0 };
+    Object.keys(K.comps).forEach(function (s) { z[zoneOf(s).z]++; });
+    var zr = [{ l: "Red", icon: "🔴", v: z.red, c: "#dc3c3d" }, { l: "Yellow", icon: "🟡", v: z.yellow, c: "#fbb315" }, { l: "Green", icon: "🟢", v: z.green, c: "#0aac23" },
+      { l: "No max level", icon: "⚪", v: z.na, c: "#9aa5b8" }].concat(z.bad ? [{ l: "Data issue", icon: "⚠️", v: z.bad, c: "#f18a59" }] : []);
+    zr.forEach(function (r) { r.href = "#/kitting"; });
+    out.push(chBars("chZones", "Stock items by buffer zone", "Stock against max level: red under ⅓, yellow ⅓–⅔, green above ⅔", zr, function (v) { return v + " item" + (v === 1 ? "" : "s"); }, ["Zone", "Items"]));
+    var dm = byMonth(6, (window.MAXDB && MAXDB.all ? MAXDB.all("dispatch") : []), function (d) { return d.date; }, function (d) { return d.qty; });
+    out.push(chCols("chDispatch", "Fans dispatched per month", "Dispatches less reversals — last 6 months", dm, function (v) { return qf(v); }, "#/k/dispatch"));
+  }
+  if (S && S.types) {
+    var rows = [];
+    Object.keys(S.types).forEach(function (k) {
+      var t = S.types[k]; if (!canView(t.mod) || t.hidden) return;
+      var v = [0, 0, 0], rs = S.recs(k).filter(function (d) { return d.docstatus !== 2; });
+      rs.forEach(function (d) { var st = S.statusOf(t, d); v[ATTN[st] ? 0 : !d.docstatus || !CH_DONE.test(st) ? 1 : 2]++; });
+      if (rs.length) rows.push({ l: t.plural, v: v, n: rs.length, href: "#/s/" + k });
+    });
+    rows.sort(function (a, b) { return b.v[0] - a.v[0] || b.n - a.n; });
+    if (rows.length) out.push(chStack("chWork", "Records in your areas, by state", "Every register you can open", [{ l: "Needs attention", c: "#dc3c3d" }, { l: "Open / in progress", c: "#1457c7" }, { l: "Done / closed", c: "#a9b3c4", ink: "#13203a" }], rows.slice(0, 10)));
+  }
+  if (out.length) chTip();
+  return out.length ? '<h2 class="dsec">Charts</h2><div class="dcharts">' + out.join("") + "</div>" : "";
+}
 function viewDashboard() {
   setTitle("Dashboard");
   var me = window.MAXDB && MAXDB.me ? MAXDB.me() || {} : {}, mods = myModules(), has = function (m) { return mods.indexOf(m) >= 0; };
@@ -731,6 +833,7 @@ function viewDashboard() {
     '<div class="card"><h2>Needs your attention</h2>' + (todo.length ? '<div class="dtodo">' + todo.slice(0, 14).map(function (x) { return '<a href="' + x[3] + '" class="dt' + x[0] + '"><span class="di">' + x[1] + "</span><span>" + esc(x[2]) + '</span><span class="dgo">→</span></a>'; }).join("") + "</div>" :
       '<p class="okc"><b>✓ All clear.</b> Nothing is overdue or waiting for you right now.</p>') + "</div>" +
     (tiles.length ? '<div class="grid kpis" style="margin-bottom:14px">' + tiles.join("") + "</div>" : "") +
+    dashCharts({ core: core, kit: kit, money: money$ }) +
     (cards.length ? '<div class="dmods">' + cards.join("") + "</div>" : "") +
     (launch.length ? '<div class="card"><h2>Start something</h2><div class="launch">' + launch.slice(0, 12).map(function (x) { return '<a href="' + x[0] + '"><b>' + esc(x[1]) + "</b><small>" + esc(x[2]) + "</small></a>"; }).join("") + "</div></div>" : "") +
     (recent.length ? '<div class="card"><h2>Recent in your areas</h2><div class="tbl-wrap"><table><tr><th>Document</th><th>Type</th><th>Party</th><th>Date</th>' + (money$ ? '<th class="num">Amount</th>' : "") + "<th>Status</th></tr>" +
