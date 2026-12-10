@@ -529,45 +529,24 @@ function navSorted() {
     return { n: n, si: si, ri: ri, sec: si < rest ? NAV_SECTIONS[si][0] : n[0] };
   }).sort(function (x, y) { return x.si - y.si || x.ri - y.ri; });
 }
-var NAV_CLOSED = {}; try { NAV_CLOSED = JSON.parse(localStorage.getItem("maxerp_nav_closed") || "{}") || {}; } catch (e) {}
-var NAV_ACTIVE = null, NAV_FLY = null, NAV_FLY_T = 0;
+var NAV_OPEN = null;                             // the one menu section opened by a click (accordion); none on load
+var NAV_ACTIVE = null;
 function navNorm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
-function navFlyHide(now) { clearTimeout(NAV_FLY_T); var go = function () { if (NAV_FLY) { NAV_FLY.remove(); NAV_FLY = null; } }; if (now) go(); else NAV_FLY_T = setTimeout(go, 220); }
-function navFlyShow(el) {                       // the section's sub-modules in a menu beside the sidebar
-  clearTimeout(NAV_FLY_T);
-  if (window.matchMedia && !window.matchMedia("(min-width: 901px)").matches) return;
-  var sec = el.getAttribute("data-sec");
-  var items = navSorted().filter(function (x) { return navShown(x.n) && x.sec === sec; });
-  if (!items.length) return;
-  if (NAV_FLY && NAV_FLY.getAttribute("data-sec") === sec) return;
-  navFlyHide(true);
-  var f = document.createElement("div"); f.className = "navfly"; f.setAttribute("data-sec", sec);
-  f.innerHTML = '<div class="ft">' + esc(sec) + "</div>" + items.map(function (x) {
-    var n = x.n, ext = /^https:/.test(n[1]);
-    return '<a href="' + (ext ? esc(n[1]) + '" target="_blank" rel="noopener' : "#/" + n[1]) + '" class="' + (NAV_ACTIVE === n[1] ? "active" : "") + '"><span>' + esc(n[2]) + "</span>" + (ext ? '<span style="opacity:.5">↗</span>' : "") + "</a>";
-  }).join("");
-  var r = el.getBoundingClientRect(), side = document.getElementById("sidebar").getBoundingClientRect();
-  f.style.left = (side.right - 2) + "px"; f.style.top = Math.max(8, r.top - 6) + "px";
-  f.onmouseenter = function () { clearTimeout(NAV_FLY_T); }; f.onmouseleave = function () { navFlyHide(); };
-  f.onclick = function (e) { if (e.target.closest("a")) navFlyHide(true); };
-  document.body.appendChild(f); NAV_FLY = f;
-  var b = f.getBoundingClientRect(); if (b.bottom > window.innerHeight - 8) f.style.top = Math.max(8, window.innerHeight - 8 - b.height) + "px";
-}
 function renderNav(active) {
-  if (active === undefined) active = NAV_ACTIVE; else NAV_ACTIVE = active;
+  if (active === undefined) active = NAV_ACTIVE;
+  else { if (active !== NAV_ACTIVE && active && active !== "home") { var as = (navSorted().find(function (x) { return x.n[1] === active; }) || {}).sec; if (as) NAV_OPEN = as; } NAV_ACTIVE = active; }
   var qEl = document.getElementById("navQ"), q = navNorm(qEl ? qEl.value : "");
   var g = null, h = "", list = navSorted().filter(function (x) { return navShown(x.n); });
-  var activeSec = (list.find(function (x) { return x.n[1] === active; }) || {}).sec;
   if (q) list = list.filter(function (x) { var t = navNorm(x.n[2] + " " + (x.sec || "")); return q.split(" ").every(function (w) { return t.indexOf(w) >= 0; }); });
   if (q && !list.length) h = '<div class="navnone">No module matches “' + esc(qEl.value) + "”.</div>";
   list.forEach(function (x) {
-    var n = x.n, closed = !q && x.sec && x.sec !== activeSec && NAV_CLOSED[x.sec];
-    if (x.sec !== g) { g = x.sec; if (g) h += '<div class="navgroup' + (q ? " navhit" : "") + '" data-sec="' + esc(g) + '" style="cursor:pointer" title="Click to fold / unfold · hover for the menu">' + (closed ? "▸ " : "▾ ") + esc(g) + "</div>"; }
+    var n = x.n, closed = !q && x.sec && x.sec !== NAV_OPEN;
+    if (x.sec !== g) { g = x.sec; if (g) h += '<div class="navgroup' + (q ? " navhit" : "") + (closed ? "" : " open") + '" data-sec="' + esc(g) + '" style="cursor:pointer" title="Click to show / hide">' + esc(g) + "</div>"; }
     var hid = closed ? " hidden" : "";
     if (/^https:/.test(n[1])) { h += '<a href="' + esc(n[1]) + '" target="_blank" rel="noopener"' + hid + '>' + esc(n[2]) + ' <span style="opacity:.6">↗</span></a>'; return; }
     h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '"' + hid + '>' + esc(n[2]) + "</a>";
   });
-  var nav = document.getElementById("nav"); nav.innerHTML = h; navFlyHide(true);
+  var nav = document.getElementById("nav"); nav.innerHTML = h;
   if (qEl && !qEl._wired) {
     qEl._wired = true;
     qEl.oninput = function () { renderNav(); };
@@ -577,22 +556,10 @@ function renderNav(active) {
     };
     document.addEventListener("keydown", function (e) { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") && !document.activeElement.isContentEditable) { e.preventDefault(); qEl.focus(); } });
     var fb = document.getElementById("navFold");
-    if (fb) fb.onclick = function () {
-      var secs = NAV_SECTIONS.map(function (s) { return s[0]; }).filter(Boolean), anyOpen = secs.some(function (s) { return !NAV_CLOSED[s]; });
-      NAV_CLOSED = {}; if (anyOpen) secs.forEach(function (s) { NAV_CLOSED[s] = 1; });
-      try { localStorage.setItem("maxerp_nav_closed", JSON.stringify(NAV_CLOSED)); } catch (e) {} renderNav();
-    };
-    nav.addEventListener("scroll", function () {   // keep the open menu beside its section
-      if (!NAV_FLY) return;
-      var h = nav.querySelector('.navgroup[data-sec="' + NAV_FLY.getAttribute("data-sec").replace(/"/g, '\\"') + '"]'), r = h && h.getBoundingClientRect(), nr = nav.getBoundingClientRect();
-      if (!r || r.bottom < nr.top || r.top > nr.bottom) { navFlyHide(true); return; }
-      NAV_FLY.style.top = Math.max(8, Math.min(r.top - 6, window.innerHeight - 8 - NAV_FLY.offsetHeight)) + "px";
-    });
+    if (fb) fb.onclick = function () { NAV_OPEN = null; renderNav(); };
   }
   Array.prototype.forEach.call(nav.querySelectorAll(".navgroup[data-sec]"), function (el) {
-    el.onmouseenter = function () { navFlyShow(el); }; el.onmouseleave = function () { navFlyHide(); };
-    el.onclick = function () { var sec = el.getAttribute("data-sec"); if (NAV_CLOSED[sec]) delete NAV_CLOSED[sec]; else NAV_CLOSED[sec] = 1;
-      try { localStorage.setItem("maxerp_nav_closed", JSON.stringify(NAV_CLOSED)); } catch (e) {} renderNav(active); };
+    el.onclick = function () { var sec = el.getAttribute("data-sec"); NAV_OPEN = NAV_OPEN === sec ? null : sec; renderNav(active); };
   });
 }
 

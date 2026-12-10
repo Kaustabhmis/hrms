@@ -33,16 +33,12 @@
   .navsearch button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#cfe0ff;border-radius:8px;padding:0 9px;cursor:pointer;font-size:13px}
   .navgroup[data-sec]{display:flex;align-items:center;border-radius:6px;user-select:none}
   .navgroup[data-sec]:hover{background:rgba(255,255,255,.06);color:#b9d2ff}
-  .navgroup[data-sec]::after{content:"›";margin-left:auto;font-size:15px;line-height:1;opacity:.75;padding-right:2px}
+  .navgroup[data-sec]::after{content:"›";margin-left:auto;font-size:15px;line-height:1;opacity:.75;padding-right:2px;transition:transform .15s}
+  .navgroup[data-sec].open::after{transform:rotate(90deg)}
   .navgroup.navhit{color:#ffd27a}
   .navnone{color:#9fb9e8;font-size:12px;padding:10px}
-  .navfly{position:fixed;z-index:500;background:#fff;border:1px solid #d5deec;border-radius:8px;box-shadow:0 10px 30px rgba(10,24,50,.25);min-width:230px;max-width:300px;padding:5px 0;max-height:80vh;overflow-y:auto}
-  .navfly .ft{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:#6b7a93;font-weight:700;padding:6px 14px 4px}
-  .navfly a{display:flex;align-items:center;justify-content:space-between;color:#1b2a44;text-decoration:none;padding:8px 14px;font-size:13px}
-  .navfly a:hover{background:#eef2f9}
-  .navfly a.active{background:#e7eefb;color:var(--blue);font-weight:600}
-  @media (max-width:900px){.navfly{display:none!important}}
-  nav a{display:block;color:#dbe8ff;text-decoration:none;padding:6px 10px;border-radius:7px;font-size:13px}
+    nav a{display:block;color:#dbe8ff;text-decoration:none;padding:6px 10px;border-radius:7px;font-size:13px}
+    nav a[hidden]{display:none!important}
   nav a:hover{background:rgba(255,255,255,.08)}
   nav a.active{background:#fff;color:var(--blue);font-weight:600}
   nav a.master{background:rgba(255,255,255,.12);color:#fff;font-weight:600;margin:6px 0}
@@ -142,7 +138,7 @@
       <div class="logo">MAX</div>
       <div><h1>MAX ERP</h1><div class="sub">Dynamic Engineers Pvt. Ltd.</div></div>
     </div>
-    <div class="navsearch"><input id="navQ" type="search" placeholder="🔍 Search modules" autocomplete="off" aria-label="Search modules"><button id="navFold" type="button" title="Fold / unfold all sections">⇕</button></div>
+    <div class="navsearch"><input id="navQ" type="search" placeholder="🔍 Search modules" autocomplete="off" aria-label="Search modules"><button id="navFold" type="button" title="Close all sections">⇕</button></div>
     <nav id="nav"></nav>
     <div class="side-foot">
       <div id="dbState">Opening database…</div>
