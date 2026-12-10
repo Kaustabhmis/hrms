@@ -1414,3 +1414,9 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
 - **Menu search**: the box at the top of the menu searches every module (press `/` to jump to it, Enter to open the first match, Esc to clear).
 - **Menu sections**: hover a section title (›) to open its sub-modules in a flyout menu beside the sidebar. ⇕ folds or unfolds all sections.
 - **GRN Read & scan editing**: each line in the GRN draft can be edited before **Submit** (item, quantity, rate), whether it came from a bill photo, an ASN scan or was entered by hand. Lines the photo read could not match stay in red for you to pick the item, and Submit waits until every line has an item and a quantity.
+
+### Menu: sections open on click (Dec 2026)
+- Every menu section is closed when you load the ERP or are on Home; only Home and the Kitting Dashboard show.
+- Click a section name to open its sub-modules (the › arrow turns down); click it again to close it. Opening one section closes the other (accordion).
+- The section of the page you are on stays open. Hover no longer opens a side menu. ⇕ closes all sections.
+- Fix: a style rule had kept "folded" links visible; `nav a[hidden]` now really hides them.
