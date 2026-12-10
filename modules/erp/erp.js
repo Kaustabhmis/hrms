@@ -2045,7 +2045,17 @@ async function boot() {
     try { await MAXDB.ready; }
     catch (e) {
       setTitle("No access");
-      VIEW.innerHTML = errBox(e.message || String(e)) + '<div class="actions"><button class="btn ghost" id="soBtn">Sign out</button>' +
+      var em = MAXDB.sessionEmail ? await MAXDB.sessionEmail().catch(function () { return ""; }) : "";
+      var acc = MAXDB.myAccount ? await MAXDB.myAccount() : null;
+      var outside = em && !/@dynamicengineers\.in$/i.test(em);
+      var card = function (t, body) { return '<div class="card" style="max-width:520px;margin:40px auto"><img src="../shared/brand/maxerp-logo.png" alt="MAX ERP" style="display:block;width:200px;margin:0 auto 14px"><h2 style="font-size:20px">' + t + "</h2>" + body +
+        '<div class="actions"><button class="btn ghost" id="soBtn">Sign out</button></div></div>'; };
+      var who = em ? " as <b>" + esc(em) + "</b>" : "";
+      if (acc && acc.deactivated_at) VIEW.innerHTML = card("Your login is switched off", "<p>You are signed in" + who + ". This login was switched off" + (acc.deactivated_reason ? ": " + esc(acc.deactivated_reason) : "") + ".</p><p class=\"hint\">Ask an Admin if this is a mistake.</p>");
+      else if ((acc && !acc.is_active) || (e && e.notActive)) VIEW.innerHTML = card("Waiting for an Admin", "<p>You are signed in" + who + "." + (outside ? " This is an outside (non-company) Google account, so an Admin has to switch it on before you can use MAX ERP." : " Your login is not switched on yet.") + "</p>" +
+        '<p class="hint">Ask an Admin to open <b>Setup → Users &amp; Permissions</b>, find this email among the accounts waiting to be switched on, switch it on and give you the modules you need. Then sign in again.</p>');
+      else if (acc && acc.is_active && /permission to open MAX ERP/i.test(e && e.message || "")) VIEW.innerHTML = card("No modules yet", "<p>You are signed in" + who + " and your login is on, but no MAX ERP module has been given to you yet.</p><p class=\"hint\">Ask an Admin to give you the modules you need in <b>Setup → Users &amp; Permissions</b>.</p>");
+      else VIEW.innerHTML = errBox(e.message || String(e)) + '<div class="actions"><button class="btn ghost" id="soBtn">Sign out</button>' +
         (window.MAXERP_SUPABASE.portal ? '<a class="btn ghost" href="' + esc(window.MAXERP_SUPABASE.portal) + '">DEPL portal</a>' : "") + "</div>";
       $("#soBtn").onclick = function () { MAXDB.signOut(); };
       return;
