@@ -122,6 +122,15 @@
   #portal{display:block;width:100%;border:0;background:var(--bg)}
   #portal[hidden]{display:none}
   main[hidden]{display:none}
+  .dhello{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap} .dhello h2{margin:0 0 4px}
+  .dchips{display:flex;flex-wrap:wrap;gap:6px} .dchip{background:#eef3fc;color:var(--blue);border:1px solid #d7e2f6;border-radius:20px;padding:4px 11px;font-size:12.5px;text-decoration:none;font-weight:600} .dchip:hover{background:#e1eafa}
+  .dtodo{display:flex;flex-direction:column;gap:6px} .dtodo a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);border-left-width:4px;text-decoration:none;color:inherit;background:#fff}
+  .dtodo a:hover{background:#f6f9ff} .dtodo .di{width:22px;text-align:center} .dtodo .dgo{margin-left:auto;color:var(--blue);font-weight:700}
+  .dtodo .dt3{border-left-color:#c62828} .dtodo .dt2{border-left-color:#d79b00} .dtodo .dt1{border-left-color:#2a63ea}
+  .dmods{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:14px} .dmods .card{margin:0}
+  .dmod h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px} .dmod .dgo{margin-left:auto;font-size:12.5px;font-weight:600}
+  .drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 4px;border-top:1px solid var(--line);text-decoration:none;color:inherit} .drow:hover{background:#f6f9ff}
+  .drow .dn{margin-left:auto;font-weight:700} .drow .dp{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px}
   #printArea{display:none}
   @media (max-width:860px){
     .sidebar{transform:translateX(-100%)} .sidebar.open{transform:none}
