@@ -76,7 +76,7 @@
       (d.inv || []).forEach(function (r) { put("inv", invKey(r.sku), { sku: r.sku, qty: Number(r.qty) || 0, ts: 0 }); });
       (d.parties || []).forEach(function (r) { if (r && (r.gstin || r.code)) put("core_party", String(r.gstin || r.code), r); });
       me = d.me || null;
-      if (!me) throw new Error("Your login is not switched on for MAX ERP. Ask an Admin to switch it on in DEPL Admin.");
+      if (!me) { var ne = new Error("Your login is not switched on for MAX ERP. Ask an Admin to switch it on in Users & Permissions."); ne.notActive = true; throw ne; }
       Object.keys(cache).forEach(notify);
     });
   }
@@ -157,6 +157,13 @@
     me: function () { return clone(me); },
     /* sign-in */
     hasSession: function () { return sb.auth.getSession().then(function (r) { return !!(r.data && r.data.session); }); },
+    myAccount: function () {                  // the signed-in person's own row in adm.users (is_active, deactivated_at…)
+      return sb.auth.getUser().then(function (u) {
+        var id = u.data && u.data.user && u.data.user.id; if (!id) return null;
+        return sb.schema("adm").from("users").select("email,is_active,deactivated_at,deactivated_reason,archived_at").eq("user_id", id).maybeSingle().then(function (r) { return r.error ? null : r.data; });
+      }).catch(function () { return null; });
+    },
+    sessionEmail: function () { return sb.auth.getSession().then(function (r) { return r.data && r.data.session && r.data.session.user ? r.data.session.user.email || "" : ""; }); },
     signIn: function (email, password) {
       return sb.auth.signInWithPassword({ email: String(email || "").trim().toLowerCase(), password: password || "" }).then(function (r) {
         if (r.error) throw new Error(/invalid/i.test(r.error.message) ? "Wrong email or password." : r.error.message);

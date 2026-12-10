@@ -1436,3 +1436,8 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
 ### Google sign-in check (Dec 2026)
 - Google sign-in is off in Supabase (Authentication → Providers → Google), which made the button land on `{"msg":"Unsupported provider: provider is not enabled"}`.
 - The portal now checks `/auth/v1/settings` before redirecting and shows "Google sign-in is not switched on yet…" instead; MAX ERP shows "Sign in with Google" only when Google is switched on. Nothing to change in code once it is enabled.
+
+### Outside Google accounts (Dec 2026)
+- Any Google account can sign in. A @dynamicengineers.in account is switched on at once (no modules until given); any other account is created switched off and waits for an Admin (database rule `adm.tg_auth_user_created`, kept on purpose).
+- MAX ERP now shows clear screens with the email and a Sign out button: "Waiting for an Admin" (outside or not-yet-switched-on login), "Your login is switched off", and "No modules yet" (switched on, no MAX ERP module). `MAXDB.myAccount()` reads the person's own adm.users row to tell these apart.
+- Google side: for non-company accounts the OAuth consent screen must be External and In production (Google Cloud → OAuth consent screen).
