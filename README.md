@@ -1661,3 +1661,18 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
   - All 76 menu screens and 10 new-document forms open with no errors.
   - Live data: no orphan BOM lines, codes or dispatches.
   - All 8 database functions open to signed-in users check permissions.
+
+
+## Correcting posted GRNs and dispatches (10 Dec 2026)
+
+- **Who:** anyone an Admin gives **Kitting 360 → edit** in Users & Permissions; Directors and Admins always can. The database refuses everyone else (`maxerp_apply`), apart from verifying or rejecting a *pending* GRN as before.
+- **Dispatch** (Recent dispatches list, ✏️ / 🗑):
+  - Delete puts the BOM consumption back into stock.
+  - Edit (fan, qty, bill) moves stock by the difference.
+- **GRN** (GRN register, ✏️ Edit / 🗑 Delete):
+  - Delete takes a verified bill’s received qty back out of stock. Pending or rejected bills never added stock, so stock does not change.
+  - Edit (lines, qty, rate, supplier, invoice) moves stock by the qty difference.
+- **Records:**
+  - Each correction is one transaction (stock + record) and is logged as stock moves with source "Correction" and a reference.
+  - A corrected record keeps its original values (`orig`) and who / when.
+  - Entries made by ERP documents are corrected by cancelling the Purchase Receipt / Delivery Note.

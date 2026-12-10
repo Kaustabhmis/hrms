@@ -2924,6 +2924,107 @@ verifyApprove=onePost(verifyApprove); verifyReject=onePost(verifyReject);
       var neg=Object.keys(need).filter(function(k){ return stockOf(k)-need[k] < -1e-6; });
       if(neg.length && !confirm(neg.length+" item(s) do not have enough stock for this dispatch and will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+").\nEnter the opening stock / GRN first, or post anyway?")) return; }
     return inner.apply(this, arguments); }; })();
+
+/* ===== Correct posted GRNs and dispatches (10 Dec 2026) =====
+   Who: anyone an Admin gives "Kitting 360 → edit" (Directors / Admins always). The database refuses others.
+   Delete a dispatch  → its BOM consumption goes back into stock.
+   Edit a dispatch    → stock moves by the difference (old consumption back, new consumption out).
+   Delete a GRN bill  → the received qty comes out of stock (only if it was verified; pending / rejected never added stock).
+   Edit a GRN bill    → stock moves by the qty difference per item.
+   Every change is one transaction: stock + record together, logged as stock moves "Correction" with a reference.
+   Entries made by an ERP document (Purchase Receipt / Delivery Note) are corrected by cancelling that document. */
+function canFix(){ try{ if(!DBH) return false; var me=DBH.me?DBH.me():null; if(!me) return !(window.MAXDB&&MAXDB.mode==="database");
+  if(me.role==="DIRECTOR"||me.role==="ADMIN") return true; var p=me.perms||{}; return !!(p.kit&&p.kit.edit); }catch(e){ return false; } }
+function fixAll(coll){ try{ return (DBH&&DBH.all)? DBH.all(coll) : []; }catch(e){ return []; } }
+function bomUse(m, qty){ var u={}; (m&&m.bom||[]).forEach(function(b){ if(b.sku) u[b.sku]=(u[b.sku]||0)+b.qty*qty; }); return u; }
+function fixStockOps(delta, ref){ return Object.keys(delta).filter(function(k){ return Math.abs(delta[k])>1e-9; }).map(function(k){
+  return {path:"inv/"+invKey(k), data:{sku:k, qty:stockOf(k)+delta[k], ts:Date.now(), source:"Correction", ref:String(ref).slice(0,120)}}; }); }
+function fixNeg(delta){ return Object.keys(delta).filter(function(k){ return stockOf(k)+delta[k] < -1e-6 && delta[k]<0; }); }
+async function fixWho(){ try{ return (USERH&&USERH.id)? await USERH.id() : ""; }catch(e){ return ""; } }
+async function fixCommit(ops, msg){ try{ await DBH.batch(ops); toast(msg); afterStockChange(); return true; }catch(e){ alert("Not saved: "+errText(e)); return false; } }
+function fixModal(title, body, onSave){ var w=document.getElementById("fixModal"); if(!w){ w=document.createElement("div"); w.id="fixModal";
+    w.style.cssText="position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto"; document.body.appendChild(w); }
+  w.innerHTML='<div class="card" style="max-width:760px;width:100%;margin:0"><h2>'+esc(title)+'</h2><div id="fixBody">'+body+'</div><div class="toolbar" style="margin-top:12px"><button class="btn" id="fixSave">Save correction</button><button class="btn ghost" id="fixCancel">Cancel</button></div><p class="mini" id="fixMsg"></p></div>';
+  w.style.display="flex"; document.getElementById("fixCancel").onclick=function(){ w.style.display="none"; };
+  document.getElementById("fixSave").onclick=onePost(async function(){ var ok=await onSave(); if(ok) w.style.display="none"; }); }
+function fixClose(){ var w=document.getElementById("fixModal"); if(w) w.style.display="none"; }
+
+/* ---- dispatch ---- */
+function dispFromErp(d){ return /^ERP/.test(d.source||""); }
+async function dispDelete(id){ var d=fixAll("dispatch").find(function(x){ return x._id===id; }); if(!d) return toast("Not found");
+  if(dispFromErp(d)) return alert("This dispatch was made by ERP document "+(d.ref||"")+". Cancel that Delivery Note in MAX ERP instead — it reverses the stock itself.");
+  var m=modelById(d.fgId); if(!m) return alert("Fan "+d.fgId+" is not in the master any more, so its BOM consumption cannot be worked out.");
+  var back=bomUse(m, Number(d.qty)||0);
+  if(!confirm("Delete dispatch of "+fmt(d.qty)+" × "+fgOf(m)+" "+m.name+(d.ref?" (bill "+d.ref+")":"")+"?\n\nIts BOM consumption ("+Object.keys(back).length+" items) goes back into stock.")) return;
+  var ops=fixStockOps(back, "Dispatch deleted: "+(d.ref||"")+" "+fgOf(m)+" × "+d.qty); ops.push({path:"dispatch/"+id, data:null});
+  await fixCommit(ops, "Dispatch deleted ✓ BOM consumption returned to stock"); }
+function dispEdit(id){ var d=fixAll("dispatch").find(function(x){ return x._id===id; }); if(!d) return toast("Not found");
+  if(dispFromErp(d)) return alert("This dispatch was made by ERP document "+(d.ref||"")+". Cancel that Delivery Note in MAX ERP and make a new one.");
+  fixModal("Correct dispatch", '<div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:3;min-width:260px"><label>Fan (FG)</label><select id="fxFan">'+modelOptionHtml(DB.models)+'</select></div>'+
+    '<div><label>Qty</label><input type="number" min="1" id="fxQty" value="'+esc(String(d.qty))+'"></div><div><label>Bill / note</label><input type="text" id="fxRef" value="'+esc(d.ref||"")+'"></div></div>'+
+    '<p class="mini">Stock moves by the difference: the old consumption comes back, the new one goes out (current BOM).</p>', async function(){
+      var nid=document.getElementById("fxFan").value, nq=Number(document.getElementById("fxQty").value)||0, nref=document.getElementById("fxRef").value.trim();
+      var om=modelById(d.fgId), nm=modelById(nid); if(!nm||nq<=0){ document.getElementById("fixMsg").textContent="Pick a fan and a quantity above 0."; return false; }
+      if(!om){ document.getElementById("fixMsg").textContent="The old fan is no longer in the master — delete and post again instead."; return false; }
+      var oldU=bomUse(om, Number(d.qty)||0), newU=bomUse(nm, nq), delta={}; Object.keys(oldU).forEach(function(k){ delta[k]=(delta[k]||0)+oldU[k]; }); Object.keys(newU).forEach(function(k){ delta[k]=(delta[k]||0)-newU[k]; });
+      var neg=fixNeg(delta); if(neg.length && !confirm(neg.length+" item(s) will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+"). Save anyway?")) return false;
+      var who=await fixWho(); var rec=Object.assign({}, d); delete rec._id;
+      Object.assign(rec, {fgId:nid, fg:fgOf(nm), fgName:nm.name, qty:nq, ref:nref, editedBy:who, editedTs:Date.now(), orig:d.orig||{fgId:d.fgId, qty:d.qty, ref:d.ref||""}});
+      var ops=fixStockOps(delta, "Dispatch corrected: "+(d.ref||"")+" "+(om?fgOf(om):d.fgId)+" × "+d.qty+" → "+fgOf(nm)+" × "+nq); ops.push({path:"dispatch/"+id, data:rec});
+      return await fixCommit(ops, "Dispatch corrected ✓ stock adjusted"); });
+  document.getElementById("fxFan").value=d.fgId; }
+
+/* ---- GRN bill ---- */
+function grnFromErp(b){ return !/^bill-/.test(String(b.billId||"")); }
+function grnAdded(b){ return !b.status || b.status==="verified"; }        // only verified bills put stock in
+function grnBillRec(billId){ return fixAll("grnbills").find(function(x){ return x.billId===billId; }); }
+async function grnDelete(billId){ var b=grnBillRec(billId); if(!b) return toast("Not found");
+  if(grnFromErp(b)) return alert("This receipt was made by ERP document "+b.billId+". Cancel that Purchase Receipt in MAX ERP instead — it reverses the stock itself.");
+  var out={}; if(grnAdded(b)) (b.lines||[]).forEach(function(l){ if(l.sku) out[l.sku]=(out[l.sku]||0)-(Number(l.qty)||0); });
+  var neg=fixNeg(out);
+  if(!confirm("Delete GRN "+(b.bill||b.billId)+" from "+(b.vendor||"—")+"?\n\n"+(grnAdded(b)?"Its received qty ("+Object.keys(out).length+" items) comes out of stock.":"It was "+(b.status||"")+", so stock does not change.")+(neg.length?"\n\n⚠ "+neg.length+" item(s) will go negative — material already used.":""))) return;
+  var ops=fixStockOps(out, "GRN deleted: "+(b.bill||b.billId)+" "+(b.vendor||"")); ops.push({path:"grnbills/"+b._id, data:null});
+  fixAll("grn").forEach(function(g){ if(g.billId===b.billId) ops.push({path:"grn/"+g._id, data:null}); });
+  await fixCommit(ops, "GRN deleted ✓"+(grnAdded(b)?" stock adjusted":"")); }
+function grnEdit(billId){ var b=grnBillRec(billId); if(!b) return toast("Not found");
+  if(grnFromErp(b)) return alert("This receipt was made by ERP document "+b.billId+". Cancel that Purchase Receipt in MAX ERP and make a new one.");
+  var rows=(b.lines||[]).map(function(l,i){ return '<tr><td>'+esc(l.sku||"")+'</td><td>'+esc(curName(l))+'</td><td><input type="number" min="0" step="any" style="width:100px" data-fq="'+i+'" value="'+esc(String(l.qty))+'"></td><td><input type="number" min="0" step="any" style="width:90px" data-fr="'+i+'" value="'+esc(String(l.rate||""))+'"></td><td><label class="mini"><input type="checkbox" data-fx="'+i+'"> remove</label></td></tr>'; }).join("");
+  fixModal("Correct GRN "+(b.bill||b.billId), '<div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:2"><label>Supplier</label><input type="text" id="fxVen" value="'+esc(b.vendor||"")+'"></div><div><label>Invoice no</label><input type="text" id="fxBill" value="'+esc(b.bill||"")+'"></div><div><label>Invoice date</label><input type="text" id="fxDate" value="'+esc(b.invDate||"")+'"></div></div>'+
+    '<div class="tablewrap" style="margin-top:8px"><table><tr><th>Code</th><th>Item</th><th>Qty</th><th>Rate ₹</th><th></th></tr>'+rows+'</table></div>'+
+    '<p class="mini">'+(grnAdded(b)?"Verified: stock moves by the qty difference for each item.":"Not verified yet: stock does not change.")+'</p>', async function(){
+      var nl=[]; (b.lines||[]).forEach(function(l,i){ if(document.querySelector('[data-fx="'+i+'"]').checked) return; var q=Number(document.querySelector('[data-fq="'+i+'"]').value)||0; if(q<=0) return;
+        nl.push(Object.assign({}, l, {qty:q, rate:Number(document.querySelector('[data-fr="'+i+'"]').value)||0})); });
+      if(!nl.length){ document.getElementById("fixMsg").textContent="No lines left — use Delete instead."; return false; }
+      var delta={}; if(grnAdded(b)){ (b.lines||[]).forEach(function(l){ if(l.sku) delta[l.sku]=(delta[l.sku]||0)-(Number(l.qty)||0); }); nl.forEach(function(l){ if(l.sku) delta[l.sku]=(delta[l.sku]||0)+l.qty; }); }
+      var neg=fixNeg(delta); if(neg.length && !confirm(neg.length+" item(s) will go negative (e.g. "+neg.slice(0,3).map(nameOf).join(", ")+"). Save anyway?")) return false;
+      var who=await fixWho(), ts=Date.now(); var rec=Object.assign({}, b); delete rec._id;
+      Object.assign(rec, {vendor:document.getElementById("fxVen").value.trim(), bill:document.getElementById("fxBill").value.trim(), invDate:document.getElementById("fxDate").value.trim(), lines:nl, lineCount:nl.length, editedBy:who, editedTs:ts,
+        orig:b.orig||{lines:b.lines, vendor:b.vendor, bill:b.bill, invDate:b.invDate}});
+      var ops=fixStockOps(delta, "GRN corrected: "+(b.bill||b.billId)+" "+(b.vendor||"")); ops.push({path:"grnbills/"+b._id, data:rec});
+      if(grnAdded(b)){ fixAll("grn").forEach(function(g){ if(g.billId===b.billId) ops.push({path:"grn/"+g._id, data:null}); });
+        nl.forEach(function(l,i){ ops.push({path:"grn/"+String(b.billId).replace(/[^A-Za-z0-9_-]/g,"")+"-e"+ts.toString(36)+"-"+i, data:{billId:b.billId, date:b.date||"", sku:l.sku, name:l.name, qty:l.qty, rate:l.rate||0, vendor:rec.vendor, gst:b.gst||"", paymentDays:b.paymentDays||0, bill:rec.bill, invDate:rec.invDate, by:b.by||"", ts:b.ts||ts, editedBy:who}}); }); }
+      return await fixCommit(ops, "GRN corrected ✓"+(grnAdded(b)?" stock adjusted":"")); }); }
+
+/* ---- buttons in the lists ---- */
+var _renderGrnListBase=renderGrnList;
+renderGrnList=function(){ _renderGrnListBase(); var list=document.getElementById("grnRegList"); if(!list||!DBH) return; var bills=grnFilteredBills(), els=list.querySelectorAll(".grnbill"); if(els.length!==bills.length) return; var can=canFix();
+  bills.forEach(function(b,i){ var bar=document.createElement("div"); bar.className="toolbar"; bar.style.marginTop="6px";
+    bar.innerHTML=grnFromErp(b)?'<span class="mini">Made by ERP '+esc(b.billId)+' — correct it by cancelling that document.</span>'
+      : can?'<button class="btn ghost sm" data-gedit="'+esc(b.billId)+'">✏️ Edit</button><button class="btn ghost sm" data-gdelb="'+esc(b.billId)+'" style="color:var(--bad)">🗑 Delete</button>'+(b.editedTs?' <span class="mini">corrected '+new Date(b.editedTs).toLocaleDateString()+'</span>':'')
+      : '<span class="mini">Edit / delete needs "Kitting 360 → edit" from an Admin.</span>';
+    (els[i].querySelector(".bmeta")||els[i]).appendChild(bar); });
+  list.querySelectorAll("[data-gedit]").forEach(function(x){ x.onclick=function(){ grnEdit(x.getAttribute("data-gedit")); }; });
+  list.querySelectorAll("[data-gdelb]").forEach(function(x){ x.onclick=onePost(function(){ return grnDelete(x.getAttribute("data-gdelb")); }); }); };
+renderDispLog=function(){ var t=document.getElementById("dispLog"); if(!t) return;
+  var rows=DBH&&DBH.all? fixAll("dispatch").sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).slice(0,50) : DISPLOG.slice(0,50);
+  if(!rows.length){ t.innerHTML='<tr><td class="mini">No dispatches yet.</td></tr>'; return; } var can=canFix();
+  t.innerHTML='<tr><th>Date</th><th>FG code</th><th>Model</th><th class="num">Qty</th><th>Bill</th><th></th></tr>'+rows.map(function(r){ var m=modelById(r.fgId);
+    var act=!r._id?'':dispFromErp(r)?'<span class="mini">ERP — cancel the Delivery Note</span>':can?'<button class="btn ghost sm" data-dedit="'+esc(r._id)+'">✏️</button> <button class="btn ghost sm" data-ddelx="'+esc(r._id)+'" style="color:var(--bad)">🗑</button>':'';
+    return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(m?fgOf(m):(r.fg||r.fgId||''))+'</td><td>'+esc(m?m.name:(r.fgName||''))+(r.editedTs?' <span class="pill warn">corrected</span>':'')+'</td><td class="num">'+fmt(r.qty)+'</td><td>'+esc(r.ref||'')+'</td><td>'+act+'</td></tr>'; }).join("")+
+    (can?'':'<tr><td colspan="6" class="mini">Correcting or deleting a dispatch needs "Kitting 360 → edit" from an Admin.</td></tr>');
+  t.querySelectorAll("[data-dedit]").forEach(function(x){ x.onclick=function(){ dispEdit(x.getAttribute("data-dedit")); }; });
+  t.querySelectorAll("[data-ddelx]").forEach(function(x){ x.onclick=onePost(function(){ return dispDelete(x.getAttribute("data-ddelx")); }); }); };
+(function(){ var tries=0; (function go(){ if(!DBH){ if(++tries<100) return setTimeout(go,300); return; } try{ DBH.collection("dispatch").onSnapshot(function(){ renderDispLog(); }); }catch(e){} renderDispLog(); })(); })();
 </script>
 </body>
 </html>
