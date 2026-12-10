@@ -109,7 +109,7 @@ function computeKit(model, qty) {
 }
 
 /* --------------------------------------------------------------- settings */
-var SETTINGS_DEF = { company: "Dynamic Engineers Pvt. Ltd.", gstin: "", address: "", gstRate: 18, allowNegative: true, creditDays: 30 };
+var SETTINGS_DEF = { company: "Dynamic Engineers Pvt. Ltd.", gstin: "", address: "28, Barrackpore Trunk Road, Kolkata - 700002", email: "", phone: "", poTerms: "", gstRate: 18, allowNegative: true, creditDays: 30 };
 function settings() { return Object.assign({}, SETTINGS_DEF, MAXDB.getSync("erp_settings/main") || {}); }
 
 /* ------------------------------------------------------- chart of accounts */
@@ -443,10 +443,11 @@ function ask(msg, opts) {
   return new Promise(function (res) {
     var w = document.createElement("div");
     w.className = "dlg-back";
-    w.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><p></p>' + (opts.input ? '<input id="dlgIn">' : "") +
+    w.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><div class="dlg-t"></div><p></p>' + (opts.input ? '<input id="dlgIn">' : "") +
       '<div class="actions" style="justify-content:flex-end;margin-top:14px">' + (opts.noCancel ? "" : '<button class="btn ghost" data-r="0">' + esc(opts.cancel || "Cancel") + "</button>") +
       '<button class="btn' + (opts.danger ? " bad" : "") + '" data-r="1">' + esc(opts.ok || "OK") + "</button></div></div>";
     w.querySelector("p").textContent = msg;
+    w.querySelector(".dlg-t").textContent = opts.title || (opts.input ? "Enter a value" : opts.noCancel ? "Please note" : opts.danger ? "Are you sure?" : "Please confirm");
     var inp = w.querySelector("#dlgIn");
     if (inp) { inp.value = opts.value == null ? "" : String(opts.value); if (opts.type) inp.type = opts.type; }
     var done = function (yes) { document.removeEventListener("keydown", key); w.remove(); res(opts.input ? (yes ? inp.value : null) : !!yes); };
@@ -476,7 +477,7 @@ var NAV = [
   ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
   ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
-  ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 Bill of Materials"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
+  ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 BOM — Kitting view"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
   ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"], ["Stock", "p/gate", "🚚 Gate — In / Out Passes", "gate"],
   ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
@@ -512,11 +513,11 @@ var NAV_SECTIONS = [
   ["Make — Assembly & Job Work", ["list/wo", "k/stop", "s/job_out", "s/job_in", "s/job_pend"]],
   ["Buy — Suppliers (SRM)", ["s/srm_home", "m/suppliers", "s/srm_sup", "k/vendor", "s/srm_rating", "list/po", "s/srm_pending", "s/srm_asn", "list/pr", "list/pinv", "s/srm_reject", "s/srm_pay", "s/srm_import"]],
   ["Quality — LabQC", ["s/qc_pend", "s/qc_lot", "s/qc_plan", "s/qc_test", "s/qc_vendor"]],
-  ["Stores — Stock", ["k/stock", "k/grn", "k/dispatch", "k/correct", "p/gate", "r/stock-balance", "r/stock-moves", "r/ims-late", "s/chg_corr"]],
+  ["Stores — Stock", ["k/stock", "s/asn_in", "k/grn", "k/dispatch", "k/correct", "p/gate", "r/stock-balance", "r/stock-moves", "r/ims-late", "s/chg_corr"]],
   ["Sell — Customers & OEM", ["m/customers", "s/smp_sched", "list/so", "s/smp_plan", "list/dn", "list/sinv", "s/smp_adh", "s/smp_stmt", "m/products"]],
-  ["Accounts", ["list/pay", "list/je", "r/ar", "r/ap", "r/gl", "r/tb", "r/pnl", "r/bs", "r/registers", "s/tly_import", "s/tly_day", "s/tly_led", "s/tly_recon"]],
+  ["Accounts", ["s/bomcost", "s/bomcost_rates", "list/pay", "list/je", "r/ar", "r/ap", "r/gl", "r/tb", "r/pnl", "r/bs", "r/registers", "s/tly_import", "s/tly_day", "s/tly_led", "s/tly_recon"]],
   ["Documents & Compliance", ["s/dcm_doc", "s/dcm_tc", "s/dcm_due", "s/iso_due", "s/iso_instr", "s/iso_lic", "s/chg_req"]],
-  ["Setup & Masters", ["k/master", "k/bom", "p/masters", "k/data", "p/admin", "connections", "settings"]],
+  ["Setup & Masters", ["s/bom", "s/bom_items", "s/bom_hist", "k/master", "k/bom", "p/masters", "k/data", "p/admin", "connections", "settings"]],
   ["People & Tasks", []]
 ];
 function navSorted() {
@@ -529,18 +530,67 @@ function navSorted() {
   }).sort(function (x, y) { return x.si - y.si || x.ri - y.ri; });
 }
 var NAV_CLOSED = {}; try { NAV_CLOSED = JSON.parse(localStorage.getItem("maxerp_nav_closed") || "{}") || {}; } catch (e) {}
+var NAV_ACTIVE = null, NAV_FLY = null, NAV_FLY_T = 0;
+function navNorm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+function navFlyHide(now) { clearTimeout(NAV_FLY_T); var go = function () { if (NAV_FLY) { NAV_FLY.remove(); NAV_FLY = null; } }; if (now) go(); else NAV_FLY_T = setTimeout(go, 220); }
+function navFlyShow(el) {                       // the section's sub-modules in a menu beside the sidebar
+  clearTimeout(NAV_FLY_T);
+  if (window.matchMedia && !window.matchMedia("(min-width: 901px)").matches) return;
+  var sec = el.getAttribute("data-sec");
+  var items = navSorted().filter(function (x) { return navShown(x.n) && x.sec === sec; });
+  if (!items.length) return;
+  if (NAV_FLY && NAV_FLY.getAttribute("data-sec") === sec) return;
+  navFlyHide(true);
+  var f = document.createElement("div"); f.className = "navfly"; f.setAttribute("data-sec", sec);
+  f.innerHTML = '<div class="ft">' + esc(sec) + "</div>" + items.map(function (x) {
+    var n = x.n, ext = /^https:/.test(n[1]);
+    return '<a href="' + (ext ? esc(n[1]) + '" target="_blank" rel="noopener' : "#/" + n[1]) + '" class="' + (NAV_ACTIVE === n[1] ? "active" : "") + '"><span>' + esc(n[2]) + "</span>" + (ext ? '<span style="opacity:.5">↗</span>' : "") + "</a>";
+  }).join("");
+  var r = el.getBoundingClientRect(), side = document.getElementById("sidebar").getBoundingClientRect();
+  f.style.left = (side.right - 2) + "px"; f.style.top = Math.max(8, r.top - 6) + "px";
+  f.onmouseenter = function () { clearTimeout(NAV_FLY_T); }; f.onmouseleave = function () { navFlyHide(); };
+  f.onclick = function (e) { if (e.target.closest("a")) navFlyHide(true); };
+  document.body.appendChild(f); NAV_FLY = f;
+  var b = f.getBoundingClientRect(); if (b.bottom > window.innerHeight - 8) f.style.top = Math.max(8, window.innerHeight - 8 - b.height) + "px";
+}
 function renderNav(active) {
+  if (active === undefined) active = NAV_ACTIVE; else NAV_ACTIVE = active;
+  var qEl = document.getElementById("navQ"), q = navNorm(qEl ? qEl.value : "");
   var g = null, h = "", list = navSorted().filter(function (x) { return navShown(x.n); });
   var activeSec = (list.find(function (x) { return x.n[1] === active; }) || {}).sec;
+  if (q) list = list.filter(function (x) { var t = navNorm(x.n[2] + " " + (x.sec || "")); return q.split(" ").every(function (w) { return t.indexOf(w) >= 0; }); });
+  if (q && !list.length) h = '<div class="navnone">No module matches “' + esc(qEl.value) + "”.</div>";
   list.forEach(function (x) {
-    var n = x.n, closed = x.sec && x.sec !== activeSec && NAV_CLOSED[x.sec];
-    if (x.sec !== g) { g = x.sec; if (g) h += '<div class="navgroup" data-sec="' + esc(g) + '" style="cursor:pointer" title="Click to fold / unfold">' + (closed ? "▸ " : "▾ ") + esc(g) + "</div>"; }
+    var n = x.n, closed = !q && x.sec && x.sec !== activeSec && NAV_CLOSED[x.sec];
+    if (x.sec !== g) { g = x.sec; if (g) h += '<div class="navgroup' + (q ? " navhit" : "") + '" data-sec="' + esc(g) + '" style="cursor:pointer" title="Click to fold / unfold · hover for the menu">' + (closed ? "▸ " : "▾ ") + esc(g) + "</div>"; }
     var hid = closed ? " hidden" : "";
     if (/^https:/.test(n[1])) { h += '<a href="' + esc(n[1]) + '" target="_blank" rel="noopener"' + hid + '>' + esc(n[2]) + ' <span style="opacity:.6">↗</span></a>'; return; }
     h += '<a href="#/' + n[1] + '" class="' + (active === n[1] ? "active" : "") + '"' + hid + '>' + esc(n[2]) + "</a>";
   });
-  var nav = document.getElementById("nav"); nav.innerHTML = h;
+  var nav = document.getElementById("nav"); nav.innerHTML = h; navFlyHide(true);
+  if (qEl && !qEl._wired) {
+    qEl._wired = true;
+    qEl.oninput = function () { renderNav(); };
+    qEl.onkeydown = function (e) {
+      if (e.key === "Escape") { qEl.value = ""; renderNav(); qEl.blur(); }
+      if (e.key === "Enter") { var a = document.querySelector("#nav a[href]"); if (a) { if (a.target === "_blank") window.open(a.href, "_blank", "noopener"); else location.hash = a.getAttribute("href"); qEl.value = ""; qEl.blur(); } }
+    };
+    document.addEventListener("keydown", function (e) { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") && !document.activeElement.isContentEditable) { e.preventDefault(); qEl.focus(); } });
+    var fb = document.getElementById("navFold");
+    if (fb) fb.onclick = function () {
+      var secs = NAV_SECTIONS.map(function (s) { return s[0]; }).filter(Boolean), anyOpen = secs.some(function (s) { return !NAV_CLOSED[s]; });
+      NAV_CLOSED = {}; if (anyOpen) secs.forEach(function (s) { NAV_CLOSED[s] = 1; });
+      try { localStorage.setItem("maxerp_nav_closed", JSON.stringify(NAV_CLOSED)); } catch (e) {} renderNav();
+    };
+    nav.addEventListener("scroll", function () {   // keep the open menu beside its section
+      if (!NAV_FLY) return;
+      var h = nav.querySelector('.navgroup[data-sec="' + NAV_FLY.getAttribute("data-sec").replace(/"/g, '\\"') + '"]'), r = h && h.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+      if (!r || r.bottom < nr.top || r.top > nr.bottom) { navFlyHide(true); return; }
+      NAV_FLY.style.top = Math.max(8, Math.min(r.top - 6, window.innerHeight - 8 - NAV_FLY.offsetHeight)) + "px";
+    });
+  }
   Array.prototype.forEach.call(nav.querySelectorAll(".navgroup[data-sec]"), function (el) {
+    el.onmouseenter = function () { navFlyShow(el); }; el.onmouseleave = function () { navFlyHide(); };
     el.onclick = function () { var sec = el.getAttribute("data-sec"); if (NAV_CLOSED[sec]) delete NAV_CLOSED[sec]; else NAV_CLOSED[sec] = 1;
       try { localStorage.setItem("maxerp_nav_closed", JSON.stringify(NAV_CLOSED)); } catch (e) {} renderNav(active); };
   });
@@ -1366,6 +1416,8 @@ function viewSettings() {
   var s = settings();
   VIEW.innerHTML = '<div class="card"><h2>Company</h2><div id="formErr"></div><div class="row"><div class="fld"><label>Company name</label><input id="sC" value="' + esc(s.company) + '"></div><div class="fld"><label>Company GSTIN</label><input id="sG" maxlength="15" value="' + esc(s.gstin) + '"></div></div>' +
     '<div class="row" style="margin-top:10px"><div class="fld"><label>Address (printed on documents)</label><input id="sA" value="' + esc(s.address) + '"></div></div>' +
+    '<div class="row" style="margin-top:10px"><div class="fld"><label>Email (printed on PO)</label><input id="sE" value="' + esc(s.email || "") + '" placeholder="purchase@dynamicengineers.in"></div><div class="fld"><label>Phone (printed on PO)</label><input id="sP" value="' + esc(s.phone || "") + '"></div></div>' +
+    '<div class="row" style="margin-top:10px"><div class="fld"><label>PO terms &amp; conditions (one per line)</label><textarea id="sT" rows="4" placeholder="' + esc((window.MAXERP_PRINT && MAXERP_PRINT.poTerms) || "") + '">' + esc(s.poTerms || "") + '</textarea></div></div>' +
     '<div class="row" style="margin-top:10px"><div class="fld" style="max-width:160px"><label>Default GST %</label><input type="number" id="sR" min="0" max="28" step="0.01" value="' + esc(s.gstRate) + '"></div><div class="fld" style="max-width:180px"><label>Default credit days</label><input type="number" id="sD" min="0" value="' + esc(s.creditDays) + '"></div>' +
     '<div class="fld"><label>Negative stock</label><label style="text-transform:none;font-weight:400;display:flex;gap:6px;align-items:center;padding:7px 0"><input type="checkbox" id="sN" style="width:auto"' + (s.allowNegative ? " checked" : "") + "> Allow a delivery even when a component would go below zero. On by default, because Kitting 360 never blocks a dispatch; turn it off to make every delivery wait for the stock.</label></div></div>" +
     '<p class="hint">GST is split CGST + SGST when the party’s GSTIN is in the same state as the company’s (or has no GSTIN), and IGST otherwise.</p><div class="actions"><button class="btn" id="sSave">Save</button></div></div>' +
@@ -1379,7 +1431,7 @@ function viewSettings() {
   $("#sSave").onclick = async function () {
     var g = $("#sG").value.trim().toUpperCase();
     if (g && !/^[0-9]{2}[A-Z0-9]{13}$/.test(g)) { $("#formErr").innerHTML = errBox("A GSTIN is 15 characters and starts with the two-digit state code."); return; }
-    try { await MAXDB.batch([{ path: "erp_settings/main", data: { company: $("#sC").value.trim() || SETTINGS_DEF.company, gstin: g, address: $("#sA").value.trim(), gstRate: num($("#sR").value), creditDays: num($("#sD").value), allowNegative: $("#sN").checked } }]); }
+    try { await MAXDB.batch([{ path: "erp_settings/main", data: { company: $("#sC").value.trim() || SETTINGS_DEF.company, gstin: g, address: $("#sA").value.trim(), email: $("#sE").value.trim(), phone: $("#sP").value.trim(), poTerms: $("#sT").value.trim(), gstRate: num($("#sR").value), creditDays: num($("#sD").value), allowNegative: $("#sN").checked } }]); }
     catch (e) { $("#formErr").innerHTML = errBox(e.message || String(e)); return; }
     C = {}; toast("Settings saved"); $("#formErr").innerHTML = "";
   };
@@ -1415,6 +1467,7 @@ function inWords(n) {
 function printDoc(dt, d) {
   var s = settings(), D = DT[dt], P = $("#printArea");
   var party = D.party ? (D.party === "supplier" ? suppliers() : customers())[d.party] || {} : {};
+  if (dt === "po" && window.MAXERP_PRINT && MAXERP_PRINT.po) { P.innerHTML = MAXERP_PRINT.po(d, s, party); window.print(); return; }
   var head = '<div style="display:flex;justify-content:space-between;border-bottom:2px solid #0b3d91;padding-bottom:8px;margin-bottom:10px"><div><div style="font-size:18px;font-weight:800;color:#0b3d91">' + esc(s.company) + "</div><div>" + esc(s.address) + "</div>" + (s.gstin ? "<div>GSTIN: " + esc(s.gstin) + "</div>" : "") +
     '</div><div style="text-align:right"><div style="font-size:16px;font-weight:700">' + esc(dt === "sinv" ? "Tax Invoice" : D.label) + "</div><div>" + esc(d.name) + "</div><div>Date: " + esc(d.date) + "</div>" + (d.docstatus === 2 ? '<div style="color:#c62828;font-weight:800">CANCELLED</div>' : "") + "</div></div>";
   var body = "";

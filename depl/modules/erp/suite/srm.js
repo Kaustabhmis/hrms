@@ -230,6 +230,8 @@
   /* ================================================================ ASN */
   function asnReceived(a) {
     if (a.receivedAt) return true;
+    if (MAXDB.all("grn").some(function (g) { return g.asn && g.asn === a.name; })) return true;
+    if (MAXDB.all("grnbills").some(function (b) { return b.asn && b.asn === a.name && b.status !== "rejected"; })) return true;
     return A.docs("pr").some(function (p) { return p.docstatus === 1 && p.asn === a.name; });
   }
   function poOptions(d) {
@@ -259,6 +261,18 @@
       });
     }
   }
+  function asnToken() {
+    var b = new Uint8Array(18); (window.crypto || window.msCrypto).getRandomValues(b);
+    return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function asnLink(d) {   // printable page; the share token is made the first time (older ASNs)
+    var cur = S.get("srm_asn", d._id) || d;
+    if (!cur.pubToken) {
+      if (!A.canAdd(MOD)) { window.open("asn.html?n=" + encodeURIComponent(d.name), "_blank", "noopener"); return ""; }
+      cur = Object.assign({}, cur, { pubToken: asnToken() }); await S.save([{ path: "srm_asn/" + d._id, data: cur }]);
+    }
+    return location.origin + location.pathname.replace(/[^/]*$/, "") + "asn.html?t=" + encodeURIComponent(cur.pubToken);
+  }
   S.doctype({
     key: "srm_asn", coll: "srm_asn", mod: MOD, label: "Advance Shipping Notice", plural: "ASN (Shipping Notices)", series: "srm_asn", prefix: "ASN", submitLabel: "Dispatched",
     intro: "The supplier's dispatch, before it reaches the gate: against which PO, their invoice, vehicle and when it should arrive. Stores sees what is coming; when it arrives, make the Purchase Receipt (GRN) from the ASN with one click.",
@@ -269,8 +283,9 @@
       { k: "invNo", label: "Supplier invoice no.", req: true, max: 220 },
       { k: "invDate", label: "Invoice date", type: "date", def: A.today, max: 180 },
       { k: "eta", label: "Expected arrival", type: "date", def: function () { return A.addDays(A.today(), 2); }, max: 180 },
-      { k: "vehicle", label: "Vehicle no.", max: 180 }, { k: "transporter", label: "Transporter", max: 260 }, { k: "lr", label: "LR / docket no.", max: 200 },
-      { k: "ewb", label: "E-way bill no.", max: 200 },
+      { k: "vehicle", label: "Vehicle no. (transportation ID)", max: 200 }, { k: "transporter", label: "Means of transport / transporter", max: 260 }, { k: "lr", label: "LR / bill of lading no.", max: 200 },
+      { k: "ewb", label: "E-way bill / road permit no.", max: 220 }, { k: "pkgs", label: "No. of packages", max: 160 },
+      { k: "invAmt", label: "Vendor invoice amount ₹ (with GST)", type: "number", max: 220 },
       { k: "remarks", label: "Remarks", type: "textarea", wide: true }
     ],
     lines: { title: "On this dispatch", add: false, empty: "Choose a purchase order to see its pending lines.",
@@ -324,6 +339,15 @@
           var cur = S.get("srm_asn", d._id); cur.receivedAt = A.today(); cur.receivedBy = A.operator();
           await S.save([{ path: "srm_asn/" + d._id, data: cur }]); A.toast(d.name + " received"); A.rerender();
         } },
+        { label: "🖨 Print / Download ASN", show: d.docstatus === 1, run: async function () { var t = await asnLink(d); if (t) window.open(t, "_blank", "noopener"); } },
+        { label: "🔗 Link for supplier", show: d.docstatus === 1, run: async function () {
+          var t = await asnLink(d); if (!t) return;
+          try { await navigator.clipboard.writeText(t); } catch (e) {}
+          var wa = "https://wa.me/?text=" + encodeURIComponent("Dynamic Engineers — ASN " + d.name + " (print it with the QR and send it with the material): " + t);
+          await A.ask("Link copied. Send it to the supplier — they open it, print the ASN with its QR code and send it with the material. No login needed.\n\n" + t, { title: "Link for supplier", ok: "Close", noCancel: true });
+          if (await A.ask("Open WhatsApp to send the link?", { title: "Send to supplier", ok: "Open WhatsApp" })) window.open(wa, "_blank", "noopener");
+        } },
+        { label: "📷 Receive in GRN", show: open && (A.canAdd("kit") || A.canAdd("maxerp")), run: function () { A.go("#/s/asn_in/" + encodeURIComponent(d.name)); } },
         { label: "Supplier 360", show: !!d.supplierKey, run: function () { A.go("#/s/srm_360/" + encodeURIComponent(d.supplierKey)); } }
       ];
     },
@@ -331,12 +355,7 @@
       var prs = A.docs("pr").filter(function (p) { return p.asn && p.asn === d.name; });
       return prs.length ? '<div class="card"><h2>Received as</h2><div class="flow">' + prs.map(function (p) { return '<span><a href="#/form/pr/' + encodeURIComponent(p.name) + '">' + esc(p.name) + "</a> " + A.statusPill("pr", p) + " · " + esc(p.date) + "</span>"; }).join("") + "</div></div>" : "";
     },
-    print: function (d) {
-      return "<p><b>Advance Shipping Notice " + esc(d.name) + "</b><br>Supplier: <b>" + esc(d.supplier) + "</b>" + (d.supplierGstin ? " · GSTIN " + esc(d.supplierGstin) : "") +
-        "<br>PO " + esc(d.po || "") + " · Invoice " + esc(d.invNo || "") + " dated " + esc(d.invDate || "") + "<br>Vehicle " + esc(d.vehicle || "—") + " · Transporter " + esc(d.transporter || "—") + " · LR " + esc(d.lr || "—") + " · Expected " + esc(d.eta || "") + "</p>" +
-        '<table border="1" cellpadding="4" style="width:100%;border-collapse:collapse"><tr><th>#</th><th>Item</th><th>UOM</th><th>Qty</th><th>Rate</th><th>Value</th></tr>' +
-        (d.lines || []).map(function (l, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc((l.code ? l.code + " " : "") + l.item) + "</td><td>" + esc(l.uom || "") + '</td><td style="text-align:right">' + qf(l.qty) + '</td><td style="text-align:right">' + qf(l.rate) + '</td><td style="text-align:right">' + money(num(l.qty) * num(l.rate)) + "</td></tr>"; }).join("") + "</table>";
-    },
+    onSubmit: function (d) { if (!d.pubToken) d.pubToken = asnToken(); },
     afterList: function () {
       var old = vms().asns || []; if (!old.length) return;
       var box = document.createElement("div"); box.className = "card";
