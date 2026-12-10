@@ -1441,3 +1441,10 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
 - Any Google account can sign in. A @dynamicengineers.in account is switched on at once (no modules until given); any other account is created switched off and waits for an Admin (database rule `adm.tg_auth_user_created`, kept on purpose).
 - MAX ERP now shows clear screens with the email and a Sign out button: "Waiting for an Admin" (outside or not-yet-switched-on login), "Your login is switched off", and "No modules yet" (switched on, no MAX ERP module). `MAXDB.myAccount()` reads the person's own adm.users row to tell these apart.
 - Google side: for non-company accounts the OAuth consent screen must be External and In production (Google Cloud → OAuth consent screen).
+
+### Dashboard by role, modules and work (Dec 2026)
+- Everyone lands on the Dashboard (menu entry for all), built from their own login: greeting with name and role, chips for each area they work in.
+- **Needs your attention**: late sales orders, material requests not ordered, items in the red zone, GRN bills waiting for verification, goods receipts waiting for inspection (LabQC), overdue / due-soon / expired / in-transit / failed / rejected records of every suite module they can see, their own drafts to finish, and (Admins) new logins waiting to be switched on. Most urgent first.
+- Tiles and one card per module with counts and status pills; "Start something" only lists what they may create; "Recent in your areas" only shows documents from their modules.
+- Money figures (sales, receivable, payable, stock value, amounts, payments) only for DIRECTOR / ADMIN roles or MAX ERP admins.
+- Code: `viewDashboard()` in erp.js (MOD_LABEL, ATTN, myModules, seesMoney); `MAXSUITE.qcPending()` shared with the LabQC page.

@@ -472,7 +472,7 @@ function datalists() {
    shown inside this page; Kitting 360 stays the master of items, BOMs and stock.
    Where both had the same job, one entry remains, and Kitting 360's screen wins. */
 var NAV = [
-  [null, "dashboard", "🏠 Dashboard"], [null, "k/home", "📊 Kitting Dashboard"],
+  [null, "dashboard", "🏠 Dashboard", "*"], [null, "k/home", "📊 Kitting Dashboard"],
   ["Planning", "k/toc", "🎯 TOC — Assembly Drum"], ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
   ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
   ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
@@ -486,6 +486,7 @@ var NAV = [
   ["People & Tasks", "https://hrms.dynamicengineers.me", "👥 Manav — HRMS", "hr"], ["People & Tasks", "https://task.dynamicengineers.me", "✅ Kartavya — Tasks (DomeBox)", "acc"]
 ];
 function canView(mod) {
+  if (mod === "*") return true;              // the dashboard: everyone, built from their own modules
   if (!window.MAXDB || MAXDB.mode !== "database") return true;
   var me = MAXDB.me() || {}, p = me.perms;
   if (!p) return (mod || "maxerp") === "maxerp";
@@ -581,7 +582,6 @@ function render() {
   FORM = null;
   var h = (location.hash || "").replace(/^#\/?/, "") || "dashboard";
   var p = h.split("/").map(decodeURIComponent);
-  if (p[0] === "dashboard" && !canView("maxerp")) { var fa = firstAllowed(); if (fa && fa !== "dashboard") { location.replace("#/" + fa); return; } }
   if (p[0] === "p") { hideK360(); var pg = PORTAL[p[1]]; if (!pg || !canView(pg.mod)) { location.replace("#/" + (firstAllowed() || "dashboard")); return; }
     renderNav("p/" + p[1]); $("#sidebar").classList.remove("open"); FORM = null; showPortal(p[1], p.slice(2).join("/")); return; }
   hidePortal();
@@ -628,43 +628,118 @@ function showImsLate() {
       " added to the IMS after the cut-over</b> — they are not counted in stock. <a href=\"#/r/ims-late\">See them</a> and enter any real movement in MAX ERP.</div>";
   }).catch(function () {});
 }
+/* The dashboard is built for the person signed in: their role, the modules an Admin gave them,
+   and the work waiting for them. Money figures only for Directors, Admins and MAX ERP admins. */
+var MOD_LABEL = { maxerp: ["🧾", "Sales, Buying & Accounts"], kit: ["📦", "Stores & Kitting 360"], srm: ["🏢", "Suppliers — SRM"], qc: ["🔬", "Quality — LabQC"],
+  jobber: ["🔧", "Job Work — Jobber"], doc: ["📄", "Documents"], iso: ["📏", "ISO — Calibration & Licences"], chg: ["🔄", "Changes — Badlav"], sampark: ["🚚", "OEM Sales — Sampark"],
+  tally: ["📒", "Tally — Books"], bom: ["🧩", "BOM"], bomcost: ["💰", "BOM Costing"], gate: ["🚧", "Gate passes"], core: ["📚", "Masters"], admin: ["🛡️", "Users & Permissions"], hr: ["👥", "HRMS"], acc: ["✅", "Tasks"] };
+var ATTN = { Overdue: 3, Expired: 3, Fail: 3, Blocked: 3, Rejected: 2, "Due soon": 2, "In transit": 1, Out: 1, "Partly returned": 1 };
+function myModules() {
+  var me = window.MAXDB && MAXDB.me ? MAXDB.me() || {} : {}, p = me.perms;
+  if (!window.MAXDB || MAXDB.mode !== "database" || !p) return Object.keys(MOD_LABEL).filter(function (m) { return m === "maxerp" || m === "kit" || (window.MAXSUITE && Object.keys(MAXSUITE.types).some(function (k) { return MAXSUITE.types[k].mod === m; })); });
+  return Object.keys(p).filter(function (m) { return p[m] && p[m].view; });
+}
+function seesMoney() {
+  if (!window.MAXDB || MAXDB.mode !== "database") return true;
+  var me = MAXDB.me() || {}; return /^(DIRECTOR|ADMIN)$/.test(me.role || "") || canAdmin("maxerp");
+}
+function modHome(m) {
+  if (m === "maxerp") return "#/list/so"; if (m === "kit") return "#/k/home";
+  var n = NAV.filter(function (x) { return x[3] === m && navShown(x); })[0]; return n ? (/^https:/.test(n[1]) ? n[1] : "#/" + n[1]) : "";
+}
 function viewDashboard() {
   setTitle("Dashboard");
-  var so = docs("so").filter(function (d) { return d.docstatus === 1; });
-  var openSO = so.filter(function (d) { return statusOf("so", d) !== "Completed"; });
-  var toDeliverQty = sum(openSO, function (d) { return sum(d.lines, function (l) { return Math.max(0, num(l.qty) - num(l.delivered)); }); });
-  var ar = sum(docs("sinv").filter(function (d) { return d.docstatus === 1; }), function (d) { return Math.max(0, outstanding("sinv", d)); });
-  var ap = sum(docs("pinv").filter(function (d) { return d.docstatus === 1; }), function (d) { return Math.max(0, outstanding("pinv", d)); });
-  var skus = Object.keys(K.comps), stockVal = sum(skus, function (s) { return Math.max(0, stockOf(s)) * valRate(s); });
-  var red = skus.filter(function (s) { return zoneOf(s).z === "red"; }).length, drift = dataIssues().length;
-  var poOpen = docs("po").filter(function (d) { return d.docstatus === 1 && /Receive/.test(statusOf("po", d)); }).length;
-  var since = addDays(today(), -30);
-  var sales30 = sum(docs("sinv").filter(function (d) { return d.docstatus === 1 && d.date >= since; }), function (d) { return d.net; });
+  var me = window.MAXDB && MAXDB.me ? MAXDB.me() || {} : {}, mods = myModules(), has = function (m) { return mods.indexOf(m) >= 0; };
+  var core = canView("maxerp"), kit = core || canView("kit"), money$ = seesMoney(), S = window.MAXSUITE, who = operator();
   var kpi = function (n, k, href, cls) { return '<div class="kpi ' + (cls || "") + '" onclick="location.hash=\'' + href + '\'"><div class="n">' + n + '</div><div class="k">' + esc(k) + "</div></div>"; };
-  var recent = [];
-  TXN.concat(["wo", "pay", "je"]).forEach(function (dt) { docs(dt).forEach(function (d) { recent.push({ dt: dt, d: d }); }); });
-  recent.sort(function (a, b) { return num(b.d.modified) - num(a.d.modified); });
+  var hr = new Date().getHours(), hello = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+  var todo = [], tiles = [], cards = [], launch = [], recent = [];
+
+  /* ---- MAX ERP core: sales, buying, accounts */
+  if (core) {
+    var so = docs("so").filter(function (d) { return d.docstatus === 1; }), openSO = so.filter(function (d) { return statusOf("so", d) !== "Completed"; });
+    var toDeliverQty = sum(openSO, function (d) { return sum(d.lines, function (l) { return Math.max(0, num(l.qty) - num(l.delivered)); }); });
+    var lateSO = openSO.filter(function (d) { return d.schedule && d.schedule < today(); }).length;
+    var poOpen = docs("po").filter(function (d) { return d.docstatus === 1 && /Receive/.test(statusOf("po", d)); });
+    var mrOpen = docs("mr").filter(function (d) { return d.docstatus === 1 && !/Ordered|Completed|Closed/.test(statusOf("mr", d)); }).length;
+    tiles.push(kpi(openSO.length, "Open sales orders", "#/list/so"), kpi(qf(toDeliverQty), "Fans to deliver", "#/kitting", toDeliverQty ? "warn" : ""), kpi(poOpen.length, "POs awaiting receipt", "#/list/po"));
+    if (lateSO) todo.push([3, "📑", lateSO + " sales order" + (lateSO > 1 ? "s are" : " is") + " past the delivery date", "#/list/so"]);
+    if (mrOpen) todo.push([1, "📝", mrOpen + " material request" + (mrOpen > 1 ? "s" : "") + " not yet ordered", "#/list/mr"]);
+    var mine = []; TXN.concat(["wo", "pay", "je"]).forEach(function (dt) { docs(dt).forEach(function (d) { if (!d.docstatus && d.owner === who) mine.push(d); }); });
+    if (mine.length) todo.push([1, "✏️", "You have " + mine.length + " draft document" + (mine.length > 1 ? "s" : "") + " to finish", "#/list/" + (mine[0].doctype || "so")]);
+    if (money$) {
+      var ar = sum(docs("sinv").filter(function (d) { return d.docstatus === 1; }), function (d) { return Math.max(0, outstanding("sinv", d)); });
+      var ap = sum(docs("pinv").filter(function (d) { return d.docstatus === 1; }), function (d) { return Math.max(0, outstanding("pinv", d)); });
+      var since = addDays(today(), -30), sales30 = sum(docs("sinv").filter(function (d) { return d.docstatus === 1 && d.date >= since; }), function (d) { return d.net; });
+      tiles.push(kpi(money(sales30), "Sales, last 30 days", "#/r/registers", "ok"), kpi(money(ar), "Receivable", "#/r/ar", ar ? "warn" : ""), kpi(money(ap), "Payable", "#/r/ap"));
+    }
+    if (canAdd("maxerp")) launch.push(["#/kitting", "✅ Check demand against stock", "Open sales orders run through the Kitting 360 engine"], ["#/new/so", "📑 New Sales Order", "Customer order for fan models"],
+      ["#/new/mr", "📝 New Material Request", "Or raise one from shortages"], ["#/new/po", "🧾 New Purchase Order", "Order components from a supplier"]);
+    if (canAdd("maxerp") && money$) launch.push(["#/new/pay", "💰 Record a payment", "Receive from a customer or pay a supplier"]);
+    TXN.concat(["wo", "pay", "je"]).forEach(function (dt) { if (!money$ && /^(pay|je|sinv|pinv)$/.test(dt)) return; docs(dt).forEach(function (d) { recent.push({ t: num(d.modified), name: d.name, type: DT[dt].label, party: d.partyName || d.modelName || "", date: d.date, amt: money$ && d.grand != null ? money(d.grand) : "", st: statusOf(dt, d), href: "#/form/" + dt + "/" + encodeURIComponent(d.name) }); }); });
+  }
+  /* ---- stores / kitting */
+  if (kit && K && K.comps) {
+    var skus = Object.keys(K.comps), red = skus.filter(function (s) { return zoneOf(s).z === "red"; }).length;
+    tiles.push(kpi(red, "Items in red zone", "#/kitting", red ? "bad" : "ok"));
+    if (red) todo.push([2, "🔴", red + " item" + (red > 1 ? "s are" : " is") + " in the red zone (below buffer)", "#/kitting"]);
+    if (money$) tiles.push(kpi(money(sum(skus, function (s) { return Math.max(0, stockOf(s)) * valRate(s); })), "Stock value (last GRN rate)", "#/r/stock-balance"));
+    var drift = dataIssues().length; if (drift && core) tiles.push(kpi(drift, "BOM items with stock data issues", "#/k/stock", "warn"));
+    var gp = (window.MAXDB && MAXDB.all ? MAXDB.all("grnbills") : []).filter(function (b) { return b.status === "pending"; }).length;
+    if (gp && (canAdd("kit") || canAdd("maxerp"))) todo.push([2, "📥", gp + " GRN bill" + (gp > 1 ? "s are" : " is") + " waiting for verification", "#/k/grn"]);
+    if (canAdd("kit") || canAdd("maxerp")) launch.push(["#/k/grn", "📥 GRN — Material In", "Receive material, read a bill photo"], ["#/s/asn_in", "📷 Receive an ASN", "Scan the supplier's QR"], ["#/k/dispatch", "📤 Dispatch — Material Out", "Send finished fans out"]);
+  }
+  /* ---- the suite modules: every doctype the person can see, with what needs attention */
+  if (S && S.types) {
+    var byMod = {};
+    Object.keys(S.types).forEach(function (k) {
+      var t = S.types[k]; if (!canView(t.mod) || t.hidden) return;
+      var rs = S.recs(k).filter(function (d) { return d.docstatus !== 2; }), cnt = {}, att = 0, worst = 0;
+      rs.forEach(function (d) { var st = S.statusOf(t, d); cnt[st] = (cnt[st] || 0) + 1; if (ATTN[st]) { att++; worst = Math.max(worst, ATTN[st]); } if (!d.docstatus && !t.register && d.owner === who) cnt._mine = (cnt._mine || 0) + 1;
+        recent.push({ t: num(d.updated || d.created), name: d.name || d.code || d.title || (d.docstatus ? d.supplier || "" : "(draft)"), type: t.label, party: d.supplier || d.customer || d.jobber || d.vendor || d.title || "", date: d.date || "", amt: "", st: S.statusOf(t, d), href: S.link(k, d._id), suite: 1 }); });
+      (byMod[t.mod] = byMod[t.mod] || []).push({ k: k, t: t, n: rs.length, cnt: cnt });
+      if (att) todo.push([worst, (MOD_LABEL[t.mod] || ["•"])[0], t.plural + ": " + Object.keys(cnt).filter(function (x) { return ATTN[x]; }).map(function (x) { return cnt[x] + " " + x.toLowerCase(); }).join(", "), "#/s/" + k]);
+      if (cnt._mine) todo.push([1, "✏️", "You have " + cnt._mine + " draft " + t.label.toLowerCase() + (cnt._mine > 1 ? "s" : "") + " to finish", "#/s/" + k]);
+      if (canAdd(t.mod) && !t.noNew && !t.register) launch.push(["#/s/" + k + "/new", "➕ New " + t.label, (MOD_LABEL[t.mod] || ["", t.mod])[1]]);
+    });
+    if (canView("qc") && S.qcPending) { var qp = S.qcPending().length; if (qp) todo.push([2, "🔬", qp + " goods receipt line" + (qp > 1 ? "s are" : " is") + " waiting for inspection", "#/s/qc_pend"]); }
+    Object.keys(byMod).forEach(function (m) {
+      var L = MOD_LABEL[m] || ["•", m];
+      cards.push('<div class="card dmod"><h3>' + L[0] + " " + esc(L[1]) + (modHome(m) ? ' <a href="' + modHome(m) + '" class="dgo">Open →</a>' : "") + "</h3>" +
+        byMod[m].map(function (x) {
+          var pills = Object.keys(x.cnt).filter(function (st) { return st[0] !== "_" && (ATTN[st] || /Draft|Open|Submitted|Under evaluation|Conditional/.test(st)); }).map(function (st) { return S.pill(st).replace("</span>", " " + x.cnt[st] + "</span>"); }).join(" ");
+          return '<a class="drow" href="#/s/' + x.k + '"><span>' + esc(x.t.plural) + '</span><span class="dn">' + x.n + "</span>" + (pills ? '<span class="dp">' + pills + "</span>" : "") + "</a>";
+        }).join("") + "</div>");
+    });
+  }
+  /* ---- the rest of the modules: links only */
+  ["bom", "bomcost", "tally", "gate", "core", "hr", "acc", "admin"].forEach(function (m) {
+    if (!has(m) || (S && Object.keys(S.types).some(function (k) { return S.types[k].mod === m; }))) return;
+    var h = modHome(m); if (!h) return; var L = MOD_LABEL[m];
+    cards.push('<div class="card dmod"><h3>' + L[0] + " " + esc(L[1]) + ' <a href="' + h + '"' + (/^https:/.test(h) ? ' target="_blank" rel="noopener"' : "") + ' class="dgo">Open →</a></h3>' + (m === "admin" ? '<p class="hint" id="dAdm">Checking accounts waiting to be switched on…</p>' : "") + "</div>");
+  });
+
+  todo.sort(function (a, b) { return b[0] - a[0]; });
+  recent.sort(function (a, b) { return b.t - a.t; });
+  var roleTxt = me.role ? String(me.role).charAt(0) + String(me.role).slice(1).toLowerCase() : "";
+  var modChips = mods.filter(function (m) { return MOD_LABEL[m]; }).map(function (m) { var h = modHome(m), L = MOD_LABEL[m]; return h ? '<a class="dchip" href="' + h + '"' + (/^https:/.test(h) ? ' target="_blank" rel="noopener"' : "") + ">" + L[0] + " " + esc(L[1]) + "</a>" : ""; }).join("");
   VIEW.innerHTML =
-    '<div class="note">Kitting 360 is the master: items, BOMs, stock and vendors come from it, and every receipt or delivery posted here lands in Kitting 360 as a GRN or a dispatch. <a href="#/k/home">Kitting dashboard →</a></div>' +
-    (K.meta && K.meta.cutover ? '<div class="note"><b>One place for stock: MAX ERP.</b> Stock is the IMS as it stood at ' + esc(new Date(K.meta.cutover).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })) + ', plus every receipt, issue, dispatch and correction entered here. Enter all stock movements in MAX ERP (Kitting 360 GRN, Dispatch and Stock Correction are part of it), not in the IMS sheet.</div><div id="imsLate"></div>' : "") +
-    (SANDBOX ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Sample company.</b> Customers, suppliers, prices and documents here are made up for trying the system; items, BOMs and stock are the real Kitting 360 master. Everything you do stays in your own browser. <a href="#/settings">Reset the sample</a></div>' : "") +
-    '<div class="grid kpis" style="margin-bottom:14px">' +
-      kpi(openSO.length, "Open sales orders", "#/list/so") + kpi(qf(toDeliverQty), "Fans to deliver", "#/kitting", toDeliverQty ? "warn" : "") +
-      kpi(money(sales30), "Sales, last 30 days", "#/r/registers", "ok") + kpi(money(ar), "Receivable", "#/r/ar", ar ? "warn" : "") +
-      kpi(money(ap), "Payable", "#/r/ap") + kpi(poOpen, "POs awaiting receipt", "#/list/po") +
-      kpi(money(stockVal), "Stock value (last GRN rate)", "#/r/stock-balance") + kpi(red, "Items in red zone", "#/kitting", red ? "bad" : "ok") + kpi(drift, "BOM items with stock data issues", "#/k/stock", drift ? "warn" : "ok") +
-    "</div>" +
-    '<div class="card"><h2>Start something</h2><div class="launch">' +
-      '<a href="#/kitting"><b>✅ Check demand against stock</b><small>Open sales orders run through the Kitting 360 engine</small></a>' +
-      '<a href="#/new/so"><b>📑 New Sales Order</b><small>Customer order for fan models</small></a>' +
-      '<a href="#/new/mr"><b>📝 New Material Request</b><small>Or raise one from shortages</small></a>' +
-      '<a href="#/new/po"><b>🧾 New Purchase Order</b><small>Order components from a supplier</small></a>' +
-      '<a href="#/new/pay"><b>💰 Record a payment</b><small>Receive from a customer or pay a supplier</small></a>' +
-    "</div></div>" +
-    '<div class="card"><h2>Recent documents</h2>' + (recent.length ? '<div class="tbl-wrap"><table><tr><th>Document</th><th>Type</th><th>Party</th><th>Date</th><th class="num">Amount</th><th>Status</th></tr>' +
-      recent.slice(0, 12).map(function (r) { return '<tr class="click" onclick="location.hash=\'#/form/' + r.dt + "/" + encodeURIComponent(r.d.name) + '\'"><td>' + esc(r.d.name) + "</td><td>" + esc(DT[r.dt].label) + "</td><td>" + esc(r.d.partyName || r.d.model || "") + "</td><td>" + esc(r.d.date) + '</td><td class="num">' + (r.d.grand != null ? money(r.d.grand) : r.d.amount != null ? money(r.d.amount) : "") + "</td><td>" + statusPill(statusOf(r.dt, r.d)) + "</td></tr>"; }).join("") +
-      "</table></div>" : '<p class="hint">Nothing yet. Add a customer and a sales order to begin.</p>') + "</div>";
-  showImsLate();
+    '<div class="card dhello"><div><h2>' + hello + ", " + esc(String(who || "").split(" ")[0] || "there") + '</h2><div class="hint">' + (roleTxt ? '<span class="pill info">' + esc(roleTxt) + "</span> " : "") + (mods.length ? "Your dashboard shows the " + mods.length + " area" + (mods.length > 1 ? "s" : "") + " you work in." : "") + "</div></div>" +
+      (modChips ? '<div class="dchips">' + modChips + "</div>" : "") + "</div>" +
+    (kit && K && K.meta && K.meta.cutover && core ? '<div class="note"><b>One place for stock: MAX ERP.</b> Stock is the IMS as it stood at ' + esc(new Date(K.meta.cutover).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })) + ", plus every receipt, issue, dispatch and correction entered here since. <a href=\"#/r/ims-late\">IMS after cut-over →</a></div><div id=\"imsLate\"></div>" : "") +
+    (SANDBOX ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Sample company.</b> Customers, suppliers, prices and documents here are made up for trying the system.</div>' : "") +
+    '<div class="card"><h2>Needs your attention</h2>' + (todo.length ? '<div class="dtodo">' + todo.slice(0, 14).map(function (x) { return '<a href="' + x[3] + '" class="dt' + x[0] + '"><span class="di">' + x[1] + "</span><span>" + esc(x[2]) + '</span><span class="dgo">→</span></a>'; }).join("") + "</div>" :
+      '<p class="okc"><b>✓ All clear.</b> Nothing is overdue or waiting for you right now.</p>') + "</div>" +
+    (tiles.length ? '<div class="grid kpis" style="margin-bottom:14px">' + tiles.join("") + "</div>" : "") +
+    (cards.length ? '<div class="dmods">' + cards.join("") + "</div>" : "") +
+    (launch.length ? '<div class="card"><h2>Start something</h2><div class="launch">' + launch.slice(0, 12).map(function (x) { return '<a href="' + x[0] + '"><b>' + esc(x[1]) + "</b><small>" + esc(x[2]) + "</small></a>"; }).join("") + "</div></div>" : "") +
+    (recent.length ? '<div class="card"><h2>Recent in your areas</h2><div class="tbl-wrap"><table><tr><th>Document</th><th>Type</th><th>Party</th><th>Date</th>' + (money$ ? '<th class="num">Amount</th>' : "") + "<th>Status</th></tr>" +
+      recent.slice(0, 12).map(function (r) { return '<tr class="click" onclick="location.hash=\'' + r.href + '\'"><td>' + esc(r.name) + "</td><td>" + esc(r.type) + "</td><td>" + esc(r.party) + "</td><td>" + esc(r.date || "") + "</td>" + (money$ ? '<td class="num">' + esc(r.amt) + "</td>" : "") + "<td>" + (r.suite && S ? S.pill(r.st) : statusPill(r.st)) + "</td></tr>"; }).join("") + "</table></div></div>" : "");
+  if (kit && core) showImsLate();
+  if (has("admin") && $("#dAdm") && MAXDB.sb) MAXDB.sb.schema("adm").from("users").select("email", { count: "exact", head: true }).eq("is_active", false).is("archived_at", null).is("deactivated_at", null)
+    .then(function (r) { var el = $("#dAdm"); if (!el) return; var n = r.count || 0; el.innerHTML = n ? '<b class="danger">' + n + " account" + (n > 1 ? "s are" : " is") + ' waiting to be switched on.</b> <a href="#/p/admin">Review →</a>' : "No accounts waiting to be switched on.";
+      if (n) { var box = document.querySelector(".dtodo"); var a = '<a href="#/p/admin" class="dt3"><span class="di">🛡️</span><span>' + n + " new login" + (n > 1 ? "s" : "") + ' waiting for an Admin to switch on</span><span class="dgo">→</span></a>'; if (box) box.insertAdjacentHTML("afterbegin", a); } })
+    .catch(function () { var el = $("#dAdm"); if (el) el.textContent = ""; });
 }
 
 /* --------------------------------------------------- demand vs kitting */

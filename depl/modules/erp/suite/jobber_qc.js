@@ -240,12 +240,15 @@
     if (plan && (!d.lines || !d.lines.length)) d.lines = (plan.lines || []).map(function (l) { return { param: l.param, unit: l.unit, min: l.min, max: l.max, observed: "" }; });
   }
 
-  S.page("qc_pend", "qc", function () {
-    A.setTitle("Awaiting Inspection");
+  S.qcPending = function () {             // goods received in the last 90 days with no inspection yet (also on the dashboard)
     var done = {}; S.recs("qc_lot").forEach(function (q) { if (q.docstatus !== 2) done[(q.grnRef || "") + "|" + q.sku] = 1; });
     var since = A.addDays(A.today(), -90);
-    var rows = MAXDB.all("grn").filter(function (g) { return num(g.qty) > 0 && (g.date || "") >= since && !done[(g.billId || "") + "|" + g.sku]; })
+    return MAXDB.all("grn").filter(function (g) { return num(g.qty) > 0 && (g.date || "") >= since && !done[(g.billId || "") + "|" + g.sku]; })
       .sort(function (a, b) { return num(b.ts) - num(a.ts); });
+  };
+  S.page("qc_pend", "qc", function () {
+    A.setTitle("Awaiting Inspection");
+    var rows = S.qcPending();
     A.view().innerHTML = '<div class="card"><h2>Received, not yet inspected</h2><p class="hint">Every goods receipt of the last 90 days — Kitting 360 GRNs and MAX ERP purchase receipts — without an inspection. Items with an inspection plan start from it.</p>' +
       S.table([
         { label: "Date", get: function (r) { return r.date; } }, { label: "GRN", get: function (r) { return r.billId; } }, { label: "Supplier", get: function (r) { return r.vendor || ""; } },
