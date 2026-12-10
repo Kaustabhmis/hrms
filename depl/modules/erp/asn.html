@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Advanced Shipment Notification</title>
+<link rel="icon" type="image/svg+xml" href="../shared/brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../shared/brand/favicon-16.png">
+<link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
 <script src="../shared/maxerp-config.js"></script>
 <script src="../shared/vendor/supabase.js"></script>
 <script src="../shared/vendor/qrcode.js"></script>
+<script src="../shared/a4print.js"></script>
 <style>
   :root{--navy:#0d2b55;--blue:#1b3f86;--line:#cfd6e2;--muted:#5b6678;--bg:#eef1f6}
   *{box-sizing:border-box}
@@ -45,13 +50,23 @@
   .foot{border-top:1px solid #ccc;margin-top:22px;padding-top:6px;text-align:center;font-size:11px;color:#444}
   .err{max-width:820px;margin:30px auto;background:#fdeaea;color:#b3261e;border:1px solid #f3c2c2;border-radius:8px;padding:14px 16px}
   .recv{display:inline-block;background:#e6f6ec;color:#17723b;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:8px}
-  @media (max-width:640px){.sheet{padding:18px 14px}.top{flex-direction:column}.co{flex-direction:column;gap:6px}.two{grid-template-columns:1fr}.two>div+div{border-left:0;padding-left:0;margin-top:6px}.kv{grid-template-columns:130px 1fr}table{font-size:12px}th,td{padding:6px}}
-  @media print{body{background:#fff}.bar{display:none}.sheet{box-shadow:none;margin:0;max-width:none;padding:10mm 12mm}@page{size:A4;margin:0}}
+  @media (max-width:640px){#out .sheet{padding:18px 14px}#out .top{flex-direction:column}#out .co{flex-direction:column;gap:6px}#out .two{grid-template-columns:1fr}#out .two>div+div{border-left:0;padding-left:0;margin-top:6px}#out .kv{grid-template-columns:130px 1fr}#out table{font-size:12px}#out th,#out td{padding:6px}}
+  .a4page .sheet{max-width:none;margin:0;box-shadow:none;padding:0 2mm;border-top-width:6px}
+  .a4page h3{margin:12px 0 5px;font-size:15px} .a4page .sign{margin-top:34px}
+  .a4page .co img{width:105px} .a4page .co h1{font-size:19px;margin:2px 0 4px} .a4page .co .adr{font-size:13px;line-height:1.5}
+  .a4page .qr{width:118px;padding:6px} .a4page .qr .code,.a4page .qr .code svg{width:104px;height:104px}
+  .a4page h2.t{font-size:21px;margin:8px 0 3px} .a4page .sub{font-size:13px}
+  .a4page .box{padding:8px 14px} .a4page .kv{font-size:12.5px;row-gap:3px;grid-template-columns:135px 1fr}
+  .a4page table{font-size:12px} .a4page th,.a4page td{padding:5px 7px}
+  .a4page table[data-a4-items] td:not(:nth-child(2)),.a4page table[data-a4-items] th{white-space:nowrap}
+  #a4out{display:none}
+  @media print{body{background:#fff}.bar,#out{display:none!important}#a4out{display:block}}
 </style>
 </head>
 <body>
 <div class="bar" id="bar"><button id="pPrint">🖨 Print / Save as PDF</button><a class="ghost" id="pGrn" hidden>📥 Receive in GRN</a><span class="msg" id="msg">Reading the ASN…</span></div>
 <div id="out"></div>
+<div id="a4out"></div>
 <script>
 (function () {
   "use strict";
@@ -65,7 +80,10 @@
   function dmyt(ts) { if (!ts) return "--"; var d = new Date(num(ts)), p = function (x) { return String(x).padStart(2, "0"); }; return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()); }
   function dash(v) { return v == null || String(v).trim() === "" ? "--" : esc(v); }
   function fail(m) { document.getElementById("msg").textContent = ""; document.getElementById("out").innerHTML = '<div class="err">' + esc(m) + "</div>"; document.getElementById("pPrint").hidden = true; }
-  document.getElementById("pPrint").onclick = function () { window.print(); };
+  // A4 pages for printing: header repeated, items continued, P.T.O. and page numbers
+  function a4() { var sh = document.querySelector("#out .sheet"), o = document.getElementById("a4out"); o.innerHTML = ""; if (sh && window.A4PRINT) o.appendChild(A4PRINT.pages(sh.cloneNode(true))); }
+  window.addEventListener("beforeprint", a4);
+  document.getElementById("pPrint").onclick = function () { a4(); window.print(); };
   if (!key) return fail("This link has no ASN in it. Open the ASN from MAX ERP (SRM → ASN) and use “Print / Download”.");
   var CFG = window.MAXERP_SUPABASE; if (!CFG || !window.supabase) return fail("Database not configured.");
   var sb = window.supabase.createClient(CFG.url, CFG.key);
@@ -105,7 +123,7 @@
         '<div class="k">Bill of Lading:</div><div>' + dash(a.lr) + "</div>" +
         '<div class="k">Road Permit No:</div><div>' + dash(a.ewb) + "</div>" +
         '<div class="k">Vendor Inv Amt:</div><div>₹ ' + money(invAmt) + "</div></div></div>" +
-      "<h3>SHIPPING ITEM DETAILS</h3><table><tr><th>PO Number</th><th>Item</th><th class=\"c\">Delivery Qty</th><th class=\"c\">Pending Qty</th><th class=\"c\">Unit</th><th class=\"num\">Rate</th><th class=\"num\">Total</th></tr>" +
+      "<h3>SHIPPING ITEM DETAILS</h3><table data-a4-items><tr><th>PO Number</th><th>Item</th><th class=\"c\">Delivery Qty</th><th class=\"c\">Pending Qty</th><th class=\"c\">Unit</th><th class=\"num\">Rate</th><th class=\"num\">Total</th></tr>" +
         lines.map(function (l) { var pend = num(l.pending) - num(l.qty);
           return "<tr><td>" + esc(a.po || "") + "</td><td>" + esc((l.code ? l.code + " " : "") + (l.item || "")) + '</td><td class="c">' + qf(l.qty) + '</td><td class="c">' + (pend > 0 ? qf(pend) : "--") + '</td><td class="c">' + esc(l.uom || "") + '</td><td class="num">' + money(l.rate) + '</td><td class="num">' + money(num(l.qty) * num(l.rate)) + "</td></tr>"; }).join("") +
         '<tr class="tot"><td colspan="6" class="num">Vendor Inv Amt:</td><td class="num">₹ ' + money(invAmt) + "</td></tr></table>" +
