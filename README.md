@@ -1430,3 +1430,5 @@ Settings for everyone are kept in `toc/settings`. Week Plan shows assembly load 
 ### MAX ERP logo and favicon (Dec 2026)
 - `modules/shared/brand/`: `maxerp-logo.svg` (full logo, sign-in screen), `maxerp-mark.svg` (sidebar), `favicon.svg`, `favicon-16/32/192/512.png`, `apple-touch-icon.png`, `favicon.ico` (also at the site root).
 - Redrawn as vector from the supplied design. Company documents (PO, ASN) keep the Dynamic Engineers logo.
+
+- Update: the logo and favicon are now cut straight from the supplied artwork (transparent PNG): `maxerp-logo.png`, `maxerp-mark.png`, `favicon-16/32/192.png`, `apple-touch-icon.png`, `favicon.ico`. The earlier SVG redraw was removed.

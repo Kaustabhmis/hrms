@@ -1997,7 +1997,7 @@ function viewPassword(reset) {
 function signInScreen() {
   return new Promise(function (done) {
     $("#nav").innerHTML = "";
-    VIEW.innerHTML = '<div class="card" style="max-width:420px;margin:40px auto"><img src="../shared/brand/maxerp-logo.svg" alt="MAX ERP — Enterprise Resource Planning" style="display:block;width:230px;max-width:80%;margin:4px auto 14px"><h2 style="font-size:20px">Sign in to MAX ERP</h2>' +
+    VIEW.innerHTML = '<div class="card" style="max-width:420px;margin:40px auto"><img src="../shared/brand/maxerp-logo.png" alt="MAX ERP — Enterprise Resource Planning" style="display:block;width:230px;max-width:80%;margin:4px auto 14px"><h2 style="font-size:20px">Sign in to MAX ERP</h2>' +
       '<p class="hint">Use your DEPL portal account. Your Admin decides what you can open.</p><div id="formErr"></div>' +
       '<form id="siForm"><div class="fld" style="margin-bottom:10px"><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="username" required></div>' +
       '<div class="fld" style="margin-bottom:14px"><label for="siPass">Password</label><input id="siPass" type="password" autocomplete="current-password" required></div>' +
