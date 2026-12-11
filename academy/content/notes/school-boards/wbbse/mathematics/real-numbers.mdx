@@ -1,0 +1,57 @@
+---
+title: "Real Numbers"
+exam: "WBBSE"
+subject: "Mathematics"
+chapterNumber: 1
+access: "free"
+lastUpdated: "2026-12-11"
+---
+
+## Crisp Revision Notes
+
+- **Euclid's division lemma:** for positive integers $a$ and $b$, there are unique whole numbers $q$ and $r$ with $a = bq + r$ and $0 \le r < b$.
+- The **HCF** of two numbers can be found by repeatedly applying the division lemma until the remainder is zero. The last non-zero divisor is the HCF.
+- **Fundamental Theorem of Arithmetic:** every composite number can be written as a product of primes in exactly one way, apart from the order of the factors.
+- **HCF and LCM:** for two numbers, $\text{HCF}\times\text{LCM} = \text{product of the two numbers}$.
+- **Rational numbers** can be written as $\dfrac{p}{q}$ with $q\neq0$. **Irrational numbers** cannot.
+- **Decimal test:** a fraction in lowest terms $\dfrac{p}{q}$ has a terminating decimal if and only if the prime factors of $q$ are only $2$ and $5$.
+- $\sqrt{2}$, $\sqrt{3}$ and $\sqrt{5}$ are irrational. Proofs use contradiction on the prime factors.
+
+## Key Formulas
+
+| Concept | Formula | Note |
+|---|---|---|
+| Division lemma | $a = bq + r,\ 0\le r<b$ | Basis of Euclid's algorithm |
+| HCF × LCM | $\text{HCF}(a,b)\times\text{LCM}(a,b) = ab$ | Two numbers only |
+| Terminating decimal | Denominator has only $2$ and $5$ as prime factors | In lowest terms |
+
+## Solved Examples
+
+**Example 1 — HCF by Euclid's algorithm.** Find the HCF of $96$ and $404$.
+
+*Solution.*
+$404 = 96\times4 + 20$
+$96 = 20\times4 + 16$
+$20 = 16\times1 + 4$
+$16 = 4\times4 + 0$
+The last non-zero remainder is $4$, so $\text{HCF} = 4$.
+
+**Example 2 — LCM by prime factors.** Find the LCM of $6$ and $15$.
+
+*Solution.* $6 = 2\times3$ and $15 = 3\times5$. Taking the highest power of each prime gives $\text{LCM} = 2\times3\times5 = 30$.
+
+**Example 3 — Show that $\sqrt{5}$ is irrational.** Prove it.
+
+*Solution.* Suppose $\sqrt5 = \dfrac{p}{q}$ in lowest terms. Then $p^2 = 5q^2$, so $5$ divides $p^2$ and therefore $5$ divides $p$. Write $p = 5k$. Then $25k^2 = 5q^2$, so $q^2 = 5k^2$ and $5$ divides $q$. This contradicts the choice of lowest terms, so $\sqrt5$ is irrational.
+
+**Example 4 — Convert a decimal to a fraction.** Express $0.3125$ as a fraction in lowest terms.
+
+*Solution.* $0.3125 = \dfrac{3125}{10000} = \dfrac{5}{16}$ after dividing by $625$.
+
+**Example 5 — Terminating or not?** Without dividing, decide whether $\dfrac{13}{3125}$ has a terminating decimal.
+
+*Solution.* $3125 = 5^5$, so the denominator has only the prime $5$. Therefore the decimal terminates.
+
+## Practice
+
+Test yourself with the 10-question practice quiz below. Each answer comes with a full explanation.

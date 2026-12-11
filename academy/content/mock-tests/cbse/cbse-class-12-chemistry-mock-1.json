@@ -1,0 +1,211 @@
+{
+  "slug": "cbse-class-12-chemistry-mock-1",
+  "examName": "CBSE",
+  "title": "CBSE Class 12 Chemistry — Mock Test 1",
+  "description": "15 MCQs from Solutions and The Solid State. No negative marking. Premium mock test.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {
+    "Solutions": "/exams/school-boards/cbse/chemistry/solutions",
+    "The Solid State": "/exams/school-boards/cbse/chemistry/the-solid-state"
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Solutions",
+      "question": "Molality of a solution containing 0.5 mol NaCl in 1 kg of water is",
+      "options": [
+        "0.5 m",
+        "1 M",
+        "0.05 m",
+        "5 m"
+      ],
+      "correctIndex": 0,
+      "explanation": "Molality is moles of solute per kilogram of solvent: $0.5/1 = 0.5$ m."
+    },
+    {
+      "id": "q2",
+      "topic": "Solutions",
+      "question": "The mole fraction of ethanol in a solution of 1 mol ethanol and 3 mol water is",
+      "options": [
+        "0.25",
+        "0.75",
+        "0.33",
+        "1.33"
+      ],
+      "correctIndex": 0,
+      "explanation": "$x = 1/(1+3) = 0.25$."
+    },
+    {
+      "id": "q3",
+      "topic": "Solutions",
+      "question": "Pure liquid A has a vapour pressure of 100 mmHg. In an ideal solution with $x_A = 0.4$, its partial pressure is",
+      "options": [
+        "40 mmHg",
+        "60 mmHg",
+        "250 mmHg",
+        "100 mmHg"
+      ],
+      "correctIndex": 0,
+      "explanation": "Raoult's law: $p_A = x_A\\,p^{\\circ}_A = 0.4\\times100 = 40$ mmHg."
+    },
+    {
+      "id": "q4",
+      "topic": "Solutions",
+      "question": "The boiling point elevation of a 0.2 m solution, with $K_b = 0.5$ K kg mol⁻¹, is",
+      "options": [
+        "0.1 K",
+        "0.4 K",
+        "0.05 K",
+        "1 K"
+      ],
+      "correctIndex": 0,
+      "explanation": "$\\Delta T_b = K_b\\,m = 0.5\\times0.2 = 0.1$ K."
+    },
+    {
+      "id": "q5",
+      "topic": "Solutions",
+      "question": "Two solutions with the same osmotic pressure at the same temperature are called",
+      "options": [
+        "Isotonic",
+        "Isobaric",
+        "Isothermal",
+        "Isoelectric"
+      ],
+      "correctIndex": 0,
+      "explanation": "Solutions with equal osmotic pressure are isotonic."
+    },
+    {
+      "id": "q6",
+      "topic": "Solutions",
+      "question": "According to Henry's law, the solubility of a gas in a liquid",
+      "options": [
+        "Decreases with pressure",
+        "Increases with pressure",
+        "Is independent of pressure",
+        "Becomes zero"
+      ],
+      "correctIndex": 1,
+      "explanation": "Higher pressure forces more gas into solution, so solubility increases with pressure."
+    },
+    {
+      "id": "q7",
+      "topic": "Solutions",
+      "question": "Which of the following is a colligative property?",
+      "options": [
+        "Colour",
+        "Osmotic pressure",
+        "Density",
+        "Refractive index"
+      ],
+      "correctIndex": 1,
+      "explanation": "Osmotic pressure depends only on the number of solute particles. Colour, density and refractive index depend on the substance itself."
+    },
+    {
+      "id": "q8",
+      "topic": "The Solid State",
+      "question": "The coordination number of atoms in a body-centred cubic lattice is",
+      "options": [
+        "4",
+        "6",
+        "8",
+        "12"
+      ],
+      "correctIndex": 2,
+      "explanation": "Each atom in bcc touches eight nearest neighbours."
+    },
+    {
+      "id": "q9",
+      "topic": "The Solid State",
+      "question": "The number of atoms in a body-centred cubic unit cell is",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "$Z = 8\\times\\tfrac18 + 1 = 2$."
+    },
+    {
+      "id": "q10",
+      "topic": "The Solid State",
+      "question": "The packing efficiency of a simple cubic lattice is about",
+      "options": [
+        "52%",
+        "68%",
+        "74%",
+        "90%"
+      ],
+      "correctIndex": 0,
+      "explanation": "Simple cubic packing is about 52%."
+    },
+    {
+      "id": "q11",
+      "topic": "The Solid State",
+      "question": "Schottky defects in an ionic crystal cause its density to",
+      "options": [
+        "Increase",
+        "Decrease",
+        "Remain unchanged",
+        "Become infinite"
+      ],
+      "correctIndex": 1,
+      "explanation": "Missing ions reduce the mass per unit volume, so the density falls."
+    },
+    {
+      "id": "q12",
+      "topic": "The Solid State",
+      "question": "A Frenkel defect is produced when",
+      "options": [
+        "A pair of ions is missing",
+        "An ion moves to an interstitial site",
+        "Impurities are added",
+        "Electrons are removed"
+      ],
+      "correctIndex": 1,
+      "explanation": "In a Frenkel defect an ion leaves its lattice site and occupies an interstitial position."
+    },
+    {
+      "id": "q13",
+      "topic": "The Solid State",
+      "question": "The number of atoms in a face-centred cubic unit cell is",
+      "options": [
+        "2",
+        "4",
+        "6",
+        "8"
+      ],
+      "correctIndex": 1,
+      "explanation": "$Z = 8\\times\\tfrac18 + 6\\times\\tfrac12 = 4$."
+    },
+    {
+      "id": "q14",
+      "topic": "The Solid State",
+      "question": "Doping silicon with a group 15 element such as phosphorus gives",
+      "options": [
+        "p-type semiconductor",
+        "n-type semiconductor",
+        "An insulator",
+        "A metal with no carriers"
+      ],
+      "correctIndex": 1,
+      "explanation": "Group 15 elements add extra electrons, producing n-type semiconductors."
+    },
+    {
+      "id": "q15",
+      "topic": "The Solid State",
+      "question": "The packing efficiency of face-centred cubic (ccp) lattice is",
+      "options": [
+        "52%",
+        "68%",
+        "74%",
+        "90%"
+      ],
+      "correctIndex": 2,
+      "explanation": "Close packing in fcc or hcp gives about 74%."
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Octet Rule",
+    "question": "The octet rule states that atoms tend to have how many electrons in their valence shell?",
+    "options": [
+      "2",
+      "6",
+      "8",
+      "18"
+    ],
+    "correctIndex": 2,
+    "explanation": "Most atoms aim for eight valence electrons, a noble gas configuration. Hydrogen is the exception and aims for two."
+  },
+  {
+    "id": "q2",
+    "topic": "Formal Charge",
+    "question": "In the ozone structure with one O=O double bond and one O–O single bond, the formal charge on the central oxygen is",
+    "options": [
+      "0",
+      "+1",
+      "−1",
+      "+2"
+    ],
+    "correctIndex": 1,
+    "explanation": "The central oxygen has $V = 6$ valence electrons, $N = 2$ non-bonding electrons (one lone pair) and $B = 6$ bonding electrons (a double bond plus a single bond). Formal charge $= 6 - 2 - 6/2 = +1$."
+  },
+  {
+    "id": "q3",
+    "topic": "VSEPR",
+    "question": "The bond angle in water is about 104.5°, smaller than the tetrahedral angle. This is because",
+    "options": [
+      "Hydrogen bonding",
+      "Lone pairs repel bonding pairs more strongly",
+      "Oxygen is larger than carbon",
+      "Water is polar"
+    ],
+    "correctIndex": 1,
+    "explanation": "The two lone pairs on oxygen occupy more space than bonding pairs, which pushes the O–H bonds closer together."
+  },
+  {
+    "id": "q4",
+    "topic": "Hybridisation",
+    "question": "The hybridisation of carbon in methane is",
+    "options": [
+      "sp",
+      "sp²",
+      "sp³",
+      "sp³d"
+    ],
+    "correctIndex": 2,
+    "explanation": "Methane has four bonding pairs on carbon and no lone pairs, giving four $sp^3$ hybrid orbitals and a tetrahedral shape."
+  },
+  {
+    "id": "q5",
+    "topic": "Hybridisation",
+    "question": "BF₃ is trigonal planar. Its central boron is",
+    "options": [
+      "sp",
+      "sp²",
+      "sp³",
+      "sp³d²"
+    ],
+    "correctIndex": 1,
+    "explanation": "Boron has three bonding pairs and no lone pairs, so it is $sp^2$ hybridised with bond angles of 120°."
+  },
+  {
+    "id": "q6",
+    "topic": "Bond Order",
+    "question": "The bond order of the nitrogen molecule N₂ is",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "0"
+    ],
+    "correctIndex": 2,
+    "explanation": "N₂ has 8 bonding and 2 antibonding electrons in its molecular orbitals, so the bond order is $(8-2)/2 = 3$."
+  },
+  {
+    "id": "q7",
+    "topic": "Bond Order",
+    "question": "A molecule with zero bond order is",
+    "options": [
+      "Stable",
+      "Unstable and does not exist",
+      "Paramagnetic",
+      "Diamagnetic"
+    ],
+    "correctIndex": 1,
+    "explanation": "A bond order of zero means no net bonding, so the molecule does not form under normal conditions."
+  },
+  {
+    "id": "q8",
+    "topic": "Dipole Moment",
+    "question": "Which molecule has a zero dipole moment?",
+    "options": [
+      "H₂O",
+      "NH₃",
+      "CO₂",
+      "HCl"
+    ],
+    "correctIndex": 2,
+    "explanation": "CO₂ is linear and symmetric, so its two C=O bond dipoles cancel. The other three molecules are bent or pyramidal, or have an unbalanced polar bond, so they are polar."
+  },
+  {
+    "id": "q9",
+    "topic": "Geometry",
+    "question": "The shape of XeF₂ is",
+    "options": [
+      "Linear",
+      "Bent",
+      "Trigonal planar",
+      "Tetrahedral"
+    ],
+    "correctIndex": 0,
+    "explanation": "Xenon in XeF₂ has two bonding pairs and three lone pairs in a trigonal bipyramidal arrangement. The lone pairs sit in the equatorial plane, which leaves the molecule linear."
+  },
+  {
+    "id": "q10",
+    "topic": "Hydrogen Bonding",
+    "question": "Hydrogen bonding is strongest when hydrogen is bonded to",
+    "options": [
+      "Carbon",
+      "Fluorine, oxygen or nitrogen",
+      "Sulphur",
+      "Chlorine"
+    ],
+    "correctIndex": 1,
+    "explanation": "Hydrogen bonds form when H is attached to a small, highly electronegative atom such as F, O or N."
+  }
+]

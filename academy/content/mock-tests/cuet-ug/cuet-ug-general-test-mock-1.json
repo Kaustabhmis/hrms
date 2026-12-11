@@ -1,0 +1,338 @@
+{
+  "slug": "cuet-ug-general-test-mock-1",
+  "examName": "CUET UG",
+  "title": "CUET UG General Test — Mock 1",
+  "description": "25 MCQs across General Knowledge, Reasoning and Quantitative Reasoning, with CUET-style marking: +5 per correct answer and −1 per wrong answer.",
+  "durationMinutes": 45,
+  "marksPerQuestion": 5,
+  "negativeMarks": 1,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "General Knowledge",
+      "question": "The capital of Australia is",
+      "options": [
+        "Sydney",
+        "Canberra",
+        "Melbourne",
+        "Perth"
+      ],
+      "correctIndex": 1,
+      "explanation": "Canberra is the capital of Australia, although Sydney is the largest city."
+    },
+    {
+      "id": "q2",
+      "topic": "General Knowledge",
+      "question": "The book 'The Discovery of India' was written by",
+      "options": [
+        "Mahatma Gandhi",
+        "Jawaharlal Nehru",
+        "Rabindranath Tagore",
+        "Sardar Patel"
+      ],
+      "correctIndex": 1,
+      "explanation": "Jawaharlal Nehru wrote The Discovery of India while imprisoned at Ahmednagar Fort."
+    },
+    {
+      "id": "q3",
+      "topic": "General Knowledge",
+      "question": "The largest ocean on Earth is the",
+      "options": [
+        "Atlantic",
+        "Indian",
+        "Pacific",
+        "Arctic"
+      ],
+      "correctIndex": 2,
+      "explanation": "The Pacific is the largest and deepest ocean."
+    },
+    {
+      "id": "q4",
+      "topic": "General Knowledge",
+      "question": "The currency of Japan is the",
+      "options": [
+        "Won",
+        "Yuan",
+        "Yen",
+        "Ringgit"
+      ],
+      "correctIndex": 2,
+      "explanation": "The yen is the currency of Japan."
+    },
+    {
+      "id": "q5",
+      "topic": "General Knowledge",
+      "question": "The headquarters of the United Nations is in",
+      "options": [
+        "Geneva",
+        "New York",
+        "Paris",
+        "Vienna"
+      ],
+      "correctIndex": 1,
+      "explanation": "The UN's main headquarters is in New York City."
+    },
+    {
+      "id": "q6",
+      "topic": "General Knowledge",
+      "question": "The organ that produces insulin is the",
+      "options": [
+        "Liver",
+        "Pancreas",
+        "Kidney",
+        "Spleen"
+      ],
+      "correctIndex": 1,
+      "explanation": "Insulin is produced by beta cells in the islets of Langerhans in the pancreas."
+    },
+    {
+      "id": "q7",
+      "topic": "General Knowledge",
+      "question": "Who was the Chairman of the Drafting Committee of the Indian Constituent Assembly?",
+      "options": [
+        "Jawaharlal Nehru",
+        "B. R. Ambedkar",
+        "Sardar Patel",
+        "Rajendra Prasad"
+      ],
+      "correctIndex": 1,
+      "explanation": "B. R. Ambedkar chaired the Drafting Committee that prepared the draft Constitution."
+    },
+    {
+      "id": "q8",
+      "topic": "General Knowledge",
+      "question": "The most abundant gas in Earth's atmosphere is",
+      "options": [
+        "Oxygen",
+        "Nitrogen",
+        "Argon",
+        "Carbon dioxide"
+      ],
+      "correctIndex": 1,
+      "explanation": "Nitrogen makes up about 78% of dry air by volume, far more than oxygen."
+    },
+    {
+      "id": "q9",
+      "topic": "General Knowledge",
+      "question": "Diwali is widely associated with",
+      "options": [
+        "Harvest",
+        "Lights",
+        "Colours",
+        "Kites"
+      ],
+      "correctIndex": 1,
+      "explanation": "Diwali, the festival of lights, is celebrated with lamps and fireworks."
+    },
+    {
+      "id": "q10",
+      "topic": "Reasoning",
+      "question": "Which is the odd one out: Apple, Mango, Carrot, Banana?",
+      "options": [
+        "Apple",
+        "Mango",
+        "Carrot",
+        "Banana"
+      ],
+      "correctIndex": 2,
+      "explanation": "Carrot is a vegetable. The others are fruits."
+    },
+    {
+      "id": "q11",
+      "topic": "Reasoning",
+      "question": "Find the next number: 2, 4, 8, 16, ?",
+      "options": [
+        "24",
+        "30",
+        "32",
+        "36"
+      ],
+      "correctIndex": 2,
+      "explanation": "Each term is double the previous one, so the next term is $16\\times2 = 32$."
+    },
+    {
+      "id": "q12",
+      "topic": "Reasoning",
+      "question": "Pen : Write :: Knife : ?",
+      "options": [
+        "Cut",
+        "Eat",
+        "Sharpen",
+        "Wash"
+      ],
+      "correctIndex": 0,
+      "explanation": "A pen is used to write, and a knife is used to cut."
+    },
+    {
+      "id": "q13",
+      "topic": "Reasoning",
+      "question": "Walk 3 km north, then 4 km east. How far are you from the starting point?",
+      "options": [
+        "7 km",
+        "5 km",
+        "1 km",
+        "3 km"
+      ],
+      "correctIndex": 1,
+      "explanation": "The two legs are perpendicular, so the distance is $\\sqrt{3^2 + 4^2} = 5$ km."
+    },
+    {
+      "id": "q14",
+      "topic": "Reasoning",
+      "question": "If CAT is coded as 24 (the sum of its letters' positions), what is DOG?",
+      "options": [
+        "24",
+        "26",
+        "28",
+        "30"
+      ],
+      "correctIndex": 1,
+      "explanation": "D = 4, O = 15, G = 7, so DOG $= 4 + 15 + 7 = 26$."
+    },
+    {
+      "id": "q15",
+      "topic": "Reasoning",
+      "question": "A is the sister of B. B is the brother of C. How is A related to C?",
+      "options": [
+        "Sister",
+        "Mother",
+        "Aunt",
+        "Cousin"
+      ],
+      "correctIndex": 0,
+      "explanation": "A and B are siblings, and B and C are siblings, so A and C are siblings. A is a sister of C."
+    },
+    {
+      "id": "q16",
+      "topic": "Reasoning",
+      "question": "How many prime numbers are there between 1 and 10?",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "The primes are 2, 3, 5 and 7."
+    },
+    {
+      "id": "q17",
+      "topic": "Reasoning",
+      "question": "Find the missing number: 3, 6, 11, 18, ?",
+      "options": [
+        "25",
+        "26",
+        "27",
+        "29"
+      ],
+      "correctIndex": 2,
+      "explanation": "The differences are 3, 5, 7 and 9, so the next difference is 9 and the next term is $18 + 9 = 27$."
+    },
+    {
+      "id": "q18",
+      "topic": "Quantitative Reasoning",
+      "question": "15% of 200 is",
+      "options": [
+        "25",
+        "30",
+        "35",
+        "40"
+      ],
+      "correctIndex": 1,
+      "explanation": "$0.15\\times200 = 30$."
+    },
+    {
+      "id": "q19",
+      "topic": "Quantitative Reasoning",
+      "question": "Simplify 12 × 5 + 8 ÷ 2.",
+      "options": [
+        "56",
+        "64",
+        "68",
+        "72"
+      ],
+      "correctIndex": 1,
+      "explanation": "Following BODMAS, $60 + 4 = 64$."
+    },
+    {
+      "id": "q20",
+      "topic": "Quantitative Reasoning",
+      "question": "The average of 4, 8 and 12 is",
+      "options": [
+        "6",
+        "8",
+        "10",
+        "12"
+      ],
+      "correctIndex": 1,
+      "explanation": "$(4+8+12)/3 = 8$."
+    },
+    {
+      "id": "q21",
+      "topic": "Quantitative Reasoning",
+      "question": "A car travels at 60 km per hour for 2.5 hours. The distance covered is",
+      "options": [
+        "120 km",
+        "150 km",
+        "180 km",
+        "200 km"
+      ],
+      "correctIndex": 1,
+      "explanation": "Distance $= 60\\times2.5 = 150$ km."
+    },
+    {
+      "id": "q22",
+      "topic": "Quantitative Reasoning",
+      "question": "If 3x + 2 = 14, the value of x is",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "$3x = 12$, so $x = 4$."
+    },
+    {
+      "id": "q23",
+      "topic": "Quantitative Reasoning",
+      "question": "The simple interest on ₹1000 at 5% per year for 2 years is",
+      "options": [
+        "₹50",
+        "₹100",
+        "₹150",
+        "₹200"
+      ],
+      "correctIndex": 1,
+      "explanation": "$SI = PRT/100 = 1000\\times5\\times2/100 = ₹100$."
+    },
+    {
+      "id": "q24",
+      "topic": "Quantitative Reasoning",
+      "question": "The larger of two numbers in the ratio 2:3, whose total is 60, is",
+      "options": [
+        "24",
+        "30",
+        "36",
+        "40"
+      ],
+      "correctIndex": 2,
+      "explanation": "The parts are $24$ and $36$, so the larger is 36."
+    },
+    {
+      "id": "q25",
+      "topic": "Quantitative Reasoning",
+      "question": "The square root of 144 is",
+      "options": [
+        "10",
+        "11",
+        "12",
+        "14"
+      ],
+      "correctIndex": 2,
+      "explanation": "$12\\times12 = 144$."
+    }
+  ]
+}

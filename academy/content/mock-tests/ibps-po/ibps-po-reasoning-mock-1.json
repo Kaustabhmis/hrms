@@ -1,0 +1,338 @@
+{
+  "slug": "ibps-po-reasoning-mock-1",
+  "examName": "IBPS PO",
+  "title": "IBPS PO Reasoning — Mock 1",
+  "description": "25 MCQs on Syllogism, Puzzles and Seating Arrangement, with negative marking of 0.25 per wrong answer.",
+  "durationMinutes": 45,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0.25,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Syllogism",
+      "question": "Statements: All roses are flowers. All flowers are plants. Conclusion: All roses are plants.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 0,
+      "explanation": "Roses are inside flowers, and flowers are inside plants, so roses are inside plants."
+    },
+    {
+      "id": "q2",
+      "topic": "Syllogism",
+      "question": "Statements: Some pens are books. All books are pages. Conclusion: Some pens are pages.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 0,
+      "explanation": "The pens that are books are also pages, so some pens are pages."
+    },
+    {
+      "id": "q3",
+      "topic": "Syllogism",
+      "question": "Statements: All A are B. Some B are C. Conclusion: Some A are C.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 1,
+      "explanation": "The C's may be among the B's that are not A's, so the conclusion does not necessarily follow."
+    },
+    {
+      "id": "q4",
+      "topic": "Syllogism",
+      "question": "Statements: No cat is a dog. All dogs are animals. Conclusion: Some animals are not cats.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 0,
+      "explanation": "Dogs are animals and no dog is a cat, so the dogs are animals that are not cats."
+    },
+    {
+      "id": "q5",
+      "topic": "Syllogism",
+      "question": "Statements: All teachers are graduates. Some graduates are musicians. Conclusion: Some teachers are musicians.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 1,
+      "explanation": "The musician graduates may be different from the teacher graduates, so the conclusion does not follow."
+    },
+    {
+      "id": "q6",
+      "topic": "Syllogism",
+      "question": "Statements: All stones are hard. No hard thing is soft. Conclusion: No stone is soft.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 0,
+      "explanation": "Stones are hard, and no hard thing is soft, so no stone is soft."
+    },
+    {
+      "id": "q7",
+      "topic": "Syllogism",
+      "question": "Statements: Some mangoes are sweet. All sweet things are edible. Conclusion: Some mangoes are edible.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 0,
+      "explanation": "The sweet mangoes are sweet things, and all sweet things are edible, so some mangoes are edible."
+    },
+    {
+      "id": "q8",
+      "topic": "Syllogism",
+      "question": "Statements: All roads are paths. All paths are tracks. Conclusion: Some tracks are roads.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 0,
+      "explanation": "All roads are tracks, so some tracks are roads, assuming roads exist."
+    },
+    {
+      "id": "q9",
+      "topic": "Syllogism",
+      "question": "Statements: Some tigers are strong. All strong animals are brave. Conclusion: Some tigers are brave.",
+      "options": [
+        "Follows",
+        "Does not follow",
+        "Partly follows",
+        "Cannot be determined"
+      ],
+      "correctIndex": 0,
+      "explanation": "The strong tigers are strong animals, and all strong animals are brave, so some tigers are brave."
+    },
+    {
+      "id": "q10",
+      "topic": "Seating Arrangement",
+      "question": "Five people P, Q, R, S and T sit in a row from left to right. P is at the left end, Q is immediately to the right of P, R is at the right end, S sits between Q and R, and T sits between S and R. Who sits in the middle?",
+      "options": [
+        "P",
+        "Q",
+        "S",
+        "T"
+      ],
+      "correctIndex": 2,
+      "explanation": "The order is P, Q, S, T, R. The middle seat, position 3, is S."
+    },
+    {
+      "id": "q11",
+      "topic": "Seating Arrangement",
+      "question": "In the same arrangement (P, Q, S, T, R from left to right), who sits immediately to the left of T?",
+      "options": [
+        "P",
+        "Q",
+        "S",
+        "R"
+      ],
+      "correctIndex": 2,
+      "explanation": "S is at position 3, immediately to the left of T at position 4."
+    },
+    {
+      "id": "q12",
+      "topic": "Seating Arrangement",
+      "question": "In the same arrangement, who sits at the second position from the left?",
+      "options": [
+        "P",
+        "Q",
+        "S",
+        "T"
+      ],
+      "correctIndex": 1,
+      "explanation": "Q is at position 2."
+    },
+    {
+      "id": "q13",
+      "topic": "Seating Arrangement",
+      "question": "In the same arrangement, how many people sit to the right of Q?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correctIndex": 2,
+      "explanation": "S, T and R sit to the right of Q, which makes three people."
+    },
+    {
+      "id": "q14",
+      "topic": "Seating Arrangement",
+      "question": "In the same arrangement, who is the immediate neighbour of R?",
+      "options": [
+        "Q",
+        "S",
+        "T",
+        "P"
+      ],
+      "correctIndex": 2,
+      "explanation": "T sits at position 4, next to R at position 5."
+    },
+    {
+      "id": "q15",
+      "topic": "Seating Arrangement",
+      "question": "In the same arrangement, who sits at the right end?",
+      "options": [
+        "P",
+        "Q",
+        "T",
+        "R"
+      ],
+      "correctIndex": 3,
+      "explanation": "R is at the right end, position 5."
+    },
+    {
+      "id": "q16",
+      "topic": "Seating Arrangement",
+      "question": "In the same arrangement, who sits between P and S?",
+      "options": [
+        "T",
+        "Q",
+        "R",
+        "Nobody"
+      ],
+      "correctIndex": 1,
+      "explanation": "Q is at position 2, between P at position 1 and S at position 3."
+    },
+    {
+      "id": "q17",
+      "topic": "Seating Arrangement",
+      "question": "In the same arrangement, which pair sits next to each other?",
+      "options": [
+        "P and R",
+        "S and T",
+        "Q and T",
+        "P and T"
+      ],
+      "correctIndex": 1,
+      "explanation": "S is at position 3 and T at position 4, so they are neighbours. P and R, Q and T, and P and T are not adjacent."
+    },
+    {
+      "id": "q18",
+      "topic": "Puzzles",
+      "question": "Five books are arranged by height, tallest first: T is the tallest, P is second, S is between P and Q, and R is the shortest. Who is the third tallest?",
+      "options": [
+        "S",
+        "Q",
+        "R",
+        "T"
+      ],
+      "correctIndex": 0,
+      "explanation": "The order is T, P, S, Q, R. The third tallest is S."
+    },
+    {
+      "id": "q19",
+      "topic": "Puzzles",
+      "question": "In the same order (T, P, S, Q, R), who is the shortest?",
+      "options": [
+        "Q",
+        "S",
+        "R",
+        "P"
+      ],
+      "correctIndex": 2,
+      "explanation": "R is the shortest, in the fifth position."
+    },
+    {
+      "id": "q20",
+      "topic": "Puzzles",
+      "question": "In the same order, who is taller than Q?",
+      "options": [
+        "R only",
+        "T, P and S",
+        "Only S",
+        "Nobody"
+      ],
+      "correctIndex": 1,
+      "explanation": "T, P and S all come before Q in the tallest-first order."
+    },
+    {
+      "id": "q21",
+      "topic": "Puzzles",
+      "question": "In the same order, who is immediately below P?",
+      "options": [
+        "T",
+        "S",
+        "Q",
+        "R"
+      ],
+      "correctIndex": 1,
+      "explanation": "S is in the third position, immediately after P in the second position."
+    },
+    {
+      "id": "q22",
+      "topic": "Puzzles",
+      "question": "In the same order, who is in the fourth position?",
+      "options": [
+        "Q",
+        "S",
+        "P",
+        "T"
+      ],
+      "correctIndex": 0,
+      "explanation": "Q is fourth."
+    },
+    {
+      "id": "q23",
+      "topic": "Puzzles",
+      "question": "In the same order, who lies between T and S?",
+      "options": [
+        "P",
+        "Q",
+        "R",
+        "Nobody"
+      ],
+      "correctIndex": 0,
+      "explanation": "P is between T (first) and S (third)."
+    },
+    {
+      "id": "q24",
+      "topic": "Puzzles",
+      "question": "In the same order, who is shorter than Q?",
+      "options": [
+        "R only",
+        "S and R",
+        "T and P",
+        "Nobody"
+      ],
+      "correctIndex": 0,
+      "explanation": "Only R comes after Q in the tallest-first order."
+    },
+    {
+      "id": "q25",
+      "topic": "Puzzles",
+      "question": "In the same order, who is the tallest?",
+      "options": [
+        "T",
+        "P",
+        "S",
+        "Q"
+      ],
+      "correctIndex": 0,
+      "explanation": "T is the tallest, in the first position."
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Mole Concept",
+    "question": "The number of moles in 44 g of CO₂ (molar mass 44 g mol⁻¹) is",
+    "options": [
+      "0.5",
+      "1",
+      "2",
+      "44"
+    ],
+    "correctIndex": 1,
+    "explanation": "$n = 44/44 = 1$ mol."
+  },
+  {
+    "id": "q2",
+    "topic": "Avogadro's Number",
+    "question": "The number of molecules in 0.5 mol of oxygen gas is",
+    "options": [
+      "3.011 × 10²³",
+      "6.022 × 10²³",
+      "1.2 × 10²⁴",
+      "3.011 × 10²⁴"
+    ],
+    "correctIndex": 0,
+    "explanation": "$N = 0.5\\times6.022\\times10^{23} = 3.011\\times10^{23}$."
+  },
+  {
+    "id": "q3",
+    "topic": "Empirical Formula",
+    "question": "A compound has an empirical formula CH₂O. Its molar mass is 180 g mol⁻¹. Its molecular formula is",
+    "options": [
+      "CH₂O",
+      "C₃H₆O₃",
+      "C₆H₁₂O₆",
+      "C₂H₄O₂"
+    ],
+    "correctIndex": 2,
+    "explanation": "The formula mass of CH₂O is 30. $180/30 = 6$, so the molecular formula is $(\\text{CH}_2\\text{O})_6 = \\text{C}_6\\text{H}_{12}\\text{O}_6$."
+  },
+  {
+    "id": "q4",
+    "topic": "Limiting Reagent",
+    "question": "In the reaction $\\text{N}_2 + 3\\text{H}_2 \\to 2\\text{NH}_3$, if 2 mol N₂ react with 3 mol H₂, the limiting reagent is",
+    "options": [
+      "N₂",
+      "H₂",
+      "NH₃",
+      "Both are equal"
+    ],
+    "correctIndex": 1,
+    "explanation": "2 mol N₂ would need 6 mol H₂, but only 3 mol are available. So H₂ is limiting."
+  },
+  {
+    "id": "q5",
+    "topic": "Stoichiometry",
+    "question": "How many grams of NaCl (molar mass 58.5 g mol⁻¹) are formed from 2 mol of NaOH with excess HCl?",
+    "options": [
+      "58.5 g",
+      "117 g",
+      "29.25 g",
+      "234 g"
+    ],
+    "correctIndex": 1,
+    "explanation": "$\\text{NaOH} + \\text{HCl} \\to \\text{NaCl} + \\text{H}_2\\text{O}$ is 1:1. So 2 mol NaCl form, and $2\\times58.5 = 117$ g."
+  },
+  {
+    "id": "q6",
+    "topic": "Percentage Composition",
+    "question": "The mass percentage of carbon in CO₂ (C = 12, O = 16) is",
+    "options": [
+      "12%",
+      "27.3%",
+      "44%",
+      "52.7%"
+    ],
+    "correctIndex": 1,
+    "explanation": "The molar mass is $12 + 2\\times16 = 44$. The mass fraction of carbon is $12/44 = 27.3\\%$."
+  },
+  {
+    "id": "q7",
+    "topic": "Significant Figures",
+    "question": "The number of significant figures in 0.0340 is",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "correctIndex": 1,
+    "explanation": "The non-zero digits 3 and 4 count, and the trailing zero counts after the decimal point. The two leading zeros do not count, so there are three."
+  },
+  {
+    "id": "q8",
+    "topic": "Percentage Yield",
+    "question": "If the theoretical yield is 20 g and the actual yield is 15 g, the percentage yield is",
+    "options": [
+      "75%",
+      "133%",
+      "25%",
+      "15%"
+    ],
+    "correctIndex": 0,
+    "explanation": "$(15/20)\\times100 = 75\\%$."
+  },
+  {
+    "id": "q9",
+    "topic": "Molarity",
+    "question": "The molarity of a solution containing 4 g of NaOH (molar mass 40) in 500 mL of solution is",
+    "options": [
+      "0.1 M",
+      "0.2 M",
+      "0.5 M",
+      "2 M"
+    ],
+    "correctIndex": 1,
+    "explanation": "The solution contains $n = 4/40 = 0.1$ mol of NaOH in $V = 0.5$ L, so $M = 0.1/0.5 = 0.2$ M."
+  },
+  {
+    "id": "q10",
+    "topic": "SI Units",
+    "question": "The SI base unit of amount of substance is",
+    "options": [
+      "Gram",
+      "Mole",
+      "Kilogram",
+      "Litre"
+    ],
+    "correctIndex": 1,
+    "explanation": "The mole is the SI base unit for amount of substance. A gram is a unit of mass, a kilogram is the SI base unit of mass, and a litre is a unit of volume."
+  }
+]

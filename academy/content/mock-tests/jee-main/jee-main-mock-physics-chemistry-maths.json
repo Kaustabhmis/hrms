@@ -1,0 +1,406 @@
+{
+  "slug": "jee-main-mock-physics-chemistry-maths",
+  "examName": "JEE Main",
+  "title": "JEE Main Mock — Physics, Chemistry & Maths",
+  "description": "30 MCQs across Units and Dimensions, Chemical Bonding and Quadratic Equations, with JEE-style marking: +4 per correct answer and −1 per wrong answer.",
+  "durationMinutes": 60,
+  "marksPerQuestion": 4,
+  "negativeMarks": 1,
+  "isSample": false,
+  "topicLinks": {
+    "Units and Dimensions": "/exams/engineering-medical/jee-main/physics/units-and-dimensions",
+    "Chemical Bonding": "/exams/engineering-medical/jee-main/chemistry/chemical-bonding"
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Units and Dimensions",
+      "question": "The dimensional formula of energy is",
+      "options": [
+        "MLT⁻²",
+        "ML²T⁻²",
+        "ML²T⁻¹",
+        "ML⁻¹T⁻²"
+      ],
+      "correctIndex": 1,
+      "explanation": "Energy $= \\tfrac12 mv^2$, so its dimensions are $[M][LT^{-1}]^2 = [ML^2T^{-2}]$."
+    },
+    {
+      "id": "q2",
+      "topic": "Units and Dimensions",
+      "question": "The dimensional formula of the gravitational constant G is",
+      "options": [
+        "M⁻¹L³T⁻²",
+        "ML³T⁻²",
+        "M⁻¹L²T⁻²",
+        "MLT⁻²"
+      ],
+      "correctIndex": 0,
+      "explanation": "From $F = Gm_1m_2/r^2$, $G = Fr^2/m^2$, which gives $[M^{-1}L^3T^{-2}]$."
+    },
+    {
+      "id": "q3",
+      "topic": "Units and Dimensions",
+      "question": "Which of the following is dimensionless?",
+      "options": [
+        "Velocity",
+        "Strain",
+        "Momentum",
+        "Force"
+      ],
+      "correctIndex": 1,
+      "explanation": "Strain is the ratio of a change in length to the original length, so both quantities cancel and it has no dimensions."
+    },
+    {
+      "id": "q4",
+      "topic": "Units and Dimensions",
+      "question": "The dimensional formula of Planck's constant is",
+      "options": [
+        "ML²T⁻¹",
+        "MLT⁻¹",
+        "ML²T⁻²",
+        "MLT⁻²"
+      ],
+      "correctIndex": 0,
+      "explanation": "From $E = h\\nu$, $h = E/\\nu = [ML^2T^{-2}]/[T^{-1}] = [ML^2T^{-1}]$."
+    },
+    {
+      "id": "q5",
+      "topic": "Units and Dimensions",
+      "question": "A quantity is measured as 2.00 ± 0.02. The percentage error is",
+      "options": [
+        "1%",
+        "0.2%",
+        "2%",
+        "10%"
+      ],
+      "correctIndex": 0,
+      "explanation": "$(0.02/2.00)\\times100 = 1\\%$."
+    },
+    {
+      "id": "q6",
+      "topic": "Units and Dimensions",
+      "question": "The dimensional formula of pressure is",
+      "options": [
+        "ML⁻¹T⁻²",
+        "MLT⁻²",
+        "ML²T⁻²",
+        "M⁻¹LT⁻²"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pressure is force per unit area, so $[MLT^{-2}]/[L^2] = [ML^{-1}T^{-2}]$."
+    },
+    {
+      "id": "q7",
+      "topic": "Units and Dimensions",
+      "question": "Which equation is dimensionally correct?",
+      "options": [
+        "v = u + at",
+        "v = u + at²",
+        "v² = u + at",
+        "s = ut + at"
+      ],
+      "correctIndex": 0,
+      "explanation": "In $v = u + at$, each term has dimensions $[LT^{-1}]$. The other options mix different dimensions."
+    },
+    {
+      "id": "q8",
+      "topic": "Units and Dimensions",
+      "question": "The dimensional formula of the coefficient of viscosity η is",
+      "options": [
+        "ML⁻¹T⁻¹",
+        "MLT⁻¹",
+        "ML²T⁻¹",
+        "M⁰L⁰T⁰"
+      ],
+      "correctIndex": 0,
+      "explanation": "From $F = \\eta A (dv/dz)$, $\\eta = F/(A\\,dv/dz) = MLT^{-2}/(L^2\\cdot T^{-1}) = ML^{-1}T^{-1}$."
+    },
+    {
+      "id": "q9",
+      "topic": "Units and Dimensions",
+      "question": "If x = a/b, with relative errors 1% in a and 2% in b, the relative error in x is",
+      "options": [
+        "1%",
+        "3%",
+        "2%",
+        "−1%"
+      ],
+      "correctIndex": 1,
+      "explanation": "For a quotient, relative errors add: $1\\% + 2\\% = 3\\%$."
+    },
+    {
+      "id": "q10",
+      "topic": "Units and Dimensions",
+      "question": "The product 4.5 × 1.23 is correctly stated as",
+      "options": [
+        "5.5",
+        "5.535",
+        "5.54",
+        "6"
+      ],
+      "correctIndex": 0,
+      "explanation": "The input 4.5 has two significant figures, so the product is rounded to two: 5.5."
+    },
+    {
+      "id": "q11",
+      "topic": "Chemical Bonding",
+      "question": "The shape of SF₆ is",
+      "options": [
+        "Linear",
+        "Tetrahedral",
+        "Octahedral",
+        "Square planar"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sulphur in SF₆ has six bonding pairs and no lone pairs. This is $sp^3d^2$, which gives an octahedral shape."
+    },
+    {
+      "id": "q12",
+      "topic": "Chemical Bonding",
+      "question": "The hybridisation of beryllium in BeCl₂ is",
+      "options": [
+        "sp",
+        "sp²",
+        "sp³",
+        "sp³d"
+      ],
+      "correctIndex": 0,
+      "explanation": "Beryllium has two bonding pairs and no lone pairs, so it is $sp$ hybridised, with a linear shape."
+    },
+    {
+      "id": "q13",
+      "topic": "Chemical Bonding",
+      "question": "The bond order of the helium molecule He₂ is",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "correctIndex": 0,
+      "explanation": "He₂ has equal numbers of bonding and antibonding electrons, so $(2-2)/2 = 0$. It is not a stable molecule."
+    },
+    {
+      "id": "q14",
+      "topic": "Chemical Bonding",
+      "question": "The bond order of F₂ is",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "correctIndex": 1,
+      "explanation": "F₂ has a single bond, so its bond order is 1."
+    },
+    {
+      "id": "q15",
+      "topic": "Chemical Bonding",
+      "question": "Which molecule has zero net dipole moment?",
+      "options": [
+        "CCl₄",
+        "CHCl₃",
+        "H₂O",
+        "NH₃"
+      ],
+      "correctIndex": 0,
+      "explanation": "CCl₄ is tetrahedral and symmetric, so its four polar C–Cl bonds cancel. The others are asymmetric and polar."
+    },
+    {
+      "id": "q16",
+      "topic": "Chemical Bonding",
+      "question": "The formal charge on oxygen in H₃O⁺ is",
+      "options": [
+        "+1",
+        "0",
+        "−1",
+        "+2"
+      ],
+      "correctIndex": 0,
+      "explanation": "Oxygen has $V = 6$, one lone pair ($N = 2$) and three bonds ($B = 6$). Formal charge $= 6 - 2 - 3 = +1$."
+    },
+    {
+      "id": "q17",
+      "topic": "Chemical Bonding",
+      "question": "The shape of ammonia NH₃ is",
+      "options": [
+        "Planar",
+        "Pyramidal",
+        "Tetrahedral",
+        "Linear"
+      ],
+      "correctIndex": 1,
+      "explanation": "Nitrogen has three bonding pairs and one lone pair, giving a trigonal pyramidal shape."
+    },
+    {
+      "id": "q18",
+      "topic": "Chemical Bonding",
+      "question": "The bond angle in BF₃ is",
+      "options": [
+        "90°",
+        "109.5°",
+        "120°",
+        "180°"
+      ],
+      "correctIndex": 2,
+      "explanation": "BF₃ is trigonal planar, with $sp^2$ hybridisation and bond angles of 120°."
+    },
+    {
+      "id": "q19",
+      "topic": "Chemical Bonding",
+      "question": "The strongest hydrogen bonding among the following occurs in",
+      "options": [
+        "HCl",
+        "HBr",
+        "HF",
+        "HI"
+      ],
+      "correctIndex": 2,
+      "explanation": "Hydrogen bonds are strongest when H is bonded to the most electronegative small atom, fluorine."
+    },
+    {
+      "id": "q20",
+      "topic": "Chemical Bonding",
+      "question": "The bond between sodium and chlorine in NaCl is",
+      "options": [
+        "Covalent",
+        "Metallic",
+        "Ionic",
+        "Coordinate"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sodium transfers an electron to chlorine, forming Na⁺ and Cl⁻ held together by electrostatic attraction, which is an ionic bond."
+    },
+    {
+      "id": "q21",
+      "topic": "Quadratic Equations",
+      "question": "The roots of x² − 5x + 6 = 0 are",
+      "options": [
+        "2 and 3",
+        "−2 and −3",
+        "1 and 6",
+        "−1 and −6"
+      ],
+      "correctIndex": 0,
+      "explanation": "$x^2 - 5x + 6 = (x-2)(x-3)$, so $x = 2$ or $x = 3$."
+    },
+    {
+      "id": "q22",
+      "topic": "Quadratic Equations",
+      "question": "For x² + 2x + 5 = 0, the roots are",
+      "options": [
+        "Two equal real roots",
+        "Two distinct real roots",
+        "Complex conjugates with no real roots",
+        "One real root"
+      ],
+      "correctIndex": 2,
+      "explanation": "The discriminant is $4 - 20 = -16 < 0$, so the roots are complex conjugates and there are no real roots."
+    },
+    {
+      "id": "q23",
+      "topic": "Quadratic Equations",
+      "question": "The sum of the roots of 2x² − 6x + 1 = 0 is",
+      "options": [
+        "3",
+        "−3",
+        "1/2",
+        "6"
+      ],
+      "correctIndex": 0,
+      "explanation": "For $ax^2 + bx + c = 0$, the sum of the roots is $-b/a = 6/2 = 3$."
+    },
+    {
+      "id": "q24",
+      "topic": "Quadratic Equations",
+      "question": "The product of the roots of 3x² + 4x − 9 = 0 is",
+      "options": [
+        "−3",
+        "3",
+        "−4/3",
+        "9/3"
+      ],
+      "correctIndex": 0,
+      "explanation": "The product of the roots is $c/a = -9/3 = -3$."
+    },
+    {
+      "id": "q25",
+      "topic": "Quadratic Equations",
+      "question": "If x = 2 is a root of x² − kx + 2 = 0, the value of k is",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "correctIndex": 1,
+      "explanation": "Substituting $x=2$: $4 - 2k + 2 = 0$, so $k = 3$."
+    },
+    {
+      "id": "q26",
+      "topic": "Quadratic Equations",
+      "question": "The roots of x² − 9 = 0 are",
+      "options": [
+        "±3",
+        "±9",
+        "3 only",
+        "9 only"
+      ],
+      "correctIndex": 0,
+      "explanation": "$x^2 = 9$ gives $x = \\pm3$."
+    },
+    {
+      "id": "q27",
+      "topic": "Quadratic Equations",
+      "question": "The x-coordinate of the vertex of y = x² − 4x + 1 is",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "−2"
+      ],
+      "correctIndex": 1,
+      "explanation": "The vertex is at $x = -b/(2a) = 4/2 = 2$."
+    },
+    {
+      "id": "q28",
+      "topic": "Quadratic Equations",
+      "question": "When the discriminant is zero, the quadratic has",
+      "options": [
+        "Equal real roots",
+        "Distinct real roots",
+        "Complex roots",
+        "No roots"
+      ],
+      "correctIndex": 0,
+      "explanation": "A zero discriminant gives a repeated real root, that is, two equal real roots."
+    },
+    {
+      "id": "q29",
+      "topic": "Quadratic Equations",
+      "question": "The quadratic equation with roots 1 and 2 is",
+      "options": [
+        "x² − 3x + 2 = 0",
+        "x² + 3x + 2 = 0",
+        "x² − x + 2 = 0",
+        "x² − 3x − 2 = 0"
+      ],
+      "correctIndex": 0,
+      "explanation": "The equation is $(x-1)(x-2) = x^2 - 3x + 2 = 0$."
+    },
+    {
+      "id": "q30",
+      "topic": "Quadratic Equations",
+      "question": "The minimum value of x² − 6x + 10 is",
+      "options": [
+        "1",
+        "−1",
+        "10",
+        "0"
+      ],
+      "correctIndex": 0,
+      "explanation": "The minimum is at $x = 3$, where the value is $9 - 18 + 10 = 1$."
+    }
+  ]
+}

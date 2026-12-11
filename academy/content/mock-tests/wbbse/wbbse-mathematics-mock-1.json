@@ -1,0 +1,208 @@
+{
+  "slug": "wbbse-mathematics-mock-1",
+  "examName": "WBBSE",
+  "title": "WBBSE Mathematics — Mock Test 1",
+  "description": "15 MCQs on Real Numbers and Algebra, with no negative marking.",
+  "durationMinutes": 30,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Real Numbers",
+      "question": "The HCF of 24 and 36 is",
+      "options": [
+        "6",
+        "12",
+        "18",
+        "4"
+      ],
+      "correctIndex": 1,
+      "explanation": "$24 = 2^3\\times3$ and $36 = 2^2\\times3^2$. The HCF is $2^2\\times3 = 12$."
+    },
+    {
+      "id": "q2",
+      "topic": "Real Numbers",
+      "question": "The LCM of 4 and 10 is",
+      "options": [
+        "20",
+        "40",
+        "10",
+        "2"
+      ],
+      "correctIndex": 0,
+      "explanation": "$4 = 2^2$ and $10 = 2\\times5$, so the LCM is $2^2\\times5 = 20$."
+    },
+    {
+      "id": "q3",
+      "topic": "Real Numbers",
+      "question": "The decimal 0.125 written as a fraction in lowest terms is",
+      "options": [
+        "1/8",
+        "1/4",
+        "1/5",
+        "1/16"
+      ],
+      "correctIndex": 0,
+      "explanation": "$0.125 = 125/1000 = 1/8$."
+    },
+    {
+      "id": "q4",
+      "topic": "Real Numbers",
+      "question": "Which of the following is irrational?",
+      "options": [
+        "√4",
+        "√3",
+        "√9",
+        "√16"
+      ],
+      "correctIndex": 1,
+      "explanation": "$\\sqrt4 = 2$, $\\sqrt9 = 3$ and $\\sqrt{16} = 4$ are rational. $\\sqrt3$ is irrational."
+    },
+    {
+      "id": "q5",
+      "topic": "Real Numbers",
+      "question": "On dividing 23 by 4 by Euclid's division lemma, the remainder is",
+      "options": [
+        "2",
+        "3",
+        "1",
+        "0"
+      ],
+      "correctIndex": 1,
+      "explanation": "$23 = 4\\times5 + 3$, so the remainder is 3."
+    },
+    {
+      "id": "q6",
+      "topic": "Real Numbers",
+      "question": "The prime factorisation of 60 is",
+      "options": [
+        "2 × 3 × 5",
+        "2² × 3 × 5",
+        "2³ × 3 × 5",
+        "2² × 3² × 5"
+      ],
+      "correctIndex": 1,
+      "explanation": "$60 = 4\\times15 = 2^2\\times3\\times5$."
+    },
+    {
+      "id": "q7",
+      "topic": "Real Numbers",
+      "question": "The decimal form of 1/7 is",
+      "options": [
+        "Terminating",
+        "Non-terminating repeating",
+        "Terminating after one digit",
+        "Zero"
+      ],
+      "correctIndex": 1,
+      "explanation": "The denominator 7 is not of the form $2^m5^n$, so the decimal repeats without terminating."
+    },
+    {
+      "id": "q8",
+      "topic": "Real Numbers",
+      "question": "The sum of a rational number and an irrational number is always",
+      "options": [
+        "Rational",
+        "Irrational",
+        "An integer",
+        "Zero"
+      ],
+      "correctIndex": 1,
+      "explanation": "If the sum were rational, subtracting the rational part would make the irrational number rational, which is a contradiction."
+    },
+    {
+      "id": "q9",
+      "topic": "Algebra",
+      "question": "The solution of 2x + 3 = 11 is",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "$2x = 8$, so $x = 4$."
+    },
+    {
+      "id": "q10",
+      "topic": "Algebra",
+      "question": "The roots of x² − 5x + 6 = 0 are",
+      "options": [
+        "2 and 3",
+        "−2 and −3",
+        "1 and 6",
+        "−1 and 6"
+      ],
+      "correctIndex": 0,
+      "explanation": "$x^2 - 5x + 6 = (x-2)(x-3)$, giving $x = 2$ or $x = 3$."
+    },
+    {
+      "id": "q11",
+      "topic": "Algebra",
+      "question": "The sum of the roots of x² − 7x + 12 = 0 is",
+      "options": [
+        "7",
+        "−7",
+        "12",
+        "3"
+      ],
+      "correctIndex": 0,
+      "explanation": "For $ax^2 + bx + c = 0$, the sum of the roots is $-b/a = 7$."
+    },
+    {
+      "id": "q12",
+      "topic": "Algebra",
+      "question": "(x + 2)(x − 2) equals",
+      "options": [
+        "x² − 4",
+        "x² + 4",
+        "x² − 2",
+        "x² − 2x"
+      ],
+      "correctIndex": 0,
+      "explanation": "The difference of two squares gives $x^2 - 4$."
+    },
+    {
+      "id": "q13",
+      "topic": "Algebra",
+      "question": "If 3x − y = 5 and y = 1, then x equals",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "$3x - 1 = 5$, so $3x = 6$ and $x = 2$."
+    },
+    {
+      "id": "q14",
+      "topic": "Algebra",
+      "question": "x² − 9 factorises as",
+      "options": [
+        "(x − 3)(x + 3)",
+        "(x − 9)(x + 1)",
+        "(x − 3)²",
+        "(x + 9)(x − 1)"
+      ],
+      "correctIndex": 0,
+      "explanation": "$x^2 - 9 = (x-3)(x+3)$, the difference of two squares."
+    },
+    {
+      "id": "q15",
+      "topic": "Algebra",
+      "question": "The solution of 5x = 0 is",
+      "options": [
+        "5",
+        "0",
+        "1",
+        "−5"
+      ],
+      "correctIndex": 1,
+      "explanation": "Dividing both sides by 5 gives $x = 0$."
+    }
+  ]
+}

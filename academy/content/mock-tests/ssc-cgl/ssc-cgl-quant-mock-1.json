@@ -1,0 +1,338 @@
+{
+  "slug": "ssc-cgl-quant-mock-1",
+  "examName": "SSC CGL",
+  "title": "SSC CGL Quantitative Aptitude — Mock 1",
+  "description": "25 MCQs on Percentage, Profit & Loss and Simple Interest, with negative marking of 0.25 per wrong answer.",
+  "durationMinutes": 60,
+  "marksPerQuestion": 2,
+  "negativeMarks": 0.25,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Percentage",
+      "question": "25% of 80 is",
+      "options": [
+        "15",
+        "20",
+        "25",
+        "30"
+      ],
+      "correctIndex": 1,
+      "explanation": "$0.25\\times80 = 20$."
+    },
+    {
+      "id": "q2",
+      "topic": "Percentage",
+      "question": "30 is what percentage of 120?",
+      "options": [
+        "20%",
+        "25%",
+        "30%",
+        "35%"
+      ],
+      "correctIndex": 1,
+      "explanation": "$30/120\\times100 = 25\\%$."
+    },
+    {
+      "id": "q3",
+      "topic": "Percentage",
+      "question": "Increase 200 by 10%.",
+      "options": [
+        "210",
+        "220",
+        "230",
+        "240"
+      ],
+      "correctIndex": 1,
+      "explanation": "$200 + 20 = 220$."
+    },
+    {
+      "id": "q4",
+      "topic": "Percentage",
+      "question": "Decrease 500 by 20%.",
+      "options": [
+        "380",
+        "400",
+        "420",
+        "450"
+      ],
+      "correctIndex": 1,
+      "explanation": "$500 - 100 = 400$."
+    },
+    {
+      "id": "q5",
+      "topic": "Percentage",
+      "question": "A's salary is 20% more than B's. If B earns 500, A earns",
+      "options": [
+        "550",
+        "600",
+        "650",
+        "700"
+      ],
+      "correctIndex": 1,
+      "explanation": "$500\\times1.20 = 600$."
+    },
+    {
+      "id": "q6",
+      "topic": "Percentage",
+      "question": "A value of 100 increases by 10% and then by another 10%. The final value is",
+      "options": [
+        "110",
+        "120",
+        "121",
+        "125"
+      ],
+      "correctIndex": 2,
+      "explanation": "$100\\times1.10\\times1.10 = 121$. Successive percentages do not simply add."
+    },
+    {
+      "id": "q7",
+      "topic": "Percentage",
+      "question": "A population of 1000 falls by 10%. The new population is",
+      "options": [
+        "900",
+        "910",
+        "920",
+        "950"
+      ],
+      "correctIndex": 0,
+      "explanation": "$1000\\times0.90 = 900$."
+    },
+    {
+      "id": "q8",
+      "topic": "Percentage",
+      "question": "A student scores 40 out of 50. The percentage is",
+      "options": [
+        "75%",
+        "80%",
+        "85%",
+        "90%"
+      ],
+      "correctIndex": 1,
+      "explanation": "$40/50\\times100 = 80\\%$."
+    },
+    {
+      "id": "q9",
+      "topic": "Profit & Loss",
+      "question": "CP = ₹200 and SP = ₹250. The profit percentage is",
+      "options": [
+        "20%",
+        "25%",
+        "30%",
+        "50%"
+      ],
+      "correctIndex": 1,
+      "explanation": "Profit $= 50$, so $50/200\\times100 = 25\\%$."
+    },
+    {
+      "id": "q10",
+      "topic": "Profit & Loss",
+      "question": "An article costing ₹400 is sold at a loss of 10%. The selling price is",
+      "options": [
+        "₹340",
+        "₹360",
+        "₹380",
+        "₹400"
+      ],
+      "correctIndex": 1,
+      "explanation": "$400\\times0.90 = ₹360$."
+    },
+    {
+      "id": "q11",
+      "topic": "Profit & Loss",
+      "question": "A marked price of ₹500 is discounted by 20%. The selling price is",
+      "options": [
+        "₹380",
+        "₹400",
+        "₹420",
+        "₹450"
+      ],
+      "correctIndex": 1,
+      "explanation": "$500\\times0.80 = ₹400$."
+    },
+    {
+      "id": "q12",
+      "topic": "Profit & Loss",
+      "question": "An article sold for ₹600 gives a profit of 20%. The cost price is",
+      "options": [
+        "₹480",
+        "₹500",
+        "₹520",
+        "₹550"
+      ],
+      "correctIndex": 1,
+      "explanation": "$SP = 1.2\\,CP$, so $CP = 600/1.2 = ₹500$."
+    },
+    {
+      "id": "q13",
+      "topic": "Profit & Loss",
+      "question": "A marked price of ₹300 is reduced by 10%. The new price is",
+      "options": [
+        "₹250",
+        "₹270",
+        "₹280",
+        "₹300"
+      ],
+      "correctIndex": 1,
+      "explanation": "$300\\times0.90 = ₹270$."
+    },
+    {
+      "id": "q14",
+      "topic": "Profit & Loss",
+      "question": "A profit of ₹60 is made on a selling price of ₹300. The profit percentage on cost is",
+      "options": [
+        "20%",
+        "25%",
+        "30%",
+        "33.3%"
+      ],
+      "correctIndex": 1,
+      "explanation": "CP $= 300 - 60 = 240$, so profit on cost $= 60/240\\times100 = 25\\%$."
+    },
+    {
+      "id": "q15",
+      "topic": "Profit & Loss",
+      "question": "A shopkeeper uses a false weight of 900 g for a kilogram and sells at cost price. The gain percentage is",
+      "options": [
+        "10%",
+        "11.1%",
+        "12.5%",
+        "9%"
+      ],
+      "correctIndex": 1,
+      "explanation": "He gives 900 g and charges for 1000 g. The gain is $100/900\\times100 \\approx 11.1\\%$."
+    },
+    {
+      "id": "q16",
+      "topic": "Profit & Loss",
+      "question": "Selling an article for ₹360 gives a gain of 20%. The cost price is",
+      "options": [
+        "₹280",
+        "₹300",
+        "₹320",
+        "₹340"
+      ],
+      "correctIndex": 1,
+      "explanation": "$CP = 360/1.2 = ₹300$."
+    },
+    {
+      "id": "q17",
+      "topic": "Simple Interest",
+      "question": "The simple interest on ₹1000 at 5% per year for 2 years is",
+      "options": [
+        "₹50",
+        "₹100",
+        "₹150",
+        "₹200"
+      ],
+      "correctIndex": 1,
+      "explanation": "$SI = 1000\\times5\\times2/100 = ₹100$."
+    },
+    {
+      "id": "q18",
+      "topic": "Simple Interest",
+      "question": "The principal that gives simple interest of ₹60 at 6% for 2 years is",
+      "options": [
+        "₹400",
+        "₹500",
+        "₹600",
+        "₹700"
+      ],
+      "correctIndex": 1,
+      "explanation": "$P = 100\\times SI/(RT) = 100\\times60/(6\\times2) = ₹500$."
+    },
+    {
+      "id": "q19",
+      "topic": "Simple Interest",
+      "question": "Simple interest of ₹80 on ₹400 for 2 years means a rate of",
+      "options": [
+        "5%",
+        "8%",
+        "10%",
+        "12%"
+      ],
+      "correctIndex": 2,
+      "explanation": "$R = 100\\times SI/(PT) = 100\\times80/(400\\times2) = 10\\%$."
+    },
+    {
+      "id": "q20",
+      "topic": "Simple Interest",
+      "question": "In how many years does ₹1000 earn ₹150 simple interest at 5%?",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "correctIndex": 1,
+      "explanation": "$T = 100\\times SI/(PR) = 100\\times150/(1000\\times5) = 3$ years."
+    },
+    {
+      "id": "q21",
+      "topic": "Simple Interest",
+      "question": "The amount after 1 year on ₹2000 at 10% simple interest is",
+      "options": [
+        "₹2100",
+        "₹2200",
+        "₹2300",
+        "₹2400"
+      ],
+      "correctIndex": 1,
+      "explanation": "Interest $= 200$, so the amount is $2000 + 200 = ₹2200$."
+    },
+    {
+      "id": "q22",
+      "topic": "Simple Interest",
+      "question": "The simple interest on ₹500 at 8% for 3 years is",
+      "options": [
+        "₹100",
+        "₹120",
+        "₹140",
+        "₹160"
+      ],
+      "correctIndex": 1,
+      "explanation": "$500\\times8\\times3/100 = ₹120$."
+    },
+    {
+      "id": "q23",
+      "topic": "Simple Interest",
+      "question": "A sum of ₹1500 earns ₹300 simple interest in 4 years. The rate is",
+      "options": [
+        "4%",
+        "5%",
+        "6%",
+        "7%"
+      ],
+      "correctIndex": 1,
+      "explanation": "$R = 100\\times300/(1500\\times4) = 5\\%$."
+    },
+    {
+      "id": "q24",
+      "topic": "Simple Interest",
+      "question": "At 10% simple interest, a principal doubles in",
+      "options": [
+        "5 years",
+        "10 years",
+        "15 years",
+        "20 years"
+      ],
+      "correctIndex": 1,
+      "explanation": "To double, the interest must equal the principal: $P = P\\times10\\times T/100$, so $T = 10$ years."
+    },
+    {
+      "id": "q25",
+      "topic": "Simple Interest",
+      "question": "The simple interest on ₹1200 at 5% for 6 months is",
+      "options": [
+        "₹25",
+        "₹30",
+        "₹35",
+        "₹40"
+      ],
+      "correctIndex": 1,
+      "explanation": "$T = 0.5$ year, so $SI = 1200\\times5\\times0.5/100 = ₹30$."
+    }
+  ]
+}

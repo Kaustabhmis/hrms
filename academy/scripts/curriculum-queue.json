@@ -15,8 +15,9 @@
       "chapterSlug": "moving-charges-and-magnetism",
       "title": "Moving Charges and Magnetism",
       "access": "study_100",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/cbse/physics/moving-charges-and-magnetism.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/cbse/physics/moving-charges-and-magnetism.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-002",
@@ -30,8 +31,9 @@
       "chapterSlug": "magnetism-and-matter",
       "title": "Magnetism and Matter",
       "access": "study_100",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/cbse/physics/magnetism-and-matter.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/cbse/physics/magnetism-and-matter.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-003",
@@ -45,8 +47,9 @@
       "chapterSlug": "the-solid-state",
       "title": "The Solid State",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/cbse/chemistry/the-solid-state.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/cbse/chemistry/the-solid-state.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-004",
@@ -60,8 +63,9 @@
       "chapterSlug": "solutions",
       "title": "Solutions",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/cbse/chemistry/solutions.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/cbse/chemistry/solutions.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-005",
@@ -75,8 +79,9 @@
       "chapterSlug": "relations-and-functions",
       "title": "Relations and Functions",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/cbse/mathematics/relations-and-functions.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/cbse/mathematics/relations-and-functions.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-006",
@@ -90,8 +95,9 @@
       "chapterSlug": "reproduction-in-organisms",
       "title": "Reproduction in Organisms",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/cbse/biology/reproduction-in-organisms.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/cbse/biology/reproduction-in-organisms.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-007",
@@ -105,8 +111,9 @@
       "chapterSlug": "real-numbers",
       "title": "Real Numbers",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/wbbse/mathematics/real-numbers.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/wbbse/mathematics/real-numbers.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-008",
@@ -120,8 +127,9 @@
       "chapterSlug": "heat",
       "title": "Heat",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/wbbse/physical-science/heat.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/wbbse/physical-science/heat.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-009",
@@ -135,8 +143,9 @@
       "chapterSlug": "electrochemistry",
       "title": "Electrochemistry",
       "access": "study_100",
-      "status": "pending",
-      "outputPath": "content/notes/school-boards/wbchse/chemistry/electrochemistry.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/school-boards/wbchse/chemistry/electrochemistry.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-010",
@@ -150,8 +159,9 @@
       "chapterSlug": "some-basic-concepts-of-chemistry",
       "title": "Some Basic Concepts of Chemistry",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/engineering-medical/neet-ug/chemistry/some-basic-concepts-of-chemistry.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/engineering-medical/neet-ug/chemistry/some-basic-concepts-of-chemistry.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-011",
@@ -165,8 +175,9 @@
       "chapterSlug": "the-living-world",
       "title": "The Living World",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/engineering-medical/neet-ug/biology/the-living-world.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/engineering-medical/neet-ug/biology/the-living-world.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-012",
@@ -180,8 +191,9 @@
       "chapterSlug": "kinematics",
       "title": "Kinematics",
       "access": "study_100",
-      "status": "pending",
-      "outputPath": "content/notes/engineering-medical/neet-ug/physics/kinematics.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/engineering-medical/neet-ug/physics/kinematics.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-013",
@@ -195,8 +207,9 @@
       "chapterSlug": "units-and-dimensions",
       "title": "Units and Dimensions",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/engineering-medical/jee-main/physics/units-and-dimensions.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/engineering-medical/jee-main/physics/units-and-dimensions.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-014",
@@ -210,8 +223,9 @@
       "chapterSlug": "chemical-bonding",
       "title": "Chemical Bonding",
       "access": "study_100",
-      "status": "pending",
-      "outputPath": "content/notes/engineering-medical/jee-main/chemistry/chemical-bonding.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/engineering-medical/jee-main/chemistry/chemical-bonding.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-015",
@@ -225,8 +239,9 @@
       "chapterSlug": "constitution-historical-background",
       "title": "Constitution: Historical Background",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/upsc-cse/indian-polity/constitution-historical-background.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/upsc-cse/indian-polity/constitution-historical-background.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-016",
@@ -240,8 +255,9 @@
       "chapterSlug": "money-and-banking",
       "title": "Money and Banking",
       "access": "study_100",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/upsc-cse/indian-economy/money-and-banking.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/upsc-cse/indian-economy/money-and-banking.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-017",
@@ -255,8 +271,9 @@
       "chapterSlug": "analogy",
       "title": "Analogy",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/ssc-cgl/general-intelligence-and-reasoning/analogy.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/ssc-cgl/general-intelligence-and-reasoning/analogy.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-018",
@@ -270,8 +287,9 @@
       "chapterSlug": "reading-comprehension",
       "title": "Reading Comprehension",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/ibps-po/english-language/reading-comprehension.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/ibps-po/english-language/reading-comprehension.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-019",
@@ -285,8 +303,9 @@
       "chapterSlug": "percentage",
       "title": "Percentage",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/rrb-ntpc/mathematics/percentage.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/rrb-ntpc/mathematics/percentage.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-020",
@@ -300,16 +319,17 @@
       "chapterSlug": "depreciation",
       "title": "Depreciation",
       "access": "study_100",
-      "status": "pending",
-      "outputPath": "content/notes/commerce-professional/ca-foundation/principles-and-practice-of-accounting/depreciation.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/commerce-professional/ca-foundation/principles-and-practice-of-accounting/depreciation.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-021",
       "priority": 1,
       "kind": "mock-test",
       "exam": "cbse",
-      "testSlug": "cbse-class-12-chemistry-sample",
-      "title": "CBSE Class 12 Chemistry — Sample Test 1",
+      "testSlug": "cbse-class-12-chemistry-mock-1",
+      "title": "CBSE Class 12 Chemistry — Mock Test 1",
       "durationMinutes": 20,
       "questionCount": 15,
       "marksPerQuestion": 1,
@@ -319,8 +339,9 @@
         "Solutions",
         "The Solid State"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/cbse/cbse-class-12-chemistry-sample.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/cbse/cbse-class-12-chemistry-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-022",
@@ -338,8 +359,9 @@
         "Electrostatics",
         "Current Electricity"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/wbchse/wbchse-physics-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/wbchse/wbchse-physics-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-023",
@@ -358,8 +380,9 @@
         "Chemical Bonding",
         "Quadratic Equations"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/jee-main/jee-main-mock-physics-chemistry-maths.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/jee-main/jee-main-mock-physics-chemistry-maths.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-024",
@@ -378,8 +401,9 @@
         "Reasoning",
         "Quantitative Reasoning"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/cuet-ug/cuet-ug-general-test-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/cuet-ug/cuet-ug-general-test-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-025",
@@ -398,8 +422,9 @@
         "Indian Economy",
         "Environment & Ecology"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/upsc-cse/upsc-cse-prelims-gs-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/upsc-cse/upsc-cse-prelims-gs-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-026",
@@ -418,8 +443,9 @@
         "Profit & Loss",
         "Simple Interest"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/ssc-cgl/ssc-cgl-quant-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/ssc-cgl/ssc-cgl-quant-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-027",
@@ -438,8 +464,9 @@
         "Seating Arrangement",
         "Syllogism"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/ibps-po/ibps-po-reasoning-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/ibps-po/ibps-po-reasoning-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-028",
@@ -458,8 +485,9 @@
         "Time & Work",
         "Averages"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/rrb-ntpc/rrb-ntpc-maths-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/rrb-ntpc/rrb-ntpc-maths-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-029",
@@ -477,8 +505,9 @@
         "Real Numbers",
         "Algebra"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/wbbse/wbbse-mathematics-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/wbbse/wbbse-mathematics-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-030",
@@ -496,8 +525,9 @@
         "Indian Contract Act",
         "Sale of Goods Act"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/ca-foundation/ca-foundation-business-law-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/ca-foundation/ca-foundation-business-law-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-031",

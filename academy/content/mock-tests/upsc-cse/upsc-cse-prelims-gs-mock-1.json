@@ -1,0 +1,273 @@
+{
+  "slug": "upsc-cse-prelims-gs-mock-1",
+  "examName": "UPSC CSE",
+  "title": "UPSC CSE Prelims GS — Mock 1",
+  "description": "20 MCQs across Polity, Economy, Geography and Environment, with UPSC-style negative marking of 0.33 per wrong answer.",
+  "durationMinutes": 60,
+  "marksPerQuestion": 2,
+  "negativeMarks": 0.33,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Indian Polity",
+      "question": "Fundamental Rights are contained in which Part of the Constitution?",
+      "options": [
+        "Part II",
+        "Part III",
+        "Part IV",
+        "Part V"
+      ],
+      "correctIndex": 1,
+      "explanation": "Part III of the Constitution, Articles 12 to 35, contains the Fundamental Rights."
+    },
+    {
+      "id": "q2",
+      "topic": "Indian Polity",
+      "question": "How many Fundamental Duties are listed in the Constitution?",
+      "options": [
+        "8",
+        "9",
+        "10",
+        "11"
+      ],
+      "correctIndex": 3,
+      "explanation": "Eleven Fundamental Duties were added by the 42nd Amendment, Article 51A."
+    },
+    {
+      "id": "q3",
+      "topic": "Indian Polity",
+      "question": "The minimum age to be elected a member of the Lok Sabha is",
+      "options": [
+        "18 years",
+        "21 years",
+        "25 years",
+        "30 years"
+      ],
+      "correctIndex": 2,
+      "explanation": "Article 84 sets 25 years as the minimum age for Lok Sabha membership. The minimum for the Rajya Sabha is 30."
+    },
+    {
+      "id": "q4",
+      "topic": "Indian Polity",
+      "question": "The term of the President of India is",
+      "options": [
+        "4 years",
+        "5 years",
+        "6 years",
+        "7 years"
+      ],
+      "correctIndex": 1,
+      "explanation": "The President holds office for five years from the date of entering office, under Article 56."
+    },
+    {
+      "id": "q5",
+      "topic": "Indian Polity",
+      "question": "The writ of habeas corpus is issued to",
+      "options": [
+        "Command a person to produce a detained person before a court",
+        "Transfer a case to a higher court",
+        "Stop an official from acting",
+        "Order a lower court to act"
+      ],
+      "correctIndex": 0,
+      "explanation": "Habeas corpus requires authorities to produce a detained person before a court and justify the detention."
+    },
+    {
+      "id": "q6",
+      "topic": "Indian Economy",
+      "question": "The repo rate is set by the",
+      "options": [
+        "Government of India",
+        "Reserve Bank of India",
+        "SEBI",
+        "NITI Aayog"
+      ],
+      "correctIndex": 1,
+      "explanation": "The RBI sets the repo rate under the monetary policy framework."
+    },
+    {
+      "id": "q7",
+      "topic": "Indian Economy",
+      "question": "The Goods and Services Tax (GST) was introduced in",
+      "options": [
+        "2014",
+        "2016",
+        "2017",
+        "2019"
+      ],
+      "correctIndex": 2,
+      "explanation": "GST came into effect on 1 July 2017."
+    },
+    {
+      "id": "q8",
+      "topic": "Indian Economy",
+      "question": "The First Five-Year Plan of India covered the period",
+      "options": [
+        "1947–52",
+        "1951–56",
+        "1956–61",
+        "1961–66"
+      ],
+      "correctIndex": 1,
+      "explanation": "The First Five-Year Plan ran from 1951 to 1956 and focused on agriculture and irrigation."
+    },
+    {
+      "id": "q9",
+      "topic": "Indian Economy",
+      "question": "The index used to measure retail inflation in India is the",
+      "options": [
+        "Wholesale Price Index",
+        "Consumer Price Index",
+        "Index of Industrial Production",
+        "GDP deflator"
+      ],
+      "correctIndex": 1,
+      "explanation": "India uses the Consumer Price Index (CPI) to measure retail inflation."
+    },
+    {
+      "id": "q10",
+      "topic": "Indian Economy",
+      "question": "The authority that issues currency notes in India is the",
+      "options": [
+        "State Bank of India",
+        "Reserve Bank of India",
+        "NABARD",
+        "SIDBI"
+      ],
+      "correctIndex": 1,
+      "explanation": "The RBI issues currency notes, except the one-rupee note, which is issued by the Ministry of Finance."
+    },
+    {
+      "id": "q11",
+      "topic": "Geography",
+      "question": "The longest river entirely within India is the",
+      "options": [
+        "Yamuna",
+        "Godavari",
+        "Ganga",
+        "Brahmaputra"
+      ],
+      "correctIndex": 2,
+      "explanation": "The Ganga is the longest river that flows entirely within India. The Brahmaputra is longer overall, but it flows partly through other countries."
+    },
+    {
+      "id": "q12",
+      "topic": "Geography",
+      "question": "The Tropic of Cancer passes through which Indian state?",
+      "options": [
+        "Tamil Nadu",
+        "Mizoram",
+        "Kerala",
+        "Goa"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Tropic of Cancer passes through Mizoram, along with Tripura, Gujarat and others."
+    },
+    {
+      "id": "q13",
+      "topic": "Geography",
+      "question": "The largest hot desert in India is the",
+      "options": [
+        "Gobi",
+        "Thar",
+        "Kalahari",
+        "Sahara"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Thar Desert in Rajasthan is the largest hot desert in India."
+    },
+    {
+      "id": "q14",
+      "topic": "Geography",
+      "question": "The highest peak in India, within its territory, is",
+      "options": [
+        "K2",
+        "Kangchenjunga",
+        "Nanda Devi",
+        "Anamudi"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kangchenjunga is the highest peak entirely within Indian territory. K2 lies in Pakistan-administered Kashmir."
+    },
+    {
+      "id": "q15",
+      "topic": "Geography",
+      "question": "Which monsoon provides the main rainfall for most of India?",
+      "options": [
+        "North-east monsoon",
+        "South-west monsoon",
+        "Retreating monsoon",
+        "Easterly monsoon"
+      ],
+      "correctIndex": 1,
+      "explanation": "The south-west monsoon, from June to September, supplies most of India's annual rainfall."
+    },
+    {
+      "id": "q16",
+      "topic": "Environment & Ecology",
+      "question": "The Ramsar Convention is an international agreement on",
+      "options": [
+        "Biodiversity",
+        "Wetlands",
+        "Climate change",
+        "Desertification"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Ramsar Convention, signed in 1971, provides a framework for conserving and using wetlands wisely."
+    },
+    {
+      "id": "q17",
+      "topic": "Environment & Ecology",
+      "question": "Project Tiger was launched in India in",
+      "options": [
+        "1960",
+        "1973",
+        "1985",
+        "1992"
+      ],
+      "correctIndex": 1,
+      "explanation": "Project Tiger was launched in 1973 to conserve tigers and their habitats."
+    },
+    {
+      "id": "q18",
+      "topic": "Environment & Ecology",
+      "question": "The Montreal Protocol is concerned with protecting the",
+      "options": [
+        "Ozone layer",
+        "Forests",
+        "Oceans",
+        "Glaciers"
+      ],
+      "correctIndex": 0,
+      "explanation": "The Montreal Protocol, 1987, phases out substances that deplete the ozone layer."
+    },
+    {
+      "id": "q19",
+      "topic": "Environment & Ecology",
+      "question": "Which of the following is a biosphere reserve in India?",
+      "options": [
+        "Nilgiri",
+        "Kaziranga",
+        "Sundarbans",
+        "Gir"
+      ],
+      "correctIndex": 0,
+      "explanation": "The Nilgiri Biosphere Reserve was among India's first biosphere reserves. Kaziranga and Gir are national parks or wildlife sanctuaries, and the Sundarbans is a tiger reserve and a World Heritage site."
+    },
+    {
+      "id": "q20",
+      "topic": "Environment & Ecology",
+      "question": "Jim Corbett National Park is notable as India's",
+      "options": [
+        "First tiger reserve",
+        "Largest desert",
+        "First marine park",
+        "Highest sanctuary"
+      ],
+      "correctIndex": 0,
+      "explanation": "Jim Corbett, established in 1936 as Hailey National Park, was India's first tiger reserve."
+    }
+  ]
+}

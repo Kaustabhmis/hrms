@@ -1,0 +1,55 @@
+---
+title: "Relations and Functions"
+exam: "CBSE"
+subject: "Mathematics"
+chapterNumber: 1
+access: "free"
+lastUpdated: "2026-12-11"
+---
+
+## Crisp Revision Notes
+
+- A **relation** $R$ from set $A$ to set $B$ is a subset of $A \times B$.
+- **Reflexive:** $(a,a) \in R$ for every $a$. **Symmetric:** $(a,b)\in R \Rightarrow (b,a)\in R$. **Transitive:** $(a,b),(b,c)\in R \Rightarrow (a,c)\in R$.
+- An **equivalence relation** is reflexive, symmetric and transitive. It splits the set into disjoint **equivalence classes**.
+- A **function** $f: A\to B$ assigns exactly one output to each input in $A$. The **domain** is $A$, the **codomain** is $B$, and the **range** is the set of actual outputs.
+- **One-one (injective):** $f(x) = f(y) \Rightarrow x = y$. **Onto (surjective):** every $b\in B$ has some $a$ with $f(a)=b$. A function that is both is a **bijection**.
+- A function has an **inverse** if and only if it is a bijection, and then $f^{-1}(f(x)) = x$.
+- **Composition:** $(f\circ g)(x) = f(g(x))$. Composition is generally not commutative.
+
+## Key Formulas
+
+| Concept | Test | Note |
+|---|---|---|
+| Reflexive | $(a,a)\in R$ for all $a$ | Diagonal of the relation matrix |
+| Symmetric | $(a,b)\in R \Rightarrow (b,a)\in R$ | Relation matrix is symmetric |
+| Transitive | $(a,b),(b,c)\in R \Rightarrow (a,c)\in R$ | Check every chain |
+| One-one | $f(x)=f(y)\Rightarrow x=y$ | Solve the equation $f(x)=f(y)$ |
+| Onto | Solve $f(x)=y$ for $x$ in the domain | Range equals the codomain |
+| Inverse of $f(x)=ax+b$ | $f^{-1}(x) = \dfrac{x-b}{a}$ | Exists when $a\neq0$ |
+
+## Solved Examples
+
+**Example 1 — Not transitive.** Let $R = \{(a,b): |a-b|\le1\}$ on $\mathbb{Z}$. Show that $R$ is reflexive and symmetric, but not transitive.
+
+*Solution.* $|a-a|=0\le1$, so $R$ is reflexive. $|a-b|=|b-a|$, so it is symmetric. Take $(1,2)$ and $(2,3)$: both lie in $R$. But $|1-3|=2>1$, so $(1,3)\notin R$. Hence $R$ is not transitive.
+
+**Example 2 — Equivalence relation.** Show that $a\,R\,b \iff (a-b)$ is divisible by $5$ is an equivalence relation on $\mathbb{Z}$.
+
+*Solution.* $a-a=0$ is divisible by $5$, so $R$ is reflexive. If $a-b$ is divisible by $5$, so is $b-a$. If $a-b$ and $b-c$ are both divisible by $5$, so is $a-c$. Hence $R$ is an equivalence relation. Its classes are the residues $0,1,2,3,4$ modulo $5$.
+
+**Example 3 — Bijection and inverse.** Let $f:\mathbb{R}\to\mathbb{R}$, $f(x) = 2x+3$. Show that $f$ is a bijection and find $f^{-1}$.
+
+*Solution.* If $f(x)=f(y)$ then $2x+3=2y+3$, so $x=y$: $f$ is one-one. For any real $y$, $x=\dfrac{y-3}{2}$ gives $f(x)=y$: $f$ is onto. The inverse is $f^{-1}(x) = \dfrac{x-3}{2}$.
+
+**Example 4 — Not one-one.** Let $f:\mathbb{N}\to\mathbb{N}$, $f(x)=x^2$. Is $f$ one-one? Is it onto?
+
+*Solution.* It is one-one, because $x^2=y^2$ with positive $x,y$ gives $x=y$. It is not onto, because $2\in\mathbb{N}$ has no square root in $\mathbb{N}$.
+
+**Example 5 — Composition.** Let $f(x)=x+1$ and $g(x)=2x$. Find $f\circ g$ and $g\circ f$.
+
+*Solution.* $(f\circ g)(x) = f(2x) = 2x+1$. $(g\circ f)(x) = g(x+1) = 2x+2$. The two differ, so composition is not commutative.
+
+## Practice
+
+Test yourself with the 10-question practice quiz below. Each answer comes with a full explanation.

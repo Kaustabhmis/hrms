@@ -1,0 +1,208 @@
+{
+  "slug": "wbchse-physics-mock-1",
+  "examName": "WBCHSE",
+  "title": "WBCHSE Physics — Mock Test 1",
+  "description": "15 MCQs on Electrostatics and Current Electricity, with no negative marking.",
+  "durationMinutes": 30,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Electrostatics",
+      "question": "The force between two charges of 1 C each placed 1 m apart in vacuum is",
+      "options": [
+        "9 × 10⁹ N",
+        "9 N",
+        "9 × 10⁻⁹ N",
+        "1 N"
+      ],
+      "correctIndex": 0,
+      "explanation": "$F = kq_1q_2/r^2 = 9\\times10^9\\times1\\times1/1 = 9\\times10^9$ N."
+    },
+    {
+      "id": "q2",
+      "topic": "Electrostatics",
+      "question": "The electric field due to a point charge varies with distance r as",
+      "options": [
+        "1/r",
+        "1/r²",
+        "r",
+        "constant"
+      ],
+      "correctIndex": 1,
+      "explanation": "For a point charge $E = kq/r^2$, so $E \\propto 1/r^2$."
+    },
+    {
+      "id": "q3",
+      "topic": "Electrostatics",
+      "question": "The work done in moving a charge along an equipotential surface is",
+      "options": [
+        "Zero",
+        "qV",
+        "qEd",
+        "Infinite"
+      ],
+      "correctIndex": 0,
+      "explanation": "On an equipotential surface $\\Delta V = 0$, so the work done is zero."
+    },
+    {
+      "id": "q4",
+      "topic": "Electrostatics",
+      "question": "The electric flux through a closed surface enclosing a charge of 2 μC is about",
+      "options": [
+        "2.26 × 10⁵ N m² C⁻¹",
+        "2.26 × 10⁻⁶ N m² C⁻¹",
+        "1.77 × 10⁻¹⁷ N m² C⁻¹",
+        "2 × 10⁻⁶ N m² C⁻¹"
+      ],
+      "correctIndex": 0,
+      "explanation": "$\\Phi = q/\\varepsilon_0 = 2\\times10^{-6}/8.85\\times10^{-12} \\approx 2.26\\times10^5$ N m² C⁻¹."
+    },
+    {
+      "id": "q5",
+      "topic": "Electrostatics",
+      "question": "The SI unit of capacitance is",
+      "options": [
+        "Coulomb per volt",
+        "Volt per coulomb",
+        "Joule per volt",
+        "Coulomb per second"
+      ],
+      "correctIndex": 0,
+      "explanation": "Capacitance $C = Q/V$, measured in farads, which is one coulomb per volt."
+    },
+    {
+      "id": "q6",
+      "topic": "Electrostatics",
+      "question": "Two capacitors of 3 μF and 6 μF are connected in series. The equivalent capacitance is",
+      "options": [
+        "2 μF",
+        "4.5 μF",
+        "9 μF",
+        "0.5 μF"
+      ],
+      "correctIndex": 0,
+      "explanation": "$1/C = 1/3 + 1/6 = 1/2$, so $C = 2$ μF."
+    },
+    {
+      "id": "q7",
+      "topic": "Electrostatics",
+      "question": "Inserting a dielectric of constant K between the plates of a capacitor",
+      "options": [
+        "Decreases its capacitance",
+        "Increases its capacitance by a factor K",
+        "Leaves it unchanged",
+        "Makes it zero"
+      ],
+      "correctIndex": 1,
+      "explanation": "The capacitance of a dielectric-filled capacitor is $K$ times the vacuum value."
+    },
+    {
+      "id": "q8",
+      "topic": "Current Electricity",
+      "question": "A current of 2 A flows through a resistance of 5 Ω. The potential difference is",
+      "options": [
+        "2.5 V",
+        "10 V",
+        "7 V",
+        "0.4 V"
+      ],
+      "correctIndex": 1,
+      "explanation": "$V = IR = 2\\times5 = 10$ V."
+    },
+    {
+      "id": "q9",
+      "topic": "Current Electricity",
+      "question": "The equivalent resistance of 3 Ω and 4 Ω in series is",
+      "options": [
+        "7 Ω",
+        "12 Ω",
+        "1.33 Ω",
+        "0.75 Ω"
+      ],
+      "correctIndex": 0,
+      "explanation": "Resistances in series add: $3 + 4 = 7$ Ω."
+    },
+    {
+      "id": "q10",
+      "topic": "Current Electricity",
+      "question": "The equivalent resistance of 6 Ω and 3 Ω in parallel is",
+      "options": [
+        "9 Ω",
+        "2 Ω",
+        "0.5 Ω",
+        "18 Ω"
+      ],
+      "correctIndex": 1,
+      "explanation": "$R = 6\\times3/(6+3) = 2$ Ω."
+    },
+    {
+      "id": "q11",
+      "topic": "Current Electricity",
+      "question": "The power dissipated when 2 A flows through a potential difference of 10 V is",
+      "options": [
+        "5 W",
+        "20 W",
+        "12 W",
+        "0.2 W"
+      ],
+      "correctIndex": 1,
+      "explanation": "$P = VI = 10\\times2 = 20$ W."
+    },
+    {
+      "id": "q12",
+      "topic": "Current Electricity",
+      "question": "The drift velocity of electrons in a conductor is directly proportional to",
+      "options": [
+        "The current",
+        "The temperature only",
+        "The resistance",
+        "The length of the conductor"
+      ],
+      "correctIndex": 0,
+      "explanation": "$v_d = I/(neA)$. For a fixed cross-section and electron density, $v_d \\propto I$."
+    },
+    {
+      "id": "q13",
+      "topic": "Current Electricity",
+      "question": "A cell of EMF 12 V and internal resistance 1 Ω is connected to a 5 Ω resistor. The current is",
+      "options": [
+        "2 A",
+        "12 A",
+        "2.4 A",
+        "0.2 A"
+      ],
+      "correctIndex": 0,
+      "explanation": "$I = \\mathcal{E}/(R+r) = 12/(5+1) = 2$ A."
+    },
+    {
+      "id": "q14",
+      "topic": "Current Electricity",
+      "question": "Kirchhoff's junction rule is based on conservation of",
+      "options": [
+        "Energy",
+        "Charge",
+        "Momentum",
+        "Mass"
+      ],
+      "correctIndex": 1,
+      "explanation": "No charge accumulates at a junction, so the total current in equals the total current out."
+    },
+    {
+      "id": "q15",
+      "topic": "Current Electricity",
+      "question": "A Wheatstone bridge is balanced when",
+      "options": [
+        "P/Q = R/S",
+        "P·Q = R·S",
+        "P + Q = R + S",
+        "P = Q"
+      ],
+      "correctIndex": 0,
+      "explanation": "The bridge is balanced when $P/Q = R/S$, and the galvanometer shows no current."
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+{
+  "slug": "ca-foundation-business-law-mock-1",
+  "examName": "CA Foundation",
+  "title": "CA Foundation Business Laws — Mock 1",
+  "description": "20 MCQs on the Indian Contract Act, 1872 and the Sale of Goods Act, 1930. No negative marking.",
+  "durationMinutes": 60,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Indian Contract Act",
+      "question": "Which of the following is NOT essential for a valid contract under the Indian Contract Act, 1872?",
+      "options": [
+        "Free consent",
+        "Lawful consideration",
+        "Stamp duty",
+        "Capacity of parties"
+      ],
+      "correctIndex": 2,
+      "explanation": "Stamp duty is a tax on documents and is not an essential element of contract validity. Free consent, lawful consideration and capacity are essential."
+    },
+    {
+      "id": "q2",
+      "topic": "Indian Contract Act",
+      "question": "An agreement made with a minor is",
+      "options": [
+        "Voidable",
+        "Void ab initio",
+        "Valid",
+        "Illegal"
+      ],
+      "correctIndex": 1,
+      "explanation": "A minor's agreement is void from the start under Indian law, because a minor lacks capacity to contract."
+    },
+    {
+      "id": "q3",
+      "topic": "Indian Contract Act",
+      "question": "Under the Indian Contract Act, consideration may be",
+      "options": [
+        "Past, present or future",
+        "Only present",
+        "Only future",
+        "Never past"
+      ],
+      "correctIndex": 0,
+      "explanation": "Consideration may be past, present or future, and past consideration is valid when given at the promisor's request."
+    },
+    {
+      "id": "q4",
+      "topic": "Indian Contract Act",
+      "question": "Acceptance by post is complete when",
+      "options": [
+        "It is received",
+        "It is posted",
+        "It is read",
+        "It is never complete"
+      ],
+      "correctIndex": 1,
+      "explanation": "Acceptance by post is complete as against the proposer when the letter is posted, not when it is received."
+    },
+    {
+      "id": "q5",
+      "topic": "Indian Contract Act",
+      "question": "A contract induced by coercion is",
+      "options": [
+        "Void",
+        "Voidable",
+        "Valid",
+        "Illegal"
+      ],
+      "correctIndex": 1,
+      "explanation": "A contract made under coercion is voidable at the option of the party whose consent was not free."
+    },
+    {
+      "id": "q6",
+      "topic": "Indian Contract Act",
+      "question": "An offer can be revoked",
+      "options": [
+        "Before it is accepted",
+        "After it is accepted",
+        "Never",
+        "Only in writing"
+      ],
+      "correctIndex": 0,
+      "explanation": "An offer may be revoked at any time before acceptance is communicated."
+    },
+    {
+      "id": "q7",
+      "topic": "Indian Contract Act",
+      "question": "A contingent contract is one that depends on",
+      "options": [
+        "A future uncertain event",
+        "A certain event",
+        "A past event",
+        "No event"
+      ],
+      "correctIndex": 0,
+      "explanation": "A contingent contract is contingent on the happening or non-happening of a future uncertain event."
+    },
+    {
+      "id": "q8",
+      "topic": "Indian Contract Act",
+      "question": "Consideration must move",
+      "options": [
+        "At the desire of the promisee",
+        "At the desire of the promisor",
+        "Without any request",
+        "By operation of law"
+      ],
+      "correctIndex": 1,
+      "explanation": "Under the Act, consideration must move at the desire of the promisor."
+    },
+    {
+      "id": "q9",
+      "topic": "Indian Contract Act",
+      "question": "An agreement obtained by undue influence is",
+      "options": [
+        "Void",
+        "Voidable",
+        "Valid",
+        "Illegal"
+      ],
+      "correctIndex": 1,
+      "explanation": "An agreement induced by undue influence is voidable at the option of the influenced party."
+    },
+    {
+      "id": "q10",
+      "topic": "Indian Contract Act",
+      "question": "An agreement in restraint of marriage is",
+      "options": [
+        "Valid",
+        "Void",
+        "Voidable",
+        "Enforceable"
+      ],
+      "correctIndex": 1,
+      "explanation": "Agreements in restraint of marriage are void under Section 26 of the Indian Contract Act, 1872."
+    },
+    {
+      "id": "q11",
+      "topic": "Sale of Goods Act",
+      "question": "A contract of sale is a contract for the transfer of property in goods for",
+      "options": [
+        "A price",
+        "A gift",
+        "A loan",
+        "A lease"
+      ],
+      "correctIndex": 0,
+      "explanation": "A sale is a transfer of property in goods from seller to buyer for a price."
+    },
+    {
+      "id": "q12",
+      "topic": "Sale of Goods Act",
+      "question": "Goods under the Sale of Goods Act means",
+      "options": [
+        "Money",
+        "Movable property",
+        "Immovable property",
+        "Services"
+      ],
+      "correctIndex": 1,
+      "explanation": "Goods are every kind of movable property, other than actionable claims and money."
+    },
+    {
+      "id": "q13",
+      "topic": "Sale of Goods Act",
+      "question": "A stipulation that is essential to the main purpose of a contract of sale is called a",
+      "options": [
+        "Warranty",
+        "Condition",
+        "Waiver",
+        "Discharge"
+      ],
+      "correctIndex": 1,
+      "explanation": "A condition is essential to the contract. Breach of a condition allows the buyer to repudiate the contract."
+    },
+    {
+      "id": "q14",
+      "topic": "Sale of Goods Act",
+      "question": "The principle 'caveat emptor' means",
+      "options": [
+        "Seller beware",
+        "Buyer beware",
+        "Price beware",
+        "Let the seller decide"
+      ],
+      "correctIndex": 1,
+      "explanation": "Caveat emptor means the buyer must examine goods before buying, as the seller is generally not responsible for defects, subject to exceptions."
+    },
+    {
+      "id": "q15",
+      "topic": "Sale of Goods Act",
+      "question": "An unpaid seller's lien is the right to",
+      "options": [
+        "Retain goods until the price is paid",
+        "Sell goods to anyone",
+        "Return goods",
+        "Insure goods"
+      ],
+      "correctIndex": 0,
+      "explanation": "An unpaid seller who is in possession can keep the goods until the price is paid, under the lien right."
+    },
+    {
+      "id": "q16",
+      "topic": "Sale of Goods Act",
+      "question": "In a sale, property in the goods passes to the buyer",
+      "options": [
+        "In the future",
+        "Immediately on the contract",
+        "Never",
+        "Only on delivery of an invoice"
+      ],
+      "correctIndex": 1,
+      "explanation": "In a sale, property passes when the contract is made, unless the parties agree otherwise. An agreement to sell transfers property at a later time."
+    },
+    {
+      "id": "q17",
+      "topic": "Sale of Goods Act",
+      "question": "The unpaid seller's right of stoppage in transit allows the seller to",
+      "options": [
+        "Stop goods in transit",
+        "Stop payment",
+        "Stop production",
+        "Stop the sale"
+      ],
+      "correctIndex": 0,
+      "explanation": "The seller may stop goods in transit when the buyer is insolvent and has not paid, and so regain possession."
+    },
+    {
+      "id": "q18",
+      "topic": "Sale of Goods Act",
+      "question": "A breach of warranty entitles the buyer to",
+      "options": [
+        "Repudiate the contract",
+        "Claim damages only",
+        "Rescind the contract",
+        "Specific performance"
+      ],
+      "correctIndex": 1,
+      "explanation": "A breach of warranty gives the buyer a right to damages, but not to reject the goods, unless the breach also amounts to a breach of condition."
+    },
+    {
+      "id": "q19",
+      "topic": "Sale of Goods Act",
+      "question": "The price under a contract of sale may be fixed",
+      "options": [
+        "Only by the seller",
+        "By agreement or by a method agreed in the contract",
+        "Only in cash",
+        "Only by market rates"
+      ],
+      "correctIndex": 1,
+      "explanation": "The price may be fixed by the contract, left to be determined in a manner agreed, or set by valuation."
+    },
+    {
+      "id": "q20",
+      "topic": "Indian Contract Act",
+      "question": "An agreement to do an act that is impossible from the start is",
+      "options": [
+        "Void",
+        "Voidable",
+        "Valid",
+        "Illegal"
+      ],
+      "correctIndex": 0,
+      "explanation": "An agreement to do an impossible act is void, because it cannot be performed and so creates no enforceable obligation."
+    }
+  ]
+}

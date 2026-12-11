@@ -1,0 +1,12 @@
+[
+  {"id": "q1", "topic": "Part and Whole", "question": "Wheel : Car :: Leaf : ?", "options": ["Tree", "Root", "Flower", "Fruit"], "correctIndex": 0, "explanation": "A wheel is a part of a car, and a leaf is a part of a tree."},
+  {"id": "q2", "topic": "Creator and Work", "question": "Novel : Writer :: Symphony : ?", "options": ["Musician", "Instrument", "Concert", "Orchestra"], "correctIndex": 0, "explanation": "A novel is created by a writer, and a symphony is composed by a musician."},
+  {"id": "q3", "topic": "Young and Adult", "question": "Puppy : Dog :: Lamb : ?", "options": ["Goat", "Sheep", "Calf", "Horse"], "correctIndex": 1, "explanation": "A puppy is a young dog, and a lamb is a young sheep."},
+  {"id": "q4", "topic": "Cause and Effect", "question": "Spark : Fire :: Seed : ?", "options": ["Soil", "Water", "Plant", "Sunlight"], "correctIndex": 2, "explanation": "A spark can start a fire, and a seed grows into a plant. The relation is the starting point to what it develops into."},
+  {"id": "q5", "topic": "Antonyms", "question": "Ancient : Modern :: Victory : ?", "options": ["Triumph", "Defeat", "Battle", "Win"], "correctIndex": 1, "explanation": "Ancient and modern are opposites, and victory and defeat are opposites."},
+  {"id": "q6", "topic": "Object and Function", "question": "Knife : Cut :: Pen : ?", "options": ["Paper", "Ink", "Write", "Desk"], "correctIndex": 2, "explanation": "A knife is used to cut, and a pen is used to write. The relation is object to its function."},
+  {"id": "q7", "topic": "Reversed Order Trap", "question": "Doctor : Hospital :: Teacher : ?", "options": ["Students", "School", "Lesson", "Class"], "correctIndex": 1, "explanation": "A doctor works in a hospital, so a teacher works in a school. Keeping the same order (person : workplace) is essential."},
+  {"id": "q8", "topic": "Place", "question": "Fish : Water :: Bird : ?", "options": ["Nest", "Air", "Feathers", "Tree"], "correctIndex": 1, "explanation": "A fish lives in water, and a bird lives in air."},
+  {"id": "q9", "topic": "Measurement", "question": "Thermometer : Temperature :: Speedometer : ?", "options": ["Distance", "Speed", "Time", "Weight"], "correctIndex": 1, "explanation": "A thermometer measures temperature, and a speedometer measures speed."},
+  {"id": "q10", "topic": "Synonyms", "question": "Brave : Courageous :: Quick : ?", "options": ["Slow", "Fast", "Tired", "Late"], "correctIndex": 1, "explanation": "Brave and courageous are synonyms, and quick and fast are synonyms."}
+]

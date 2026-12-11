@@ -1,0 +1,403 @@
+{
+  "slug": "rrb-ntpc-maths-mock-1",
+  "examName": "RRB NTPC",
+  "title": "RRB NTPC Mathematics — Mock 1",
+  "description": "30 MCQs on Percentage, Time & Work and Averages, with negative marking of 0.25 per wrong answer.",
+  "durationMinutes": 90,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0.25,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Percentage",
+      "question": "40% of 250 is",
+      "options": [
+        "80",
+        "100",
+        "120",
+        "150"
+      ],
+      "correctIndex": 1,
+      "explanation": "$0.40\\times250 = 100$."
+    },
+    {
+      "id": "q2",
+      "topic": "Percentage",
+      "question": "60 is 20% of",
+      "options": [
+        "250",
+        "300",
+        "320",
+        "350"
+      ],
+      "correctIndex": 1,
+      "explanation": "If $0.20x = 60$, then $x = 300$."
+    },
+    {
+      "id": "q3",
+      "topic": "Percentage",
+      "question": "50 increased by 20% becomes",
+      "options": [
+        "55",
+        "60",
+        "65",
+        "70"
+      ],
+      "correctIndex": 1,
+      "explanation": "$50\\times1.20 = 60$."
+    },
+    {
+      "id": "q4",
+      "topic": "Percentage",
+      "question": "80 decreased by 25% becomes",
+      "options": [
+        "50",
+        "60",
+        "65",
+        "70"
+      ],
+      "correctIndex": 1,
+      "explanation": "$80\\times0.75 = 60$."
+    },
+    {
+      "id": "q5",
+      "topic": "Percentage",
+      "question": "A value of 100 increases by 10% and then by 20%. The final value is",
+      "options": [
+        "120",
+        "125",
+        "132",
+        "140"
+      ],
+      "correctIndex": 2,
+      "explanation": "$100\\times1.10\\times1.20 = 132$."
+    },
+    {
+      "id": "q6",
+      "topic": "Percentage",
+      "question": "36 out of 48 as a percentage is",
+      "options": [
+        "70%",
+        "75%",
+        "80%",
+        "85%"
+      ],
+      "correctIndex": 1,
+      "explanation": "$36/48\\times100 = 75\\%$."
+    },
+    {
+      "id": "q7",
+      "topic": "Percentage",
+      "question": "A is 25% more than B. If B is 80, then A is",
+      "options": [
+        "90",
+        "100",
+        "105",
+        "110"
+      ],
+      "correctIndex": 1,
+      "explanation": "$80\\times1.25 = 100$."
+    },
+    {
+      "id": "q8",
+      "topic": "Percentage",
+      "question": "A student scores 45 out of 60. The percentage is",
+      "options": [
+        "60%",
+        "70%",
+        "75%",
+        "80%"
+      ],
+      "correctIndex": 2,
+      "explanation": "$45/60\\times100 = 75\\%$."
+    },
+    {
+      "id": "q9",
+      "topic": "Percentage",
+      "question": "A price of ₹250 rises by 10%. The new price is",
+      "options": [
+        "₹260",
+        "₹270",
+        "₹275",
+        "₹280"
+      ],
+      "correctIndex": 2,
+      "explanation": "$250\\times1.10 = ₹275$."
+    },
+    {
+      "id": "q10",
+      "topic": "Percentage",
+      "question": "18 is what percentage of 90?",
+      "options": [
+        "15%",
+        "18%",
+        "20%",
+        "25%"
+      ],
+      "correctIndex": 2,
+      "explanation": "$18/90\\times100 = 20\\%$."
+    },
+    {
+      "id": "q11",
+      "topic": "Time & Work",
+      "question": "A can do a work in 10 days and B in 15 days. Working together, they finish the work in",
+      "options": [
+        "5 days",
+        "6 days",
+        "7 days",
+        "8 days"
+      ],
+      "correctIndex": 1,
+      "explanation": "Combined rate $= 1/10 + 1/15 = 1/6$, so 6 days."
+    },
+    {
+      "id": "q12",
+      "topic": "Time & Work",
+      "question": "A can finish a work in 12 days. In 6 days, A completes what fraction of the work?",
+      "options": [
+        "1/2",
+        "1/3",
+        "2/3",
+        "1/4"
+      ],
+      "correctIndex": 0,
+      "explanation": "In 6 days, A completes $6/12 = 1/2$ of the work."
+    },
+    {
+      "id": "q13",
+      "topic": "Time & Work",
+      "question": "A takes 8 days and B takes 12 days to finish a work. Together, they take",
+      "options": [
+        "4.8 days",
+        "5 days",
+        "4 days",
+        "6 days"
+      ],
+      "correctIndex": 0,
+      "explanation": "Combined rate $= 1/8 + 1/12 = 5/24$, so the time is $24/5 = 4.8$ days."
+    },
+    {
+      "id": "q14",
+      "topic": "Time & Work",
+      "question": "A pipe fills a tank in 6 hours and another empties it in 12 hours. With both open, the tank fills in",
+      "options": [
+        "6 hours",
+        "8 hours",
+        "10 hours",
+        "12 hours"
+      ],
+      "correctIndex": 3,
+      "explanation": "Net rate $= 1/6 - 1/12 = 1/12$, so the tank fills in 12 hours."
+    },
+    {
+      "id": "q15",
+      "topic": "Time & Work",
+      "question": "10 men finish a work in 6 days. How many days will 15 men take?",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "Total man-days $= 10\\times6 = 60$. With 15 men, $60/15 = 4$ days."
+    },
+    {
+      "id": "q16",
+      "topic": "Time & Work",
+      "question": "A can do a work in 20 days and B in 30 days. Together they take",
+      "options": [
+        "10 days",
+        "12 days",
+        "15 days",
+        "18 days"
+      ],
+      "correctIndex": 1,
+      "explanation": "Combined rate $= 1/20 + 1/30 = 1/12$, so 12 days."
+    },
+    {
+      "id": "q17",
+      "topic": "Time & Work",
+      "question": "3 men can complete a work in 9 days. How many days do 9 men take?",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "Total man-days $= 27$. With 9 men, $27/9 = 3$ days."
+    },
+    {
+      "id": "q18",
+      "topic": "Time & Work",
+      "question": "A alone takes 15 days and A and B together take 10 days. How many days does B take alone?",
+      "options": [
+        "20",
+        "25",
+        "30",
+        "40"
+      ],
+      "correctIndex": 2,
+      "explanation": "B's rate $= 1/10 - 1/15 = 1/30$, so B takes 30 days."
+    },
+    {
+      "id": "q19",
+      "topic": "Time & Work",
+      "question": "A is twice as efficient as B. Together they finish a work in 14 days. B alone takes",
+      "options": [
+        "28 days",
+        "36 days",
+        "42 days",
+        "56 days"
+      ],
+      "correctIndex": 2,
+      "explanation": "If B takes $x$ days, A takes $x/2$. Then $1/x + 2/x = 3/x = 1/14$, so $x = 42$."
+    },
+    {
+      "id": "q20",
+      "topic": "Time & Work",
+      "question": "4 men can do a work in 10 days. In how many days can 5 men do it?",
+      "options": [
+        "6",
+        "8",
+        "9",
+        "10"
+      ],
+      "correctIndex": 1,
+      "explanation": "Total man-days $= 40$. With 5 men, $40/5 = 8$ days."
+    },
+    {
+      "id": "q21",
+      "topic": "Averages",
+      "question": "The average of 4, 8 and 12 is",
+      "options": [
+        "6",
+        "8",
+        "10",
+        "12"
+      ],
+      "correctIndex": 1,
+      "explanation": "$(4+8+12)/3 = 8$."
+    },
+    {
+      "id": "q22",
+      "topic": "Averages",
+      "question": "The average of 5 numbers is 20. Their sum is",
+      "options": [
+        "80",
+        "90",
+        "100",
+        "110"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sum $= 5\\times20 = 100$."
+    },
+    {
+      "id": "q23",
+      "topic": "Averages",
+      "question": "The average of the first 10 natural numbers is",
+      "options": [
+        "5",
+        "5.5",
+        "6",
+        "6.5"
+      ],
+      "correctIndex": 1,
+      "explanation": "$(1+10)/2 = 5.5$."
+    },
+    {
+      "id": "q24",
+      "topic": "Averages",
+      "question": "The average of 2, 4, 6, 8 and 10 is",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "correctIndex": 1,
+      "explanation": "$30/5 = 6$."
+    },
+    {
+      "id": "q25",
+      "topic": "Averages",
+      "question": "The average age of 3 people is 30. A fourth person joins and the new average is 33. The fourth person's age is",
+      "options": [
+        "36",
+        "40",
+        "42",
+        "45"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sum of four $= 4\\times33 = 132$. Fourth age $= 132 - 90 = 42$."
+    },
+    {
+      "id": "q26",
+      "topic": "Averages",
+      "question": "The average of 7 and 9 is",
+      "options": [
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "correctIndex": 1,
+      "explanation": "$(7+9)/2 = 8$."
+    },
+    {
+      "id": "q27",
+      "topic": "Averages",
+      "question": "The average of the first five odd numbers 1, 3, 5, 7 and 9 is",
+      "options": [
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "correctIndex": 1,
+      "explanation": "$25/5 = 5$."
+    },
+    {
+      "id": "q28",
+      "topic": "Averages",
+      "question": "A batsman's average over 5 innings is 40. He scores 50 in the sixth innings. His new average is",
+      "options": [
+        "41.67",
+        "40",
+        "42",
+        "45"
+      ],
+      "correctIndex": 0,
+      "explanation": "Total after 5 innings $= 200$. Adding 50 gives $250$ over 6 innings, so $250/6 \\approx 41.67$."
+    },
+    {
+      "id": "q29",
+      "topic": "Averages",
+      "question": "The average of 12, 15 and x is 14. The value of x is",
+      "options": [
+        "13",
+        "14",
+        "15",
+        "16"
+      ],
+      "correctIndex": 2,
+      "explanation": "$12 + 15 + x = 42$, so $x = 15$."
+    },
+    {
+      "id": "q30",
+      "topic": "Averages",
+      "question": "The average of 15, 25, 35 and 45 is",
+      "options": [
+        "25",
+        "28",
+        "30",
+        "32"
+      ],
+      "correctIndex": 2,
+      "explanation": "$120/4 = 30$."
+    }
+  ]
+}
