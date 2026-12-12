@@ -7,6 +7,15 @@ on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      batch_size:
+        description: "How many pending items to generate in this run (1-10)"
+        required: false
+        default: "3"
+      exam:
+        description: "Optional exam slug from the queue (for example upsc-nda). Leave empty for any exam."
+        required: false
+        default: ""
 
 concurrency:
   group: academy-auto-publish
@@ -48,7 +57,7 @@ jobs:
             You are the BISCS Academy content publisher. Follow /CLAUDE.md exactly. The app lives in academy/.
 
             TASK
-            1. Open academy/scripts/curriculum-queue.json. Select the first 3 items, in priority order (lowest priority number first, then file order), whose status is "pending".
+            1. Open academy/scripts/curriculum-queue.json. Select the first ${{ github.event.inputs.batch_size || 3 }} items, in priority order (lowest priority number first, then file order), whose status is "pending"${{ github.event.inputs.exam && format(" and whose exam is {0}", github.event.inputs.exam) || "" }}.
             2. For each selected item, create the content at its outputPath:
                - kind "notes": an MDX chapter at content/notes/[category]/[exam]/[subject]/[chapter].mdx with frontmatter title, exam, subject, chapterNumber, access ("free" for chapters 1-2, "study_100" for chapter 3 and later), and lastUpdated (today's date, YYYY-MM-DD, quoted). Body sections in this order: "## Crisp Revision Notes", "## Key Formulas" (KaTeX in $...$ or $$...$$; use \ce{...} for chemistry), "## Solved Examples" (exactly 5), and "## Practice" with one sentence pointing to the quiz. Also write the sibling file [chapter].quiz.json containing exactly 10 questions, each with id, topic, question, options (4 strings), correctIndex (0-3), and explanation.
                - kind "mock-test": a JSON file at content/mock-tests/[exam]/[testSlug].json with slug (equal to the file name), examName, title, description, durationMinutes, marksPerQuestion, negativeMarks (must be 0, 0.25, 0.33 or 1, as the item says), isSample false, topicLinks (only for topics that have a published notes chapter; otherwise omit), and exactly questionCount questions. Every question needs id, topic, question, options (4 strings), correctIndex (0-3), and explanation.
