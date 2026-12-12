@@ -1,0 +1,143 @@
+{
+  "slug": "ca-intermediate-mock-1",
+  "examName": "CA Intermediate",
+  "title": "CA Intermediate — Mock Test 1",
+  "description": "10 sample MCQs from Accounting Standards and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Standards",
+      "question": "Accounting standards in India are issued for the purpose of",
+      "options": [
+        "Tax planning",
+        "Uniform reporting",
+        "Avoiding audits",
+        "Fixing prices"
+      ],
+      "correctIndex": 1,
+      "explanation": "They provide a uniform basis for preparing financial statements."
+    },
+    {
+      "id": "q2",
+      "topic": "Inventory",
+      "question": "Inventory of ₹80,000 cost has an NRV of ₹75,000. It is valued at",
+      "options": [
+        "₹80,000",
+        "₹75,000",
+        "₹77,500",
+        "₹5,000"
+      ],
+      "correctIndex": 1,
+      "explanation": "Lower of cost (₹80,000) and NRV (₹75,000)."
+    },
+    {
+      "id": "q3",
+      "topic": "Accrual",
+      "question": "Interest of ₹2,000 earned but not received by year-end is",
+      "options": [
+        "Ignored",
+        "Recognised as income (accrued)",
+        "Recorded as an expense",
+        "Recorded as capital"
+      ],
+      "correctIndex": 1,
+      "explanation": "Income is recognised when earned under accrual accounting."
+    },
+    {
+      "id": "q4",
+      "topic": "Prepaid",
+      "question": "Rent of ₹12,000 paid in advance for the next year is",
+      "options": [
+        "Current expense",
+        "A prepaid expense (asset)",
+        "Income",
+        "Capital"
+      ],
+      "correctIndex": 1,
+      "explanation": "The amount relating to the next period is a prepaid asset."
+    },
+    {
+      "id": "q5",
+      "topic": "Depreciation",
+      "question": "Under straight-line depreciation, annual charge on cost ₹2,00,000, residual ₹20,000, life 6 years is",
+      "options": [
+        "₹30,000",
+        "₹33,333",
+        "₹36,667",
+        "₹20,000"
+      ],
+      "correctIndex": 0,
+      "explanation": "$(200000-20000)/6 = ₹30{,}000$."
+    },
+    {
+      "id": "q6",
+      "topic": "Assumptions",
+      "question": "Which is NOT one of the fundamental accounting assumptions in AS 1?",
+      "options": [
+        "Going concern",
+        "Consistency",
+        "Accrual",
+        "Materiality"
+      ],
+      "correctIndex": 3,
+      "explanation": "Materiality is a qualitative consideration, not one of the AS 1 fundamental assumptions."
+    },
+    {
+      "id": "q7",
+      "topic": "Ind AS",
+      "question": "Ind AS applies to",
+      "options": [
+        "All sole proprietors",
+        "Specified companies",
+        "Only government departments",
+        "Only banks"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ind AS applies to specified companies under the Companies Act."
+    },
+    {
+      "id": "q8",
+      "topic": "Policy change",
+      "question": "A change in accounting policy should be",
+      "options": [
+        "Hidden from users",
+        "Disclosed",
+        "Ignored",
+        "Applied only to tax"
+      ],
+      "correctIndex": 1,
+      "explanation": "Changes in accounting policies must be disclosed, with their effects where material."
+    },
+    {
+      "id": "q9",
+      "topic": "Income",
+      "question": "Under the accrual concept, income is recognised when",
+      "options": [
+        "Received in cash",
+        "Earned",
+        "Budgeted",
+        "Approved by the board"
+      ],
+      "correctIndex": 1,
+      "explanation": "Income is recognised when earned, not necessarily when cash is received."
+    },
+    {
+      "id": "q10",
+      "topic": "NRV",
+      "question": "Costs to complete and sell are deducted from",
+      "options": [
+        "Cost",
+        "Estimated selling price",
+        "Residual value",
+        "Capital"
+      ],
+      "correctIndex": 1,
+      "explanation": "NRV is estimated selling price less costs to complete and sell."
+    }
+  ]
+}

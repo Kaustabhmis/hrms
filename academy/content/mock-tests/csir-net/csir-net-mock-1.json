@@ -1,0 +1,208 @@
+{
+  "slug": "csir-net-mock-1",
+  "examName": "CSIR NET",
+  "title": "CSIR NET — Mock Test 1",
+  "description": "15 sample MCQs from Mathematical Logic and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 2,
+  "negativeMarks": 0.33,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Implication",
+      "question": "The implication $p\\to q$ is true when",
+      "options": [
+        "$p$ true, $q$ false",
+        "$p$ false",
+        "$q$ false",
+        "both are false only"
+      ],
+      "correctIndex": 1,
+      "explanation": "If $p$ is false, the implication is true."
+    },
+    {
+      "id": "q2",
+      "topic": "Contrapositive",
+      "question": "Which statement is the contrapositive of 'If $x>3$, then $x>2$'?",
+      "options": [
+        "If $x\\le2$, then $x\\le3$",
+        "If $x\\le3$, then $x\\le2$",
+        "If $x>2$, then $x>3$",
+        "If $x\\ge3$, then $x\\ge2$"
+      ],
+      "correctIndex": 0,
+      "explanation": "The contrapositive of $p\\to q$ is $\\neg q\\to\\neg p$: $\\neg(x>2)\\to\\neg(x>3)$, that is $x\\le2\\to x\\le3$."
+    },
+    {
+      "id": "q3",
+      "topic": "Quantifiers",
+      "question": "The negation of 'there exists $x$ with $P(x)$' is",
+      "options": [
+        "$\\forall x\\,\\neg P(x)$",
+        "$\\exists x\\,\\neg P(x)$",
+        "$\\forall x\\,P(x)$",
+        "$\\neg\\exists x\\,\\neg P(x)$"
+      ],
+      "correctIndex": 0,
+      "explanation": "$\\neg\\exists x\\,P(x)\\equiv\\forall x\\,\\neg P(x)$."
+    },
+    {
+      "id": "q4",
+      "topic": "Logic",
+      "question": "The formula $(p\\to q)\\wedge p$ implies",
+      "options": [
+        "$\\neg q$",
+        "$q$",
+        "$p\\vee q$",
+        "$\\neg p$"
+      ],
+      "correctIndex": 1,
+      "explanation": "Modus ponens: from $p\\to q$ and $p$, conclude $q$."
+    },
+    {
+      "id": "q5",
+      "topic": "Sets",
+      "question": "The set of all integers is countable.",
+      "options": [
+        "True",
+        "False",
+        "Undefined",
+        "Only if finite"
+      ],
+      "correctIndex": 0,
+      "explanation": "The integers can be listed in a sequence, so they are countably infinite."
+    },
+    {
+      "id": "q6",
+      "topic": "Sets",
+      "question": "The real numbers form a set that is",
+      "options": [
+        "Countable",
+        "Uncountable",
+        "Finite",
+        "Empty"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cantor's diagonal argument shows the reals are uncountable."
+    },
+    {
+      "id": "q7",
+      "topic": "Functions",
+      "question": "A function $f:A\\to B$ is onto if",
+      "options": [
+        "Every $a$ maps to a distinct $b$",
+        "Every $b\\in B$ has a preimage",
+        "$A$ is empty",
+        "$B$ is empty"
+      ],
+      "correctIndex": 1,
+      "explanation": "Surjectivity means every element of the codomain is hit."
+    },
+    {
+      "id": "q8",
+      "topic": "Groups",
+      "question": "The identity element of the group of integers under addition is",
+      "options": [
+        "0",
+        "1",
+        "−1",
+        "Undefined"
+      ],
+      "correctIndex": 0,
+      "explanation": "$a+0=a$ for every integer $a$."
+    },
+    {
+      "id": "q9",
+      "topic": "Matrices",
+      "question": "The determinant of the identity matrix $I_2$ is",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "−1"
+      ],
+      "correctIndex": 1,
+      "explanation": "The product of its diagonal entries, $1\\cdot1$, is 1."
+    },
+    {
+      "id": "q10",
+      "topic": "Propositions",
+      "question": "Which is a proposition?",
+      "options": [
+        "Close the door",
+        "$2+2=5$",
+        "What time is it?",
+        "Good morning"
+      ],
+      "correctIndex": 1,
+      "explanation": "A proposition has a truth value. $2+2=5$ is false, so it is a proposition."
+    },
+    {
+      "id": "q11",
+      "topic": "Connectives",
+      "question": "$p\\wedge q$ is true when",
+      "options": [
+        "Both $p$ and $q$ are true",
+        "Either is true",
+        "Both are false",
+        "Neither is true"
+      ],
+      "correctIndex": 0,
+      "explanation": "Conjunction requires both parts to be true."
+    },
+    {
+      "id": "q12",
+      "topic": "Connectives",
+      "question": "$p\\vee q$ is false when",
+      "options": [
+        "Both are true",
+        "Both are false",
+        "Exactly one is true",
+        "$p$ is true"
+      ],
+      "correctIndex": 1,
+      "explanation": "Disjunction is false only when both parts are false."
+    },
+    {
+      "id": "q13",
+      "topic": "Quantifiers",
+      "question": "The statement $\\forall x\\in\\mathbb{N},\\ x+1>x$ is",
+      "options": [
+        "False",
+        "True",
+        "Undefined",
+        "Contingent"
+      ],
+      "correctIndex": 1,
+      "explanation": "For every natural number $x$, $x+1>x$ holds."
+    },
+    {
+      "id": "q14",
+      "topic": "Logic",
+      "question": "Modus tollens infers from $p\\to q$ and $\\neg q$ that",
+      "options": [
+        "$p$",
+        "$\\neg p$",
+        "$q$",
+        "$\\neg q$"
+      ],
+      "correctIndex": 1,
+      "explanation": "If $p$ implied $q$ and $q$ is false, then $p$ must be false."
+    },
+    {
+      "id": "q15",
+      "topic": "Sets",
+      "question": "The power set of $\\{a,b\\}$ has how many elements?",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "8"
+      ],
+      "correctIndex": 2,
+      "explanation": "A two-element set has $2^2=4$ subsets."
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+{
+  "slug": "cma-mock-1",
+  "examName": "CMA",
+  "title": "CMA — Mock Test 1",
+  "description": "15 sample MCQs from Introduction to Cost Accounting and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Prime cost",
+      "question": "Prime cost of a firm with direct material ₹40,000, direct labour ₹25,000 and direct expenses ₹5,000 is",
+      "options": [
+        "₹60,000",
+        "₹70,000",
+        "₹65,000",
+        "₹80,000"
+      ],
+      "correctIndex": 1,
+      "explanation": "$40000+25000+5000 = 70000$."
+    },
+    {
+      "id": "q2",
+      "topic": "Factory cost",
+      "question": "Factory cost with prime cost ₹70,000 and factory overheads ₹15,000 is",
+      "options": [
+        "₹55,000",
+        "₹85,000",
+        "₹70,000",
+        "₹15,000"
+      ],
+      "correctIndex": 1,
+      "explanation": "$70000+15000 = 85000$."
+    },
+    {
+      "id": "q3",
+      "topic": "Cost of production",
+      "question": "Cost of production with factory cost ₹85,000 and office overheads ₹5,000 is",
+      "options": [
+        "₹80,000",
+        "₹85,000",
+        "₹90,000",
+        "₹100,000"
+      ],
+      "correctIndex": 2,
+      "explanation": "$85000+5000 = 90000$."
+    },
+    {
+      "id": "q4",
+      "topic": "Total cost",
+      "question": "Total cost with cost of production ₹90,000 and selling overheads ₹10,000 is",
+      "options": [
+        "₹80,000",
+        "₹90,000",
+        "₹100,000",
+        "₹110,000"
+      ],
+      "correctIndex": 2,
+      "explanation": "$90000+10000 = 100000$."
+    },
+    {
+      "id": "q5",
+      "topic": "Direct labour",
+      "question": "Wages paid to workers who make the product are",
+      "options": [
+        "Direct labour",
+        "Factory overhead",
+        "Office overhead",
+        "Selling expense"
+      ],
+      "correctIndex": 0,
+      "explanation": "They are directly traceable to the product."
+    },
+    {
+      "id": "q6",
+      "topic": "Indirect cost",
+      "question": "Depreciation of a factory building is an",
+      "options": [
+        "Indirect cost",
+        "Direct material",
+        "Direct labour",
+        "Prime cost"
+      ],
+      "correctIndex": 0,
+      "explanation": "It cannot be traced to a unit and is an overhead."
+    },
+    {
+      "id": "q7",
+      "topic": "Cost centre",
+      "question": "A department of a factory that incurs costs is an example of a",
+      "options": [
+        "Cost unit",
+        "Cost centre",
+        "Profit centre only",
+        "Balance sheet item"
+      ],
+      "correctIndex": 1,
+      "explanation": "A department is a cost centre."
+    },
+    {
+      "id": "q8",
+      "topic": "Element",
+      "question": "Salary of the office manager is which element?",
+      "options": [
+        "Material",
+        "Office overhead (expense)",
+        "Direct labour",
+        "Direct material"
+      ],
+      "correctIndex": 1,
+      "explanation": "It is an administrative overhead, not a direct cost."
+    },
+    {
+      "id": "q9",
+      "topic": "Cost",
+      "question": "Sunk cost is a cost that",
+      "options": [
+        "Has already been incurred and cannot be recovered",
+        "Will be incurred in future",
+        "Is always variable",
+        "Is always direct"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sunk costs cannot be recovered and should not affect future decisions."
+    },
+    {
+      "id": "q10",
+      "topic": "Unit",
+      "question": "The cost per unit is calculated as",
+      "options": [
+        "Total cost divided by units produced",
+        "Total cost times units",
+        "Selling price minus cost",
+        "Units divided by cost"
+      ],
+      "correctIndex": 0,
+      "explanation": "Cost per unit equals total cost divided by number of units."
+    },
+    {
+      "id": "q11",
+      "topic": "Overheads",
+      "question": "Selling and distribution overheads are added in calculating",
+      "options": [
+        "Prime cost",
+        "Total cost",
+        "Factory cost",
+        "Direct material"
+      ],
+      "correctIndex": 1,
+      "explanation": "They are added after cost of production to give total cost."
+    },
+    {
+      "id": "q12",
+      "topic": "Material",
+      "question": "Raw material consumed in production is classified as",
+      "options": [
+        "Direct material",
+        "Indirect labour",
+        "Office overhead",
+        "Profit"
+      ],
+      "correctIndex": 0,
+      "explanation": "Raw materials that go into the product are direct materials."
+    },
+    {
+      "id": "q13",
+      "topic": "Labour",
+      "question": "Wages paid to a factory supervisor are",
+      "options": [
+        "Direct labour",
+        "Indirect labour (factory overhead)",
+        "Prime cost",
+        "Selling overhead"
+      ],
+      "correctIndex": 1,
+      "explanation": "Supervisors are indirect labour, which is a factory overhead."
+    },
+    {
+      "id": "q14",
+      "topic": "Cost accounting",
+      "question": "Cost accounting is mainly used for",
+      "options": [
+        "Tax filing only",
+        "Decision making and control",
+        "Auditing only",
+        "Share issue"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cost accounting supports pricing, control and decisions."
+    },
+    {
+      "id": "q15",
+      "topic": "Expenses",
+      "question": "Royalty paid per unit produced is a",
+      "options": [
+        "Direct expense",
+        "Office overhead",
+        "Capital cost",
+        "Selling overhead only"
+      ],
+      "correctIndex": 0,
+      "explanation": "A royalty that varies with output is a direct expense."
+    }
+  ]
+}

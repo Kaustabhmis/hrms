@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Cell theory",
+    "question": "The basic unit of life is the",
+    "options": [
+      "Atom",
+      "Cell",
+      "Tissue",
+      "Organ"
+    ],
+    "correctIndex": 1,
+    "explanation": "The cell is the basic structural and functional unit of life."
+  },
+  {
+    "id": "q2",
+    "topic": "Prokaryotes",
+    "question": "Prokaryotic cells lack a",
+    "options": [
+      "Cell membrane",
+      "Nucleus with a membrane",
+      "Cytoplasm",
+      "Ribosome"
+    ],
+    "correctIndex": 1,
+    "explanation": "Prokaryotes have no membrane-bound nucleus."
+  },
+  {
+    "id": "q3",
+    "topic": "Cell wall",
+    "question": "The plant cell wall is mainly made of",
+    "options": [
+      "Chitin",
+      "Cellulose",
+      "Peptidoglycan",
+      "Keratin"
+    ],
+    "correctIndex": 1,
+    "explanation": "Plant cell walls are made of cellulose."
+  },
+  {
+    "id": "q4",
+    "topic": "Mitochondria",
+    "question": "Mitochondria are the site of",
+    "options": [
+      "Photosynthesis",
+      "Aerobic respiration",
+      "Protein synthesis",
+      "Fermentation only"
+    ],
+    "correctIndex": 1,
+    "explanation": "Mitochondria carry out aerobic respiration."
+  },
+  {
+    "id": "q5",
+    "topic": "Chloroplasts",
+    "question": "Chloroplasts contain the pigment",
+    "options": [
+      "Haemoglobin",
+      "Chlorophyll",
+      "Melanin",
+      "Keratin"
+    ],
+    "correctIndex": 1,
+    "explanation": "Chlorophyll absorbs light for photosynthesis."
+  },
+  {
+    "id": "q6",
+    "topic": "Ribosomes",
+    "question": "Ribosomes of prokaryotes are of which size?",
+    "options": [
+      "70S",
+      "80S",
+      "60S",
+      "50S only"
+    ],
+    "correctIndex": 0,
+    "explanation": "Prokaryotes have 70S ribosomes."
+  },
+  {
+    "id": "q7",
+    "topic": "Ribosomes",
+    "question": "Protein synthesis takes place on",
+    "options": [
+      "Mitochondria",
+      "Ribosomes",
+      "Vacuoles",
+      "Lysosomes"
+    ],
+    "correctIndex": 1,
+    "explanation": "Translation of mRNA into protein occurs on ribosomes."
+  },
+  {
+    "id": "q8",
+    "topic": "Cell theory",
+    "question": "The cell theory was contributed to by",
+    "options": [
+      "Schleiden and Schwann",
+      "Darwin only",
+      "Mendel only",
+      "Pasteur only"
+    ],
+    "correctIndex": 0,
+    "explanation": "Schleiden and Schwann formulated the cell theory, with later contributions from Virchow."
+  },
+  {
+    "id": "q9",
+    "topic": "Eukaryotes",
+    "question": "Which of the following is a eukaryote?",
+    "options": [
+      "E. coli",
+      "Amoeba",
+      "Cyanobacteria",
+      "Mycoplasma"
+    ],
+    "correctIndex": 1,
+    "explanation": "Amoeba has a membrane-bound nucleus, so it is a eukaryote."
+  },
+  {
+    "id": "q10",
+    "topic": "Animal cells",
+    "question": "Animal cells lack",
+    "options": [
+      "A nucleus",
+      "A cell wall",
+      "Mitochondria",
+      "Ribosomes"
+    ],
+    "correctIndex": 1,
+    "explanation": "Animal cells have no rigid cell wall."
+  }
+]

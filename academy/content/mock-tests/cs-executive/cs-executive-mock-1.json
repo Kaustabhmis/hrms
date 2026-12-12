@@ -1,0 +1,143 @@
+{
+  "slug": "cs-executive-mock-1",
+  "examName": "CS Executive",
+  "title": "CS Executive — Mock Test 1",
+  "description": "10 sample MCQs from Incorporation of a Company and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Members",
+      "question": "A private company has a maximum membership of",
+      "options": [
+        "50",
+        "100",
+        "200",
+        "No limit"
+      ],
+      "correctIndex": 2,
+      "explanation": "Private companies are limited to 200 members, excluding present and former employees."
+    },
+    {
+      "id": "q2",
+      "topic": "Public company",
+      "question": "Which of the following is true of a public company?",
+      "options": [
+        "Maximum 50 members",
+        "Minimum 7 members",
+        "Minimum 2 members",
+        "Cannot issue shares"
+      ],
+      "correctIndex": 1,
+      "explanation": "A public company must have at least seven members."
+    },
+    {
+      "id": "q3",
+      "topic": "Directors",
+      "question": "A private company must have at least",
+      "options": [
+        "1 director",
+        "2 directors",
+        "3 directors",
+        "5 directors"
+      ],
+      "correctIndex": 1,
+      "explanation": "Section 149 requires two directors for a private company."
+    },
+    {
+      "id": "q4",
+      "topic": "MoA",
+      "question": "The MoA contains the",
+      "options": [
+        "Internal rules",
+        "Objects clause",
+        "Board minutes",
+        "Annual accounts"
+      ],
+      "correctIndex": 1,
+      "explanation": "The objects clause is in the MoA."
+    },
+    {
+      "id": "q5",
+      "topic": "AoA",
+      "question": "The AoA is primarily concerned with",
+      "options": [
+        "External liabilities",
+        "Internal management",
+        "Taxation",
+        "Auditing"
+      ],
+      "correctIndex": 1,
+      "explanation": "Articles set out internal management and the rights of members."
+    },
+    {
+      "id": "q6",
+      "topic": "Ultra vires",
+      "question": "A contract beyond a company's objects is",
+      "options": [
+        "Voidable",
+        "Void",
+        "Valid",
+        "Enforceable by directors"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ultra vires contracts are void."
+    },
+    {
+      "id": "q7",
+      "topic": "Doctrine",
+      "question": "The doctrine of constructive notice applies to",
+      "options": [
+        "Members' personal affairs",
+        "Documents filed with the Registrar",
+        "Directors' homes",
+        "Employees' pay"
+      ],
+      "correctIndex": 1,
+      "explanation": "Outsiders are deemed to know the public documents filed with the Registrar."
+    },
+    {
+      "id": "q8",
+      "topic": "Incorporation",
+      "question": "Incorporation gives a company",
+      "options": [
+        "No legal status",
+        "A separate legal identity",
+        "Partnership status",
+        "Trust status"
+      ],
+      "correctIndex": 1,
+      "explanation": "Incorporation creates a separate legal person."
+    },
+    {
+      "id": "q9",
+      "topic": "Public offer",
+      "question": "A private company is prohibited from",
+      "options": [
+        "Having members",
+        "Inviting the public to subscribe for shares",
+        "Having directors",
+        "Holding meetings"
+      ],
+      "correctIndex": 1,
+      "explanation": "Private companies cannot invite the public to subscribe for their shares."
+    },
+    {
+      "id": "q10",
+      "topic": "Certificate date",
+      "question": "The company comes into existence on the date shown in the",
+      "options": [
+        "Board minutes",
+        "Certificate of Incorporation",
+        "Prospectus",
+        "Balance sheet"
+      ],
+      "correctIndex": 1,
+      "explanation": "The certificate states the date from which the company exists."
+    }
+  ]
+}

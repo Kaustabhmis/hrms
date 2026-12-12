@@ -1,0 +1,208 @@
+{
+  "slug": "upsc-nda-mock-1",
+  "examName": "UPSC NDA",
+  "title": "UPSC NDA — Mock Test 1",
+  "description": "15 sample MCQs from Sets and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 2.5,
+  "negativeMarks": 0.33,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Sets",
+      "question": "If $A=\\{2,4,6,8\\}$ and $B=\\{4,8,12\\}$, then $A\\cap B$ is",
+      "options": [
+        "$\\{4,8\\}$",
+        "$\\{2,6\\}$",
+        "$\\{12\\}$",
+        "$\\emptyset$"
+      ],
+      "correctIndex": 0,
+      "explanation": "The common elements are 4 and 8."
+    },
+    {
+      "id": "q2",
+      "topic": "Sets",
+      "question": "The number of proper subsets of $\\{1,2,3\\}$ is",
+      "options": [
+        "6",
+        "7",
+        "8",
+        "3"
+      ],
+      "correctIndex": 1,
+      "explanation": "There are $2^3=8$ subsets, and $8-1=7$ proper subsets."
+    },
+    {
+      "id": "q3",
+      "topic": "Algebra",
+      "question": "The roots of $x^2-5x+6=0$ are",
+      "options": [
+        "2 and 3",
+        "-2 and -3",
+        "1 and 6",
+        "-1 and -6"
+      ],
+      "correctIndex": 0,
+      "explanation": "$x^2-5x+6=(x-2)(x-3)$."
+    },
+    {
+      "id": "q4",
+      "topic": "Trigonometry",
+      "question": "The value of $\\sin 30^\\circ$ is",
+      "options": [
+        "$\\tfrac12$",
+        "$\\tfrac{\\sqrt3}{2}$",
+        "1",
+        "0"
+      ],
+      "correctIndex": 0,
+      "explanation": "$\\sin 30^\\circ = \\tfrac12$."
+    },
+    {
+      "id": "q5",
+      "topic": "Trigonometry",
+      "question": "The value of $\\cos 60^\\circ$ is",
+      "options": [
+        "$\\tfrac12$",
+        "$\\tfrac{\\sqrt3}{2}$",
+        "0",
+        "1"
+      ],
+      "correctIndex": 0,
+      "explanation": "$\\cos 60^\\circ = \\tfrac12$."
+    },
+    {
+      "id": "q6",
+      "topic": "Algebra",
+      "question": "If $2x+5=13$, then $x$ equals",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "$2x=8$, so $x=4$."
+    },
+    {
+      "id": "q7",
+      "topic": "Progressions",
+      "question": "The 10th term of an AP with first term 3 and common difference 4 is",
+      "options": [
+        "39",
+        "35",
+        "43",
+        "31"
+      ],
+      "correctIndex": 0,
+      "explanation": "$a_{10}=3+9\\times4=39$."
+    },
+    {
+      "id": "q8",
+      "topic": "Trigonometry",
+      "question": "The value of $\\tan 45^\\circ$ is",
+      "options": [
+        "0",
+        "1",
+        "$\\sqrt3$",
+        "Undefined"
+      ],
+      "correctIndex": 1,
+      "explanation": "$\\tan 45^\\circ = 1$."
+    },
+    {
+      "id": "q9",
+      "topic": "Modulus",
+      "question": "The solutions of $|x-2|=5$ are",
+      "options": [
+        "$x=7$ or $x=-3$",
+        "$x=7$ only",
+        "$x=-7$ or $x=3$",
+        "$x=5$"
+      ],
+      "correctIndex": 0,
+      "explanation": "$x-2=5$ gives $x=7$, and $x-2=-5$ gives $x=-3$."
+    },
+    {
+      "id": "q10",
+      "topic": "Geometry",
+      "question": "The area of a circle of radius 7 cm (taking $\\pi=\\tfrac{22}{7}$) is",
+      "options": [
+        "44 cm²",
+        "154 cm²",
+        "308 cm²",
+        "49 cm²"
+      ],
+      "correctIndex": 1,
+      "explanation": "$\\pi r^2=\\tfrac{22}{7}\\times49=154$ cm²."
+    },
+    {
+      "id": "q11",
+      "topic": "Sets",
+      "question": "If $A$ has 3 elements, $B$ has 4 and they are disjoint, then $n(A\\cup B)$ is",
+      "options": [
+        "7",
+        "12",
+        "1",
+        "4"
+      ],
+      "correctIndex": 0,
+      "explanation": "Disjoint sets: $3+4=7$."
+    },
+    {
+      "id": "q12",
+      "topic": "Number",
+      "question": "The LCM of 4 and 6 is",
+      "options": [
+        "2",
+        "12",
+        "24",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "$4=2^2$ and $6=2\\times3$, so the LCM is $2^2\\times3=12$."
+    },
+    {
+      "id": "q13",
+      "topic": "Trigonometry",
+      "question": "The identity $\\sin^2\\theta+\\cos^2\\theta$ equals",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "$\\sin\\theta$"
+      ],
+      "correctIndex": 1,
+      "explanation": "This is the Pythagorean identity."
+    },
+    {
+      "id": "q14",
+      "topic": "Probability",
+      "question": "The probability of getting a head when a fair coin is tossed is",
+      "options": [
+        "$\\tfrac14$",
+        "$\\tfrac12$",
+        "1",
+        "0"
+      ],
+      "correctIndex": 1,
+      "explanation": "One head out of two equally likely outcomes."
+    },
+    {
+      "id": "q15",
+      "topic": "Algebra",
+      "question": "The expansion of $(a+b)^2$ is",
+      "options": [
+        "$a^2+b^2$",
+        "$a^2+2ab+b^2$",
+        "$a^2+ab+b^2$",
+        "$2a^2+2b^2$"
+      ],
+      "correctIndex": 1,
+      "explanation": "This is the standard binomial expansion."
+    }
+  ]
+}

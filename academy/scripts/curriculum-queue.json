@@ -923,11 +923,12 @@
       "subject": "anatomy",
       "subjectTitle": "Anatomy",
       "chapterNumber": 1,
-      "chapterSlug": "anatomy-chapter-1",
-      "title": "Anatomy: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "introduction-to-anatomy",
+      "title": "Introduction to Anatomy",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/engineering-medical/neet-pg/anatomy/anatomy-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/engineering-medical/neet-pg/anatomy/introduction-to-anatomy.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-054",
@@ -936,8 +937,8 @@
       "exam": "neet-pg",
       "testSlug": "neet-pg-mock-1",
       "title": "NEET PG — Mock Test 1",
-      "durationMinutes": 60,
-      "questionCount": 20,
+      "durationMinutes": 20,
+      "questionCount": 15,
       "marksPerQuestion": 4,
       "negativeMarks": 1,
       "isSample": false,
@@ -946,8 +947,9 @@
         "Physiology",
         "Biochemistry"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/neet-pg/neet-pg-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/neet-pg/neet-pg-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-055",
@@ -1308,11 +1310,12 @@
       "subject": "quantitative-aptitude",
       "subjectTitle": "Quantitative Aptitude",
       "chapterNumber": 1,
-      "chapterSlug": "quantitative-aptitude-chapter-1",
-      "title": "Quantitative Aptitude: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "number-systems",
+      "title": "Number Systems",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/cuet-management-law/cat/quantitative-aptitude/quantitative-aptitude-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/cuet-management-law/cat/quantitative-aptitude/number-systems.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-076",
@@ -1321,9 +1324,9 @@
       "exam": "cat",
       "testSlug": "cat-mock-1",
       "title": "CAT — Mock Test 1",
-      "durationMinutes": 60,
-      "questionCount": 20,
-      "marksPerQuestion": 4,
+      "durationMinutes": 20,
+      "questionCount": 15,
+      "marksPerQuestion": 3,
       "negativeMarks": 1,
       "isSample": false,
       "topics": [
@@ -1331,8 +1334,9 @@
         "Verbal Ability",
         "Data Interpretation & Logical Reasoning"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/cat/cat-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/cat/cat-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-077",
@@ -1763,11 +1767,12 @@
       "subject": "biology",
       "subjectTitle": "Biology",
       "chapterNumber": 1,
-      "chapterSlug": "biology-chapter-1",
-      "title": "Biology: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "cell-the-unit-of-life",
+      "title": "Cell: The Unit of Life",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/design-hospitality-agriculture/icar-aieea/biology/biology-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/design-hospitality-agriculture/icar-aieea/biology/cell-the-unit-of-life.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-102",
@@ -1776,8 +1781,8 @@
       "exam": "icar-aieea",
       "testSlug": "icar-aieea-mock-1",
       "title": "ICAR AIEEA — Mock Test 1",
-      "durationMinutes": 60,
-      "questionCount": 20,
+      "durationMinutes": 20,
+      "questionCount": 15,
       "marksPerQuestion": 4,
       "negativeMarks": 1,
       "isSample": false,
@@ -1786,8 +1791,9 @@
         "Physics",
         "Chemistry"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/icar-aieea/icar-aieea-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/icar-aieea/icar-aieea-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-103",
@@ -1798,11 +1804,12 @@
       "subject": "mathematics",
       "subjectTitle": "Mathematics",
       "chapterNumber": 1,
-      "chapterSlug": "mathematics-chapter-1",
-      "title": "Mathematics: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "sets",
+      "title": "Sets",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/upsc-nda/mathematics/mathematics-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/upsc-nda/mathematics/sets.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-104",
@@ -1811,17 +1818,18 @@
       "exam": "upsc-nda",
       "testSlug": "upsc-nda-mock-1",
       "title": "UPSC NDA — Mock Test 1",
-      "durationMinutes": 45,
-      "questionCount": 20,
-      "marksPerQuestion": 1,
+      "durationMinutes": 20,
+      "questionCount": 15,
+      "marksPerQuestion": 2.5,
       "negativeMarks": 0.33,
       "isSample": false,
       "topics": [
         "Mathematics",
         "General Ability Test"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/upsc-nda/upsc-nda-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/upsc-nda/upsc-nda-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-105",
@@ -2637,11 +2645,12 @@
       "subject": "child-development-and-pedagogy",
       "subjectTitle": "Child Development & Pedagogy",
       "chapterNumber": 1,
-      "chapterSlug": "child-development-and-pedagogy-chapter-1",
-      "title": "Child Development & Pedagogy: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "concept-of-development",
+      "title": "Concept of Development",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/ctet/child-development-and-pedagogy/child-development-and-pedagogy-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/ctet/child-development-and-pedagogy/concept-of-development.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-152",
@@ -2650,8 +2659,8 @@
       "exam": "ctet",
       "testSlug": "ctet-mock-1",
       "title": "CTET — Mock Test 1",
-      "durationMinutes": 45,
-      "questionCount": 20,
+      "durationMinutes": 20,
+      "questionCount": 15,
       "marksPerQuestion": 1,
       "negativeMarks": 0,
       "isSample": false,
@@ -2660,8 +2669,9 @@
         "Language I & II",
         "Mathematics"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/ctet/ctet-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/ctet/ctet-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-153",
@@ -2707,11 +2717,12 @@
       "subject": "general-science",
       "subjectTitle": "General Science",
       "chapterNumber": 1,
-      "chapterSlug": "general-science-chapter-1",
-      "title": "General Science: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "matter",
+      "title": "Matter",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/agniveer/general-science/general-science-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/agniveer/general-science/matter.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-156",
@@ -2720,8 +2731,8 @@
       "exam": "agniveer",
       "testSlug": "agniveer-mock-1",
       "title": "Agniveer — Mock Test 1",
-      "durationMinutes": 45,
-      "questionCount": 20,
+      "durationMinutes": 20,
+      "questionCount": 15,
       "marksPerQuestion": 1,
       "negativeMarks": 0.25,
       "isSample": false,
@@ -2730,8 +2741,9 @@
         "Mathematics",
         "General Knowledge"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/agniveer/agniveer-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/agniveer/agniveer-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-157",
@@ -2742,11 +2754,12 @@
       "subject": "mathematical-sciences",
       "subjectTitle": "Mathematical Sciences",
       "chapterNumber": 1,
-      "chapterSlug": "mathematical-sciences-chapter-1",
-      "title": "Mathematical Sciences: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "mathematical-logic",
+      "title": "Mathematical Logic",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/govt-defence-psu/csir-net/mathematical-sciences/mathematical-sciences-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/govt-defence-psu/csir-net/mathematical-sciences/mathematical-logic.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-158",
@@ -2755,9 +2768,9 @@
       "exam": "csir-net",
       "testSlug": "csir-net-mock-1",
       "title": "CSIR NET — Mock Test 1",
-      "durationMinutes": 45,
-      "questionCount": 20,
-      "marksPerQuestion": 1,
+      "durationMinutes": 20,
+      "questionCount": 15,
+      "marksPerQuestion": 2,
       "negativeMarks": 0.33,
       "isSample": false,
       "topics": [
@@ -2765,8 +2778,9 @@
         "Physical Sciences",
         "Chemical Sciences"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/csir-net/csir-net-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/csir-net/csir-net-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-159",
@@ -2812,11 +2826,12 @@
       "subject": "accounting",
       "subjectTitle": "Accounting",
       "chapterNumber": 1,
-      "chapterSlug": "accounting-chapter-1",
-      "title": "Accounting: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "accounting-standards",
+      "title": "Accounting Standards",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/commerce-professional/ca-intermediate/accounting/accounting-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/commerce-professional/ca-intermediate/accounting/accounting-standards.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-162",
@@ -2825,8 +2840,8 @@
       "exam": "ca-intermediate",
       "testSlug": "ca-intermediate-mock-1",
       "title": "CA Intermediate — Mock Test 1",
-      "durationMinutes": 45,
-      "questionCount": 20,
+      "durationMinutes": 20,
+      "questionCount": 10,
       "marksPerQuestion": 1,
       "negativeMarks": 0,
       "isSample": false,
@@ -2835,8 +2850,9 @@
         "Corporate & Other Laws",
         "Cost & Management Accounting"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/ca-intermediate/ca-intermediate-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/ca-intermediate/ca-intermediate-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-163",
@@ -2882,11 +2898,12 @@
       "subject": "company-law",
       "subjectTitle": "Company Law",
       "chapterNumber": 1,
-      "chapterSlug": "company-law-chapter-1",
-      "title": "Company Law: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "incorporation-of-a-company",
+      "title": "Incorporation of a Company",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/commerce-professional/cs-executive/company-law/company-law-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/commerce-professional/cs-executive/company-law/incorporation-of-a-company.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-166",
@@ -2895,8 +2912,8 @@
       "exam": "cs-executive",
       "testSlug": "cs-executive-mock-1",
       "title": "CS Executive — Mock Test 1",
-      "durationMinutes": 45,
-      "questionCount": 20,
+      "durationMinutes": 20,
+      "questionCount": 10,
       "marksPerQuestion": 1,
       "negativeMarks": 0,
       "isSample": false,
@@ -2905,8 +2922,9 @@
         "Securities Laws & Capital Markets",
         "Economic, Business & Commercial Laws"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/cs-executive/cs-executive-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/cs-executive/cs-executive-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-167",
@@ -2917,11 +2935,12 @@
       "subject": "fundamentals-of-financial-and-cost-accounting",
       "subjectTitle": "Fundamentals of Financial & Cost Accounting",
       "chapterNumber": 1,
-      "chapterSlug": "fundamentals-of-financial-and-cost-accounting-chapter-1",
-      "title": "Fundamentals of Financial & Cost Accounting: Chapter 1 (first unit of the official syllabus)",
+      "chapterSlug": "introduction-to-cost-accounting",
+      "title": "Introduction to Cost Accounting",
       "access": "free",
-      "status": "pending",
-      "outputPath": "content/notes/commerce-professional/cma/fundamentals-of-financial-and-cost-accounting/fundamentals-of-financial-and-cost-accounting-chapter-1.mdx"
+      "status": "in_progress",
+      "outputPath": "content/notes/commerce-professional/cma/fundamentals-of-financial-and-cost-accounting/introduction-to-cost-accounting.mdx",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     },
     {
       "id": "q-168",
@@ -2930,8 +2949,8 @@
       "exam": "cma",
       "testSlug": "cma-mock-1",
       "title": "CMA — Mock Test 1",
-      "durationMinutes": 45,
-      "questionCount": 20,
+      "durationMinutes": 20,
+      "questionCount": 15,
       "marksPerQuestion": 1,
       "negativeMarks": 0,
       "isSample": false,
@@ -2940,8 +2959,9 @@
         "Business Laws & Ethics",
         "Business Mathematics & Statistics"
       ],
-      "status": "pending",
-      "outputPath": "content/mock-tests/cma/cma-mock-1.json"
+      "status": "in_progress",
+      "outputPath": "content/mock-tests/cma/cma-mock-1.json",
+      "reviewStatus": "generated; awaiting review on claude/academy-content-review"
     }
   ],
   "generatedNote": "Items for remaining exams: one free notes chapter (first subject, chapter 1) and one mock test each. Chapter slugs are placeholders; the generator should keep outputPath in sync with the real chapter title. Marks per question should follow each exam official pattern."

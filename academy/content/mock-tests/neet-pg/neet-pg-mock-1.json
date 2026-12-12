@@ -1,0 +1,208 @@
+{
+  "slug": "neet-pg-mock-1",
+  "examName": "NEET PG",
+  "title": "NEET PG — Mock Test 1",
+  "description": "15 sample MCQs from Introduction to Anatomy and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 4,
+  "negativeMarks": 1,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Position",
+      "question": "All directions in anatomy are described relative to the",
+      "options": [
+        "Position of the observer",
+        "Anatomical position",
+        "Bed position",
+        "Seated position"
+      ],
+      "correctIndex": 1,
+      "explanation": "Anatomical position is the standard reference."
+    },
+    {
+      "id": "q2",
+      "topic": "Planes",
+      "question": "The plane that divides the body into equal left and right halves is the",
+      "options": [
+        "Coronal plane",
+        "Median plane",
+        "Transverse plane",
+        "Oblique plane"
+      ],
+      "correctIndex": 1,
+      "explanation": "The median (midsagittal) plane is the exact left-right division."
+    },
+    {
+      "id": "q3",
+      "topic": "Directions",
+      "question": "Medial means",
+      "options": [
+        "Towards the midline",
+        "Away from the midline",
+        "Above",
+        "Below"
+      ],
+      "correctIndex": 0,
+      "explanation": "Medial is closer to the midline of the body."
+    },
+    {
+      "id": "q4",
+      "topic": "Directions",
+      "question": "Superior means",
+      "options": [
+        "Above",
+        "Below",
+        "In front",
+        "Behind"
+      ],
+      "correctIndex": 0,
+      "explanation": "Superior is above, toward the head."
+    },
+    {
+      "id": "q5",
+      "topic": "Directions",
+      "question": "The nose is ___ to the eyes",
+      "options": [
+        "Inferior",
+        "Superior",
+        "Posterior",
+        "Lateral"
+      ],
+      "correctIndex": 0,
+      "explanation": "The nose is below the eyes, so it is inferior to them."
+    },
+    {
+      "id": "q6",
+      "topic": "Cavities",
+      "question": "The heart lies in the",
+      "options": [
+        "Abdominal cavity",
+        "Thoracic cavity",
+        "Pelvic cavity",
+        "Cranial cavity"
+      ],
+      "correctIndex": 1,
+      "explanation": "The heart is in the thoracic cavity, between the lungs."
+    },
+    {
+      "id": "q7",
+      "topic": "Cavities",
+      "question": "The brain is contained in the",
+      "options": [
+        "Cranial cavity",
+        "Thoracic cavity",
+        "Vertebral canal",
+        "Pelvic cavity"
+      ],
+      "correctIndex": 0,
+      "explanation": "The cranial cavity houses the brain."
+    },
+    {
+      "id": "q8",
+      "topic": "Bones",
+      "question": "The number of bones in a newborn baby is approximately",
+      "options": [
+        "206",
+        "270",
+        "300",
+        "150"
+      ],
+      "correctIndex": 1,
+      "explanation": "Newborns have about 270 bones, which fuse as the child grows."
+    },
+    {
+      "id": "q9",
+      "topic": "Bones",
+      "question": "The bone that forms the upper arm is the",
+      "options": [
+        "Radius",
+        "Ulna",
+        "Humerus",
+        "Femur"
+      ],
+      "correctIndex": 2,
+      "explanation": "The humerus is the upper arm bone."
+    },
+    {
+      "id": "q10",
+      "topic": "Joints",
+      "question": "A joint allowing movement in many directions is a",
+      "options": [
+        "Ball and socket joint",
+        "Hinge joint",
+        "Fixed joint",
+        "Pivot joint"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ball-and-socket joints, such as the shoulder, allow movement in many directions."
+    },
+    {
+      "id": "q11",
+      "topic": "Muscles",
+      "question": "The muscle that is the main muscle of respiration is the",
+      "options": [
+        "Diaphragm",
+        "Biceps",
+        "Quadriceps",
+        "Trapezius"
+      ],
+      "correctIndex": 0,
+      "explanation": "The diaphragm is the main muscle of breathing."
+    },
+    {
+      "id": "q12",
+      "topic": "Planes",
+      "question": "The coronal plane is also known as the",
+      "options": [
+        "Axial plane",
+        "Frontal plane",
+        "Median plane",
+        "Oblique plane"
+      ],
+      "correctIndex": 1,
+      "explanation": "Coronal and frontal planes are the same."
+    },
+    {
+      "id": "q13",
+      "topic": "Directions",
+      "question": "The thumb is ___ to the little finger in anatomical position",
+      "options": [
+        "Medial",
+        "Lateral",
+        "Distal",
+        "Posterior"
+      ],
+      "correctIndex": 1,
+      "explanation": "The thumb is lateral, further from the midline of the body."
+    },
+    {
+      "id": "q14",
+      "topic": "Bones",
+      "question": "Which bone forms the bridge of the nose?",
+      "options": [
+        "Nasal bone",
+        "Sternum",
+        "Clavicle",
+        "Scapula"
+      ],
+      "correctIndex": 0,
+      "explanation": "The paired nasal bones form the bridge of the nose."
+    },
+    {
+      "id": "q15",
+      "topic": "Cavities",
+      "question": "The stomach lies in the",
+      "options": [
+        "Thoracic cavity",
+        "Abdominal cavity",
+        "Cranial cavity",
+        "Pelvic cavity"
+      ],
+      "correctIndex": 1,
+      "explanation": "The stomach is in the abdominal cavity."
+    }
+  ]
+}

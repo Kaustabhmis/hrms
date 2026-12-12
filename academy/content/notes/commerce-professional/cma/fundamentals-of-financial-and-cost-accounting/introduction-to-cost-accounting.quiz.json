@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Cost",
+    "question": "Cost is the monetary value of",
+    "options": [
+      "Profit",
+      "Resources sacrificed to achieve an objective",
+      "Capital only",
+      "Sales"
+    ],
+    "correctIndex": 1,
+    "explanation": "Cost measures the resources used or foregone."
+  },
+  {
+    "id": "q2",
+    "topic": "Cost unit",
+    "question": "A cost unit is",
+    "options": [
+      "A location where costs are charged",
+      "The unit of output for which cost is measured",
+      "A type of overhead",
+      "A measure of profit"
+    ],
+    "correctIndex": 1,
+    "explanation": "A cost unit is the unit of product or service costed, such as one tonne."
+  },
+  {
+    "id": "q3",
+    "topic": "Cost centre",
+    "question": "A cost centre is",
+    "options": [
+      "The unit of output",
+      "A location or function to which costs are charged",
+      "A type of material",
+      "A form of revenue"
+    ],
+    "correctIndex": 1,
+    "explanation": "Cost centres collect costs for control and analysis."
+  },
+  {
+    "id": "q4",
+    "topic": "Prime cost",
+    "question": "Prime cost comprises",
+    "options": [
+      "Direct material, direct labour and direct expenses",
+      "Overheads only",
+      "Selling costs only",
+      "Profit"
+    ],
+    "correctIndex": 0,
+    "explanation": "Prime cost is all direct costs."
+  },
+  {
+    "id": "q5",
+    "topic": "Elements",
+    "question": "The three elements of cost are",
+    "options": [
+      "Material, labour and expenses",
+      "Fixed, variable and semi-variable",
+      "Cash, bank and debtors",
+      "Sales, profit and loss"
+    ],
+    "correctIndex": 0,
+    "explanation": "Material, labour and expenses are the three elements."
+  },
+  {
+    "id": "q6",
+    "topic": "Factory cost",
+    "question": "Factory cost equals",
+    "options": [
+      "Prime cost plus factory overheads",
+      "Prime cost only",
+      "Total cost less profit",
+      "Cost of production plus selling costs"
+    ],
+    "correctIndex": 0,
+    "explanation": "Factory cost adds factory overheads to prime cost."
+  },
+  {
+    "id": "q7",
+    "topic": "Cost of production",
+    "question": "Cost of production is factory cost plus",
+    "options": [
+      "Selling overheads",
+      "Office and administration overheads",
+      "Profit",
+      "Interest on loans only"
+    ],
+    "correctIndex": 1,
+    "explanation": "Office overheads are added at this stage."
+  },
+  {
+    "id": "q8",
+    "topic": "Total cost",
+    "question": "Total cost includes",
+    "options": [
+      "Only prime cost",
+      "Cost of production plus selling and distribution overheads",
+      "Only factory cost",
+      "Revenue"
+    ],
+    "correctIndex": 1,
+    "explanation": "Selling and distribution overheads complete the total cost."
+  },
+  {
+    "id": "q9",
+    "topic": "Direct cost",
+    "question": "A direct cost is one that",
+    "options": [
+      "Cannot be traced to a unit",
+      "Can be traced to a cost unit",
+      "Is always fixed",
+      "Is always an overhead"
+    ],
+    "correctIndex": 1,
+    "explanation": "Direct costs are traceable to the cost unit."
+  },
+  {
+    "id": "q10",
+    "topic": "Overheads",
+    "question": "Factory rent is generally a",
+    "options": [
+      "Direct material",
+      "Factory overhead (indirect cost)",
+      "Direct labour",
+      "Profit"
+    ],
+    "correctIndex": 1,
+    "explanation": "Rent of the factory is an indirect production cost."
+  }
+]

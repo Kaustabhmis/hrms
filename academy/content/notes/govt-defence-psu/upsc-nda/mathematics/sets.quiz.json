@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Intersection",
+    "question": "If $A=\\{1,2,3\\}$ and $B=\\{2,3,4\\}$, then $A\\cap B$ is",
+    "options": [
+      "$\\{2,3\\}$",
+      "$\\{1,4\\}$",
+      "$\\{1,2,3,4\\}$",
+      "$\\emptyset$"
+    ],
+    "correctIndex": 0,
+    "explanation": "The elements common to both sets are 2 and 3."
+  },
+  {
+    "id": "q2",
+    "topic": "Union count",
+    "question": "If $n(A)=5$, $n(B)=7$ and $n(A\\cap B)=2$, then $n(A\\cup B)$ is",
+    "options": [
+      "10",
+      "12",
+      "9",
+      "14"
+    ],
+    "correctIndex": 0,
+    "explanation": "$5+7-2=10$."
+  },
+  {
+    "id": "q3",
+    "topic": "Subsets",
+    "question": "The number of subsets of a set with four elements is",
+    "options": [
+      "8",
+      "12",
+      "16",
+      "4"
+    ],
+    "correctIndex": 2,
+    "explanation": "A set with $n$ elements has $2^n$ subsets, so $2^4=16$."
+  },
+  {
+    "id": "q4",
+    "topic": "Empty set",
+    "question": "The power set of the empty set has how many elements?",
+    "options": [
+      "0",
+      "1",
+      "2",
+      "Infinitely many"
+    ],
+    "correctIndex": 1,
+    "explanation": "The power set of $\\emptyset$ is $\\{\\emptyset\\}$, which has one element."
+  },
+  {
+    "id": "q5",
+    "topic": "Difference",
+    "question": "If $A=\\{1,2,3,4,5\\}$ and $B=\\{4,5,6\\}$, then $A-B$ is",
+    "options": [
+      "$\\{1,2,3\\}$",
+      "$\\{4,5\\}$",
+      "$\\{6\\}$",
+      "$\\{1,2,3,4,5,6\\}$"
+    ],
+    "correctIndex": 0,
+    "explanation": "$A-B$ keeps the elements of $A$ not in $B$: 1, 2 and 3."
+  },
+  {
+    "id": "q6",
+    "topic": "Counting",
+    "question": "In a group, 30 people drink tea, 20 drink coffee and 10 drink both. The number who drink at least one is",
+    "options": [
+      "40",
+      "50",
+      "30",
+      "60"
+    ],
+    "correctIndex": 0,
+    "explanation": "Using $n(A\\cup B)=n(A)+n(B)-n(A\\cap B)=30+20-10=40$."
+  },
+  {
+    "id": "q7",
+    "topic": "Subset and union",
+    "question": "If $A\\subset B$, then $A\\cup B$ equals",
+    "options": [
+      "$A$",
+      "$B$",
+      "$A\\cap B$",
+      "$U$"
+    ],
+    "correctIndex": 1,
+    "explanation": "Every element of $A$ is already in $B$, so the union is $B$."
+  },
+  {
+    "id": "q8",
+    "topic": "De Morgan",
+    "question": "The complement of $A\\cup B$ equals",
+    "options": [
+      "$A'\\cup B'$",
+      "$A'\\cap B'$",
+      "$A\\cap B$",
+      "$A\\cup B$"
+    ],
+    "correctIndex": 1,
+    "explanation": "De Morgan's law: $(A\\cup B)'=A'\\cap B'$."
+  },
+  {
+    "id": "q9",
+    "topic": "Disjoint sets",
+    "question": "If $A$ and $B$ are disjoint, then $A\\cap B$ is",
+    "options": [
+      "$A$",
+      "$B$",
+      "$\\emptyset$",
+      "$U$"
+    ],
+    "correctIndex": 2,
+    "explanation": "Disjoint sets have no common element, so their intersection is empty."
+  },
+  {
+    "id": "q10",
+    "topic": "Power set",
+    "question": "If $n(\\mathcal{P}(A))=32$, then $n(A)$ is",
+    "options": [
+      "4",
+      "5",
+      "6",
+      "32"
+    ],
+    "correctIndex": 1,
+    "explanation": "$2^n=32$ gives $n=5$."
+  }
+]

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Divisibility",
+    "question": "Which number is divisible by 3?",
+    "options": [
+      "124",
+      "213",
+      "305",
+      "418"
+    ],
+    "correctIndex": 1,
+    "explanation": "$2+1+3=6$ is divisible by 3."
+  },
+  {
+    "id": "q2",
+    "topic": "Divisibility",
+    "question": "A number is divisible by 9 if",
+    "options": [
+      "Its last digit is 9",
+      "Its digit sum is divisible by 9",
+      "It ends in 0",
+      "It is even"
+    ],
+    "correctIndex": 1,
+    "explanation": "The digit-sum rule applies to 9."
+  },
+  {
+    "id": "q3",
+    "topic": "Divisibility",
+    "question": "A number is divisible by 11 if",
+    "options": [
+      "Its digit sum is divisible by 11",
+      "Its alternating digit sum is divisible by 11",
+      "It ends in 1",
+      "It is prime"
+    ],
+    "correctIndex": 1,
+    "explanation": "The rule uses the alternating sum of digits."
+  },
+  {
+    "id": "q4",
+    "topic": "HCF and LCM",
+    "question": "HCF of 8 and 12 is",
+    "options": [
+      "2",
+      "4",
+      "6",
+      "24"
+    ],
+    "correctIndex": 1,
+    "explanation": "$8=2^3$ and $12=2^2\\times3$. HCF $=2^2=4$."
+  },
+  {
+    "id": "q5",
+    "topic": "HCF and LCM",
+    "question": "LCM of 8 and 12 is",
+    "options": [
+      "24",
+      "48",
+      "96",
+      "4"
+    ],
+    "correctIndex": 0,
+    "explanation": "$\\text{LCM}=2^3\\times3=24$."
+  },
+  {
+    "id": "q6",
+    "topic": "Remainder",
+    "question": "The remainder when $5^3$ is divided by 7 is",
+    "options": [
+      "4",
+      "5",
+      "6",
+      "1"
+    ],
+    "correctIndex": 2,
+    "explanation": "$5^3 = 125 = 7\\times17 + 6$, so the remainder is 6."
+  },
+  {
+    "id": "q7",
+    "topic": "Divisors",
+    "question": "The number of divisors of 36 is",
+    "options": [
+      "6",
+      "8",
+      "9",
+      "12"
+    ],
+    "correctIndex": 2,
+    "explanation": "$36=2^2\\times3^2$ gives $(2+1)(2+1)=9$ divisors."
+  },
+  {
+    "id": "q8",
+    "topic": "Units digit",
+    "question": "The units digit of $2^5$ is",
+    "options": [
+      "2",
+      "4",
+      "8",
+      "6"
+    ],
+    "correctIndex": 0,
+    "explanation": "The units digits of powers of 2 cycle 2, 4, 8, 6. Since $5\\bmod4=1$, the units digit is 2, and indeed $2^5=32$."
+  },
+  {
+    "id": "q9",
+    "topic": "Prime",
+    "question": "Which of the following is prime?",
+    "options": [
+      "51",
+      "57",
+      "61",
+      "63"
+    ],
+    "correctIndex": 2,
+    "explanation": "61 has no divisors other than 1 and itself."
+  },
+  {
+    "id": "q10",
+    "topic": "Even and odd",
+    "question": "The sum of two odd numbers is always",
+    "options": [
+      "Odd",
+      "Even",
+      "Prime",
+      "Zero"
+    ],
+    "correctIndex": 1,
+    "explanation": "Odd plus odd is even."
+  }
+]

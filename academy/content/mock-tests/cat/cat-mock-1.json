@@ -1,0 +1,208 @@
+{
+  "slug": "cat-mock-1",
+  "examName": "CAT",
+  "title": "CAT — Mock Test 1",
+  "description": "15 sample MCQs from Number Systems and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 3,
+  "negativeMarks": 1,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Remainder",
+      "question": "The remainder when $7^{100}$ is divided by 6 is",
+      "options": [
+        "1",
+        "5",
+        "0",
+        "2"
+      ],
+      "correctIndex": 0,
+      "explanation": "$7\\equiv1 \\pmod 6$, so $7^{100}\\equiv1$."
+    },
+    {
+      "id": "q2",
+      "topic": "HCF",
+      "question": "The HCF of 24 and 36 is",
+      "options": [
+        "6",
+        "12",
+        "8",
+        "4"
+      ],
+      "correctIndex": 1,
+      "explanation": "$24=2^3\\times3$, $36=2^2\\times3^2$. HCF $=2^2\\times3=12$."
+    },
+    {
+      "id": "q3",
+      "topic": "LCM",
+      "question": "The LCM of 15 and 20 is",
+      "options": [
+        "60",
+        "100",
+        "30",
+        "300"
+      ],
+      "correctIndex": 0,
+      "explanation": "$15=3\\times5$, $20=2^2\\times5$. LCM $=2^2\\times3\\times5=60$."
+    },
+    {
+      "id": "q4",
+      "topic": "Divisors",
+      "question": "The number of divisors of 72 is",
+      "options": [
+        "10",
+        "12",
+        "8",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "$72=2^3\\times3^2$ gives $4\\times3=12$."
+    },
+    {
+      "id": "q5",
+      "topic": "Units digit",
+      "question": "The units digit of $3^{4}$ is",
+      "options": [
+        "3",
+        "9",
+        "1",
+        "7"
+      ],
+      "correctIndex": 2,
+      "explanation": "$3^4=81$, units digit 1."
+    },
+    {
+      "id": "q6",
+      "topic": "Units digit",
+      "question": "The units digit of $7^{3}$ is",
+      "options": [
+        "7",
+        "3",
+        "9",
+        "1"
+      ],
+      "correctIndex": 1,
+      "explanation": "$7^3=343$, units digit 3."
+    },
+    {
+      "id": "q7",
+      "topic": "Divisibility",
+      "question": "The number 4,128 is divisible by",
+      "options": [
+        "3 but not 4",
+        "4 but not 3",
+        "Both 3 and 4",
+        "Neither"
+      ],
+      "correctIndex": 2,
+      "explanation": "The last two digits 28 are divisible by 4. The digit sum $4+1+2+8=15$ is divisible by 3. So it is divisible by both."
+    },
+    {
+      "id": "q8",
+      "topic": "Prime",
+      "question": "The sum of the first 10 primes is",
+      "options": [
+        "129",
+        "100",
+        "120",
+        "160"
+      ],
+      "correctIndex": 0,
+      "explanation": "The primes 2, 3, 5, 7, 11, 13, 17, 19, 23, 29 sum to 129."
+    },
+    {
+      "id": "q9",
+      "topic": "Remainder",
+      "question": "The remainder when 100 is divided by 7 is",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "4"
+      ],
+      "correctIndex": 0,
+      "explanation": "$100 = 7\\times14 + 2$."
+    },
+    {
+      "id": "q10",
+      "topic": "Factors",
+      "question": "How many factors of 60 are even?",
+      "options": [
+        "6",
+        "8",
+        "10",
+        "12"
+      ],
+      "correctIndex": 1,
+      "explanation": "$60=2^2\\times3\\times5$ has 12 factors. Odd factors come from $3\\times5$, giving 4 odd factors, so 8 are even."
+    },
+    {
+      "id": "q11",
+      "topic": "Number",
+      "question": "The smallest number divisible by 2, 3 and 4 is",
+      "options": [
+        "12",
+        "6",
+        "24",
+        "36"
+      ],
+      "correctIndex": 0,
+      "explanation": "The LCM of 2, 3 and 4 is 12."
+    },
+    {
+      "id": "q12",
+      "topic": "Square",
+      "question": "The square root of 169 is",
+      "options": [
+        "11",
+        "12",
+        "13",
+        "14"
+      ],
+      "correctIndex": 2,
+      "explanation": "$13\\times13=169$."
+    },
+    {
+      "id": "q13",
+      "topic": "Consecutive",
+      "question": "The sum of three consecutive integers starting from 5 is",
+      "options": [
+        "15",
+        "18",
+        "16",
+        "21"
+      ],
+      "correctIndex": 1,
+      "explanation": "$5+6+7 = 18$."
+    },
+    {
+      "id": "q14",
+      "topic": "Digits",
+      "question": "The sum of digits of 9,876 is",
+      "options": [
+        "30",
+        "28",
+        "32",
+        "26"
+      ],
+      "correctIndex": 0,
+      "explanation": "$9+8+7+6 = 30$."
+    },
+    {
+      "id": "q15",
+      "topic": "Power",
+      "question": "$2^{10}$ equals",
+      "options": [
+        "512",
+        "1024",
+        "2048",
+        "256"
+      ],
+      "correctIndex": 1,
+      "explanation": "$2^{10}=1024$."
+    }
+  ]
+}

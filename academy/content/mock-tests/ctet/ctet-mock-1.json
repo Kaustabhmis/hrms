@@ -1,0 +1,208 @@
+{
+  "slug": "ctet-mock-1",
+  "examName": "CTET",
+  "title": "CTET — Mock Test 1",
+  "description": "15 sample MCQs from Concept of Development and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Development",
+      "question": "Which of the following shows the principle 'development proceeds from general to specific'?",
+      "options": [
+        "A baby waves the whole arm before using the fingers",
+        "A baby learns to speak in sentences first",
+        "A child draws a circle after a square",
+        "A child reads before sitting"
+      ],
+      "correctIndex": 0,
+      "explanation": "Gross movements of the whole arm come before fine finger control."
+    },
+    {
+      "id": "q2",
+      "topic": "Piaget",
+      "question": "Reversibility, the ability to undo an action mentally, appears in the",
+      "options": [
+        "Concrete operational stage",
+        "Sensorimotor stage",
+        "Preoperational stage",
+        "Adult stage only"
+      ],
+      "correctIndex": 0,
+      "explanation": "Reversibility is a key feature of concrete operational thinking."
+    },
+    {
+      "id": "q3",
+      "topic": "Vygotsky",
+      "question": "Vygotsky's theory emphasises",
+      "options": [
+        "Individual isolation",
+        "Social interaction",
+        "Genes only",
+        "Punishment"
+      ],
+      "correctIndex": 1,
+      "explanation": "Vygotsky argued that social interaction drives cognitive development."
+    },
+    {
+      "id": "q4",
+      "topic": "Heredity",
+      "question": "Which of the following is best explained by heredity?",
+      "options": [
+        "Learning a language",
+        "Eye colour",
+        "Reading skills",
+        "Table manners"
+      ],
+      "correctIndex": 1,
+      "explanation": "Eye colour is largely inherited, while language and manners are learned."
+    },
+    {
+      "id": "q5",
+      "topic": "Environment",
+      "question": "The environment influences development mainly through",
+      "options": [
+        "Genes alone",
+        "Experiences and interactions",
+        "Birth weight only",
+        "Height only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Experiences and interactions shape how potential is realised."
+    },
+    {
+      "id": "q6",
+      "topic": "Sequence",
+      "question": "Motor development in infants usually proceeds from",
+      "options": [
+        "Head to toe",
+        "Toe to head",
+        "Random to fixed",
+        "Hands to legs only"
+      ],
+      "correctIndex": 0,
+      "explanation": "Cephalocaudal development moves from the head downwards."
+    },
+    {
+      "id": "q7",
+      "topic": "Proximodistal",
+      "question": "Development moves from the centre of the body outwards, as in arm control before finger control. This is the",
+      "options": [
+        "Cephalocaudal principle",
+        "Proximodistal principle",
+        "Principle of heredity",
+        "Principle of conservation"
+      ],
+      "correctIndex": 1,
+      "explanation": "The proximodistal principle moves from the trunk outwards."
+    },
+    {
+      "id": "q8",
+      "topic": "Egocentrism",
+      "question": "A child who thinks everyone sees the same picture she does is",
+      "options": [
+        "Egocentric",
+        "Conserving",
+        "Reversible",
+        "Formal"
+      ],
+      "correctIndex": 0,
+      "explanation": "Egocentrism is a preoperational trait."
+    },
+    {
+      "id": "q9",
+      "topic": "Abstract thought",
+      "question": "Hypothetical reasoning, such as 'what would happen if...', belongs to the",
+      "options": [
+        "Sensorimotor stage",
+        "Preoperational stage",
+        "Concrete operational stage",
+        "Formal operational stage"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hypothetical thought is typical of the formal operational stage."
+    },
+    {
+      "id": "q10",
+      "topic": "Individual differences",
+      "question": "Two children of the same class may differ in pace of learning. This shows",
+      "options": [
+        "Uniform development",
+        "Individual differences",
+        "No development",
+        "Only heredity"
+      ],
+      "correctIndex": 1,
+      "explanation": "Individual differences are a basic principle of development."
+    },
+    {
+      "id": "q11",
+      "topic": "Teaching",
+      "question": "Scaffolding in Vygotsky's theory means",
+      "options": [
+        "Removing all help",
+        "Providing temporary support within the ZPD",
+        "Punishing mistakes",
+        "Testing only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Scaffolding is temporary guidance that is gradually withdrawn."
+    },
+    {
+      "id": "q12",
+      "topic": "Piaget",
+      "question": "Piaget's concrete operational stage begins at about",
+      "options": [
+        "2 years",
+        "7 years",
+        "11 years",
+        "18 years"
+      ],
+      "correctIndex": 1,
+      "explanation": "Concrete operational thought develops from about age seven."
+    },
+    {
+      "id": "q13",
+      "topic": "Sensorimotor",
+      "question": "Learning through the senses and movement is typical of the",
+      "options": [
+        "Sensorimotor stage",
+        "Formal operational stage",
+        "Adult stage",
+        "Concrete operational stage"
+      ],
+      "correctIndex": 0,
+      "explanation": "Infants learn by acting and sensing in the sensorimotor stage."
+    },
+    {
+      "id": "q14",
+      "topic": "Development",
+      "question": "Physical, cognitive, emotional and social development are",
+      "options": [
+        "Unrelated",
+        "Interrelated",
+        "Only physical",
+        "Only cognitive"
+      ],
+      "correctIndex": 1,
+      "explanation": "All domains of development interact."
+    },
+    {
+      "id": "q15",
+      "topic": "Heredity and environment",
+      "question": "Development is best seen as the result of",
+      "options": [
+        "Heredity alone",
+        "Environment alone",
+        "Interaction of heredity and environment",
+        "Chance"
+      ],
+      "correctIndex": 2,
+      "explanation": "Both genes and environment interact throughout development."
+    }
+  ]
+}

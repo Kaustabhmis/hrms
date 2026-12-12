@@ -1,0 +1,41 @@
+---
+title: "Mathematical Logic"
+exam: "CSIR NET"
+subject: "Mathematical Sciences"
+chapterNumber: 1
+access: "free"
+lastUpdated: "2026-12-12"
+---
+
+## Crisp Revision Notes
+
+- A **proposition** is a statement that is either true or false, but not both. Connectives: $\wedge$ (and), $\vee$ (or), $\neg$ (not), $\to$ (implies), $\leftrightarrow$ (if and only if).
+- $p\to q$ is **false only when $p$ is true and $q$ is false**. It is logically equivalent to $\neg p\vee q$.
+- The **contrapositive** of $p\to q$ is $\neg q\to\neg p$, which is logically equivalent to $p\to q$. The **converse** $q\to p$ and **inverse** $\neg p\to\neg q$ are not equivalent.
+- A **tautology** is always true, for example $p\vee\neg p$. A **contradiction** is always false, for example $p\wedge\neg p$.
+- **Negation of quantifiers:** $\neg(\forall x\,P(x)) \equiv \exists x\,\neg P(x)$ and $\neg(\exists x\,P(x)) \equiv \forall x\,\neg P(x)$.
+
+## Key Formulas
+
+| Quantity | Formula | Note |
+|---|---|---|
+| Implication | $p\to q \equiv \neg p\vee q$ | Equivalent form |
+| Contrapositive | $p\to q \equiv \neg q\to\neg p$ | Always equivalent |
+| De Morgan | $\neg(p\wedge q)\equiv\neg p\vee\neg q$ | Negation of a conjunction |
+| Quantifier negation | $\neg\forall x\,P(x)\equiv\exists x\,\neg P(x)$ | Changes $\forall$ to $\exists$ |
+
+## Solved Examples
+
+**Example 1 — When is an implication false?.** The statement $p\to q$ is false only in the row where $p$ is true and $q$ is false. In all other rows it is true.
+
+**Example 2 — Contrapositive.** The contrapositive of 'If it rains, the ground is wet' is 'If the ground is not wet, it did not rain'. Both have the same truth value.
+
+**Example 3 — Converse is not equivalent.** The converse of 'If $n$ is even, $n^2$ is even' is 'If $n^2$ is even, $n$ is even'. Both happen to be true here, but in general converse and original are not equivalent.
+
+**Example 4 — Tautology.** The formula $p\vee\neg p$ is true in both rows of its truth table, so it is a tautology.
+
+**Example 5 — Negating a quantified statement.** The negation of 'every student passed' is 'some student did not pass', that is $\exists x\,\neg P(x)$.
+
+## Practice
+
+Test yourself with the 10-question practice quiz below. Each answer comes with a full explanation.

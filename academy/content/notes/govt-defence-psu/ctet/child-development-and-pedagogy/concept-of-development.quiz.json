@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Principles",
+    "question": "Development is best described as",
+    "options": [
+      "Random change",
+      "Continuous and orderly change",
+      "Only physical growth",
+      "Fixed from birth"
+    ],
+    "correctIndex": 1,
+    "explanation": "Development is continuous, orderly and involves several domains."
+  },
+  {
+    "id": "q2",
+    "topic": "Piaget",
+    "question": "Piaget's sensorimotor stage covers the age of",
+    "options": [
+      "0–2 years",
+      "2–7 years",
+      "7–11 years",
+      "11 years onwards"
+    ],
+    "correctIndex": 0,
+    "explanation": "The sensorimotor stage runs from birth to about two years."
+  },
+  {
+    "id": "q3",
+    "topic": "Piaget",
+    "question": "Egocentrism is characteristic of the",
+    "options": [
+      "Sensorimotor stage",
+      "Preoperational stage",
+      "Concrete operational stage",
+      "Formal operational stage"
+    ],
+    "correctIndex": 1,
+    "explanation": "Preoperational children find it hard to see another's viewpoint."
+  },
+  {
+    "id": "q4",
+    "topic": "Piaget",
+    "question": "Abstract reasoning begins in the",
+    "options": [
+      "Preoperational stage",
+      "Concrete operational stage",
+      "Formal operational stage",
+      "Sensorimotor stage"
+    ],
+    "correctIndex": 2,
+    "explanation": "Abstract and hypothetical thinking emerges in the formal operational stage."
+  },
+  {
+    "id": "q5",
+    "topic": "Vygotsky",
+    "question": "The zone of proximal development is the gap between",
+    "options": [
+      "Birth and school",
+      "What a child can do alone and with guidance",
+      "Two classes",
+      "Home and school language"
+    ],
+    "correctIndex": 1,
+    "explanation": "ZPD is the difference between independent ability and what can be achieved with help."
+  },
+  {
+    "id": "q6",
+    "topic": "Heredity",
+    "question": "Heredity mainly provides a child's",
+    "options": [
+      "Experiences",
+      "Potential",
+      "Teachers",
+      "Language only"
+    ],
+    "correctIndex": 1,
+    "explanation": "Heredity sets the potential, which the environment helps realise."
+  },
+  {
+    "id": "q7",
+    "topic": "Sequence",
+    "question": "Children generally learn to sit before they stand. This shows the principle of",
+    "options": [
+      "Individual differences",
+      "Sequence",
+      "Random order",
+      "Heredity only"
+    ],
+    "correctIndex": 1,
+    "explanation": "Development follows a fixed order from simpler to more complex skills."
+  },
+  {
+    "id": "q8",
+    "topic": "Individual differences",
+    "question": "Children of the same age develop at",
+    "options": [
+      "The same rate always",
+      "Different rates",
+      "No rate",
+      "Only in school"
+    ],
+    "correctIndex": 1,
+    "explanation": "Individual differences are a basic principle of development."
+  },
+  {
+    "id": "q9",
+    "topic": "Conservation",
+    "question": "Failing a conservation task, such as liquid quantity in different glasses, is typical of the",
+    "options": [
+      "Sensorimotor stage",
+      "Preoperational stage",
+      "Formal operational stage",
+      "Adult stage"
+    ],
+    "correctIndex": 1,
+    "explanation": "Preoperational children focus on one dimension, such as height, and miss conservation."
+  },
+  {
+    "id": "q10",
+    "topic": "Object permanence",
+    "question": "Understanding that objects continue to exist when hidden is called",
+    "options": [
+      "Egocentrism",
+      "Object permanence",
+      "Reversibility",
+      "Conservation"
+    ],
+    "correctIndex": 1,
+    "explanation": "Object permanence develops in the sensorimotor stage."
+  }
+]

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Position",
+    "question": "The anatomical position is standing upright with",
+    "options": [
+      "Palms facing backwards",
+      "Palms facing forwards",
+      "Arms behind the back",
+      "Head bent down"
+    ],
+    "correctIndex": 1,
+    "explanation": "In anatomical position the palms face forward."
+  },
+  {
+    "id": "q2",
+    "topic": "Planes",
+    "question": "A sagittal plane divides the body into",
+    "options": [
+      "Upper and lower",
+      "Front and back",
+      "Left and right",
+      "Inner and outer"
+    ],
+    "correctIndex": 2,
+    "explanation": "The median sagittal plane divides left from right."
+  },
+  {
+    "id": "q3",
+    "topic": "Planes",
+    "question": "A coronal plane divides the body into",
+    "options": [
+      "Left and right",
+      "Front and back",
+      "Upper and lower",
+      "Medial and lateral"
+    ],
+    "correctIndex": 1,
+    "explanation": "The coronal plane is also called the frontal plane."
+  },
+  {
+    "id": "q4",
+    "topic": "Planes",
+    "question": "A transverse plane divides the body into",
+    "options": [
+      "Left and right",
+      "Front and back",
+      "Upper and lower",
+      "Inside and outside"
+    ],
+    "correctIndex": 2,
+    "explanation": "The transverse (axial) plane is horizontal."
+  },
+  {
+    "id": "q5",
+    "topic": "Directions",
+    "question": "The term 'proximal' means",
+    "options": [
+      "Away from the trunk",
+      "Near the trunk or origin",
+      "Towards the midline",
+      "Above"
+    ],
+    "correctIndex": 1,
+    "explanation": "Proximal is nearer to the trunk or point of attachment."
+  },
+  {
+    "id": "q6",
+    "topic": "Directions",
+    "question": "The elbow is ___ to the wrist",
+    "options": [
+      "Distal",
+      "Proximal",
+      "Medial",
+      "Lateral"
+    ],
+    "correctIndex": 1,
+    "explanation": "The elbow is closer to the trunk than the wrist, so it is proximal to it."
+  },
+  {
+    "id": "q7",
+    "topic": "Cavities",
+    "question": "The diaphragm separates which two cavities?",
+    "options": [
+      "Cranial and vertebral",
+      "Thoracic and abdominal",
+      "Pelvic and abdominal",
+      "Cranial and thoracic"
+    ],
+    "correctIndex": 1,
+    "explanation": "The diaphragm lies between the thoracic and abdominal cavities."
+  },
+  {
+    "id": "q8",
+    "topic": "Bones",
+    "question": "The number of bones in an adult human body is",
+    "options": [
+      "186",
+      "206",
+      "226",
+      "300"
+    ],
+    "correctIndex": 1,
+    "explanation": "An adult has 206 bones."
+  },
+  {
+    "id": "q9",
+    "topic": "Bones",
+    "question": "The longest bone in the human body is the",
+    "options": [
+      "Humerus",
+      "Femur",
+      "Tibia",
+      "Radius"
+    ],
+    "correctIndex": 1,
+    "explanation": "The femur (thigh bone) is the longest bone."
+  },
+  {
+    "id": "q10",
+    "topic": "Bones",
+    "question": "The smallest bone in the body is the",
+    "options": [
+      "Stapes",
+      "Incus",
+      "Malleus",
+      "Hyoid"
+    ],
+    "correctIndex": 0,
+    "explanation": "The stapes, in the middle ear, is the smallest bone."
+  }
+]

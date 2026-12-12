@@ -1,0 +1,208 @@
+{
+  "slug": "agniveer-mock-1",
+  "examName": "Agniveer",
+  "title": "Agniveer — Mock Test 1",
+  "description": "15 sample MCQs from Matter and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 1,
+  "negativeMarks": 0.25,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Matter",
+      "question": "Matter is defined as anything that has",
+      "options": [
+        "Colour",
+        "Mass and occupies space",
+        "Temperature",
+        "Sound"
+      ],
+      "correctIndex": 1,
+      "explanation": "Matter has mass and occupies space."
+    },
+    {
+      "id": "q2",
+      "topic": "Density",
+      "question": "Density is defined as",
+      "options": [
+        "Mass times volume",
+        "Mass per unit volume",
+        "Volume per unit mass",
+        "Weight per area"
+      ],
+      "correctIndex": 1,
+      "explanation": "Density $= m/V$."
+    },
+    {
+      "id": "q3",
+      "topic": "Water",
+      "question": "The density of pure water at 4 °C is about",
+      "options": [
+        "1 kg m⁻³",
+        "100 kg m⁻³",
+        "1000 kg m⁻³",
+        "10000 kg m⁻³"
+      ],
+      "correctIndex": 2,
+      "explanation": "Water is about 1000 kg m⁻³ at 4 °C."
+    },
+    {
+      "id": "q4",
+      "topic": "Gases",
+      "question": "Gases can be compressed because",
+      "options": [
+        "Their particles are far apart",
+        "They are solid",
+        "They have fixed volume",
+        "They have no mass"
+      ],
+      "correctIndex": 0,
+      "explanation": "Gas particles have large spaces between them."
+    },
+    {
+      "id": "q5",
+      "topic": "Evaporation",
+      "question": "Evaporation takes place",
+      "options": [
+        "Only at boiling point",
+        "At any temperature from the surface",
+        "Only in solids",
+        "Only at 0 °C"
+      ],
+      "correctIndex": 1,
+      "explanation": "Evaporation occurs at the surface at any temperature."
+    },
+    {
+      "id": "q6",
+      "topic": "Melting",
+      "question": "Melting of ice at 0 °C requires",
+      "options": [
+        "Heat release",
+        "Heat absorption",
+        "No energy change",
+        "Pressure only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Heat is absorbed to break the solid's structure, without a temperature rise."
+    },
+    {
+      "id": "q7",
+      "topic": "Mixture",
+      "question": "Salt dissolved in water is a",
+      "options": [
+        "Compound",
+        "Solution (a homogeneous mixture)",
+        "Element",
+        "Pure substance"
+      ],
+      "correctIndex": 1,
+      "explanation": "A solution is a homogeneous mixture."
+    },
+    {
+      "id": "q8",
+      "topic": "Element",
+      "question": "An element is a substance made of",
+      "options": [
+        "Two or more elements",
+        "One kind of atom",
+        "Mixtures only",
+        "Compounds only"
+      ],
+      "correctIndex": 1,
+      "explanation": "An element consists of atoms of a single kind."
+    },
+    {
+      "id": "q9",
+      "topic": "Condensation",
+      "question": "Change of gas to liquid is called",
+      "options": [
+        "Evaporation",
+        "Condensation",
+        "Sublimation",
+        "Melting"
+      ],
+      "correctIndex": 1,
+      "explanation": "Condensation releases heat."
+    },
+    {
+      "id": "q10",
+      "topic": "Freezing",
+      "question": "Change of liquid to solid is called",
+      "options": [
+        "Freezing",
+        "Boiling",
+        "Sublimation",
+        "Evaporation"
+      ],
+      "correctIndex": 0,
+      "explanation": "Freezing is the change from liquid to solid."
+    },
+    {
+      "id": "q11",
+      "topic": "Plasma",
+      "question": "Lightning is an example of",
+      "options": [
+        "Solid",
+        "Plasma",
+        "Liquid",
+        "Gas only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Lightning channels are ionised gas."
+    },
+    {
+      "id": "q12",
+      "topic": "Relative density",
+      "question": "The relative density of a substance is",
+      "options": [
+        "Its density in g cm⁻³",
+        "Its density divided by that of water",
+        "Its mass divided by its volume",
+        "Its weight"
+      ],
+      "correctIndex": 1,
+      "explanation": "Relative density is the ratio to water's density, so it has no units."
+    },
+    {
+      "id": "q13",
+      "topic": "Solids",
+      "question": "Crystalline solids have",
+      "options": [
+        "Random arrangement",
+        "Ordered arrangement",
+        "No structure",
+        "Liquid properties"
+      ],
+      "correctIndex": 1,
+      "explanation": "Crystalline solids have a regular, ordered arrangement of particles."
+    },
+    {
+      "id": "q14",
+      "topic": "Sublimation",
+      "question": "Naphthalene balls disappear without melting. This is",
+      "options": [
+        "Sublimation",
+        "Melting",
+        "Freezing",
+        "Condensation"
+      ],
+      "correctIndex": 0,
+      "explanation": "Naphthalene changes directly from solid to gas."
+    },
+    {
+      "id": "q15",
+      "topic": "Mass",
+      "question": "The mass of 2 m³ of a substance with density 500 kg m⁻³ is",
+      "options": [
+        "250 kg",
+        "1000 kg",
+        "500 kg",
+        "2500 kg"
+      ],
+      "correctIndex": 1,
+      "explanation": "$m = \\rho V = 500\\times2 = 1000$ kg."
+    }
+  ]
+}

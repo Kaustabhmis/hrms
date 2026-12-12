@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Objective",
+    "question": "The main purpose of accounting standards is to",
+    "options": [
+      "Reduce taxes",
+      "Make financial statements comparable",
+      "Increase profits",
+      "Remove audits"
+    ],
+    "correctIndex": 1,
+    "explanation": "Standards give a common basis for recording and presenting information, so statements can be compared."
+  },
+  {
+    "id": "q2",
+    "topic": "Assumptions",
+    "question": "The three fundamental accounting assumptions in AS 1 are going concern, consistency and",
+    "options": [
+      "Prudence",
+      "Accrual",
+      "Materiality",
+      "Realisation"
+    ],
+    "correctIndex": 1,
+    "explanation": "AS 1 lists going concern, consistency and accrual as the fundamental assumptions."
+  },
+  {
+    "id": "q3",
+    "topic": "Inventory",
+    "question": "Inventories are valued at",
+    "options": [
+      "Selling price",
+      "Lower of cost and net realisable value",
+      "Higher of cost and NRV",
+      "Replacement cost only"
+    ],
+    "correctIndex": 1,
+    "explanation": "AS 2 requires the lower of cost and net realisable value."
+  },
+  {
+    "id": "q4",
+    "topic": "NRV",
+    "question": "Net realisable value is",
+    "options": [
+      "Cost plus profit",
+      "Estimated selling price less costs to complete and sell",
+      "Original purchase price",
+      "Market price on the balance sheet date only"
+    ],
+    "correctIndex": 1,
+    "explanation": "NRV is the expected selling price less the costs needed to complete and sell the item."
+  },
+  {
+    "id": "q5",
+    "topic": "Accrual",
+    "question": "Under the accrual basis, an expense is recognised when",
+    "options": [
+      "Cash is paid",
+      "It is incurred",
+      "The invoice is paid",
+      "The year ends"
+    ],
+    "correctIndex": 1,
+    "explanation": "Accrual accounting recognises expenses when incurred, whatever the cash timing."
+  },
+  {
+    "id": "q6",
+    "topic": "Consistency",
+    "question": "Consistency means",
+    "options": [
+      "Using a different policy each year",
+      "Applying the same policies from period to period",
+      "Ignoring standards",
+      "Avoiding depreciation"
+    ],
+    "correctIndex": 1,
+    "explanation": "Consistency means the same accounting policies are applied across periods, unless a change is justified and disclosed."
+  },
+  {
+    "id": "q7",
+    "topic": "Going concern",
+    "question": "The going concern assumption means the business",
+    "options": [
+      "Is about to close",
+      "Will continue operating",
+      "Has sold all assets",
+      "Is a partnership"
+    ],
+    "correctIndex": 1,
+    "explanation": "It assumes the business will continue operating for the foreseeable future."
+  },
+  {
+    "id": "q8",
+    "topic": "Ind AS",
+    "question": "Ind AS is aligned with",
+    "options": [
+      "US GAAP",
+      "International Financial Reporting Standards",
+      "Local tax rules only",
+      "Cost accounting principles"
+    ],
+    "correctIndex": 1,
+    "explanation": "Ind AS are converged with IFRS for applicable Indian companies."
+  },
+  {
+    "id": "q9",
+    "topic": "Outstanding expense",
+    "question": "A salary unpaid at the year-end is treated as",
+    "options": [
+      "An asset",
+      "An outstanding expense (liability)",
+      "Income",
+      "Capital"
+    ],
+    "correctIndex": 1,
+    "explanation": "The expense belongs to the year, and the unpaid amount is a liability."
+  },
+  {
+    "id": "q10",
+    "topic": "Depreciation",
+    "question": "Straight-line depreciation on a cost of ₹50,000 with residual value ₹5,000 over 5 years is",
+    "options": [
+      "₹9,000 a year",
+      "₹10,000 a year",
+      "₹5,000 a year",
+      "₹11,000 a year"
+    ],
+    "correctIndex": 0,
+    "explanation": "$(50000-5000)/5 = ₹9{,}000$."
+  }
+]

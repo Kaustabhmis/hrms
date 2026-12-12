@@ -1,0 +1,41 @@
+---
+title: "Number Systems"
+exam: "CAT"
+subject: "Quantitative Aptitude"
+chapterNumber: 1
+access: "free"
+lastUpdated: "2026-12-12"
+---
+
+## Crisp Revision Notes
+
+- **Divisibility rules:** a number is divisible by 2 if its last digit is even, by 3 if its digit sum is divisible by 3, by 4 if its last two digits form a multiple of 4, by 5 if it ends in 0 or 5, by 9 if its digit sum is divisible by 9, and by 11 if the alternating sum of its digits is divisible by 11.
+- **Remainders:** if $a\equiv r \pmod n$ then $a^k\equiv r^k \pmod n$. This makes powers easy to reduce.
+- **HCF and LCM:** $\text{HCF}\times\text{LCM} = $ product of the two numbers. HCF is found from prime factors using the smallest powers, and LCM using the largest.
+- **Prime factorisation** is unique. The number of divisors of $N = p^a q^b$ is $(a+1)(b+1)$.
+- **Units digit cycles:** powers of a number repeat their last digit in a cycle, for example $2^n$ cycles through 2, 4, 8, 6 with period 4.
+
+## Key Formulas
+
+| Quantity | Formula | Note |
+|---|---|---|
+| HCF × LCM | $\text{HCF}(a,b)\times\text{LCM}(a,b)=ab$ | Two numbers |
+| Divisor count | $(a+1)(b+1)\cdots$ | From prime factorisation |
+| Remainder of powers | $a^k \bmod n$ via cycles | Use Fermat-type reduction |
+| Sum of divisors | $\prod \frac{p^{a+1}-1}{p-1}$ | Sum of all factors |
+
+## Solved Examples
+
+**Example 1 — Remainder of a power.** Find the remainder when $7^{100}$ is divided by 6. Since $7\equiv1 \pmod 6$, $7^{100}\equiv1 \pmod 6$. The remainder is 1.
+
+**Example 2 — HCF and LCM.** For 12 and 18: $12=2^2\times3$ and $18=2\times3^2$. HCF $=2\times3=6$ and LCM $=2^2\times3^2=36$. Check: $6\times36=216=12\times18$.
+
+**Example 3 — Number of divisors.** The number $360=2^3\times3^2\times5$ has $(3+1)(2+1)(1+1)=24$ divisors.
+
+**Example 4 — Units digit.** The units digit of $3^{25}$: powers of 3 cycle 3, 9, 7, 1 with period 4. $25\bmod4=1$, so the units digit is 3.
+
+**Example 5 — Divisibility.** Is 2,376 divisible by 9? Its digit sum is $2+3+7+6=18$, which is divisible by 9. So yes.
+
+## Practice
+
+Test yourself with the 10-question practice quiz below. Each answer comes with a full explanation.

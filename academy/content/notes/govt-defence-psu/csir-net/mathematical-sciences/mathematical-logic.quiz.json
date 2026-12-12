@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Implication",
+    "question": "The statement $p\\to q$ is false when",
+    "options": [
+      "$p$ false, $q$ true",
+      "$p$ true, $q$ false",
+      "both true",
+      "both false"
+    ],
+    "correctIndex": 1,
+    "explanation": "An implication is false only when the antecedent is true and the consequent is false."
+  },
+  {
+    "id": "q2",
+    "topic": "Contrapositive",
+    "question": "The contrapositive of $p\\to q$ is",
+    "options": [
+      "$q\\to p$",
+      "$\\neg p\\to\\neg q$",
+      "$\\neg q\\to\\neg p$",
+      "$\\neg p\\vee q$"
+    ],
+    "correctIndex": 2,
+    "explanation": "The contrapositive reverses and negates both parts: $\\neg q\\to\\neg p$."
+  },
+  {
+    "id": "q3",
+    "topic": "Converse",
+    "question": "The converse of $p\\to q$ is",
+    "options": [
+      "$\\neg p\\to\\neg q$",
+      "$q\\to p$",
+      "$\\neg q\\to\\neg p$",
+      "$p\\wedge q$"
+    ],
+    "correctIndex": 1,
+    "explanation": "The converse swaps the antecedent and consequent: $q\\to p$."
+  },
+  {
+    "id": "q4",
+    "topic": "Tautology",
+    "question": "The formula $p\\vee\\neg p$ is",
+    "options": [
+      "A contradiction",
+      "A tautology",
+      "Contingent",
+      "Undefined"
+    ],
+    "correctIndex": 1,
+    "explanation": "It is true under every truth assignment, so it is a tautology."
+  },
+  {
+    "id": "q5",
+    "topic": "Contradiction",
+    "question": "The formula $p\\wedge\\neg p$ is",
+    "options": [
+      "A tautology",
+      "A contradiction",
+      "Contingent",
+      "True"
+    ],
+    "correctIndex": 1,
+    "explanation": "It is false under every assignment, so it is a contradiction."
+  },
+  {
+    "id": "q6",
+    "topic": "De Morgan",
+    "question": "$\\neg(p\\wedge q)$ is equivalent to",
+    "options": [
+      "$\\neg p\\wedge\\neg q$",
+      "$\\neg p\\vee\\neg q$",
+      "$p\\vee q$",
+      "$p\\wedge q$"
+    ],
+    "correctIndex": 1,
+    "explanation": "De Morgan's law: the negation of a conjunction is the disjunction of the negations."
+  },
+  {
+    "id": "q7",
+    "topic": "Quantifiers",
+    "question": "$\\neg(\\forall x\\,P(x))$ is equivalent to",
+    "options": [
+      "$\\forall x\\,\\neg P(x)$",
+      "$\\exists x\\,\\neg P(x)$",
+      "$\\exists x\\,P(x)$",
+      "$\\forall x\\,P(x)$"
+    ],
+    "correctIndex": 1,
+    "explanation": "The negation of 'for all' is 'there exists one that fails'."
+  },
+  {
+    "id": "q8",
+    "topic": "Equivalence",
+    "question": "Which formula is equivalent to $p\\to q$?",
+    "options": [
+      "$q\\to p$",
+      "$\\neg p\\vee q$",
+      "$p\\wedge\\neg q$",
+      "$\\neg p\\wedge q$"
+    ],
+    "correctIndex": 1,
+    "explanation": "$p\\to q \\equiv \\neg p\\vee q$."
+  },
+  {
+    "id": "q9",
+    "topic": "Biconditional",
+    "question": "$p\\leftrightarrow q$ is true when",
+    "options": [
+      "$p$ and $q$ have different truth values",
+      "$p$ and $q$ have the same truth value",
+      "$p$ is true",
+      "$q$ is false"
+    ],
+    "correctIndex": 1,
+    "explanation": "A biconditional is true exactly when both parts have the same truth value."
+  },
+  {
+    "id": "q10",
+    "topic": "Truth table",
+    "question": "How many rows does the truth table of a formula with three variables have?",
+    "options": [
+      "3",
+      "6",
+      "8",
+      "9"
+    ],
+    "correctIndex": 2,
+    "explanation": "Three variables give $2^3 = 8$ assignments."
+  }
+]

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "States",
+    "question": "Which is NOT a common state of matter?",
+    "options": [
+      "Solid",
+      "Liquid",
+      "Gas",
+      "Sound"
+    ],
+    "correctIndex": 3,
+    "explanation": "Sound is a wave, not a state of matter."
+  },
+  {
+    "id": "q2",
+    "topic": "Solids",
+    "question": "Solids have",
+    "options": [
+      "No fixed shape or volume",
+      "Fixed shape and volume",
+      "Fixed volume only",
+      "No mass"
+    ],
+    "correctIndex": 1,
+    "explanation": "Solids keep a definite shape and volume."
+  },
+  {
+    "id": "q3",
+    "topic": "Liquids",
+    "question": "Liquids have",
+    "options": [
+      "Fixed shape and volume",
+      "Fixed volume but not fixed shape",
+      "No volume",
+      "Fixed shape only"
+    ],
+    "correctIndex": 1,
+    "explanation": "Liquids take the shape of their container but keep a fixed volume."
+  },
+  {
+    "id": "q4",
+    "topic": "Density",
+    "question": "The SI unit of density is",
+    "options": [
+      "kg m⁻¹",
+      "kg m⁻³",
+      "kg m²",
+      "kg s⁻¹"
+    ],
+    "correctIndex": 1,
+    "explanation": "Density is mass per volume, kg divided by m³."
+  },
+  {
+    "id": "q5",
+    "topic": "Density",
+    "question": "A body of mass 10 kg and volume 0.002 m³ has density",
+    "options": [
+      "5000 kg m⁻³",
+      "2000 kg m⁻³",
+      "20 kg m⁻³",
+      "0.2 kg m⁻³"
+    ],
+    "correctIndex": 0,
+    "explanation": "$10/0.002 = 5000$ kg m⁻³."
+  },
+  {
+    "id": "q6",
+    "topic": "Mixtures",
+    "question": "A mixture can be separated by",
+    "options": [
+      "Physical methods",
+      "Only chemical reactions",
+      "Nothing",
+      "Only heating"
+    ],
+    "correctIndex": 0,
+    "explanation": "Filtration, evaporation and magnetic separation are physical methods."
+  },
+  {
+    "id": "q7",
+    "topic": "Compounds",
+    "question": "A compound has",
+    "options": [
+      "Variable composition",
+      "Fixed composition",
+      "No elements",
+      "Only one element"
+    ],
+    "correctIndex": 1,
+    "explanation": "A compound has a fixed ratio of elements."
+  },
+  {
+    "id": "q8",
+    "topic": "Change of state",
+    "question": "Conversion of a solid directly to a gas is",
+    "options": [
+      "Melting",
+      "Sublimation",
+      "Freezing",
+      "Condensation"
+    ],
+    "correctIndex": 1,
+    "explanation": "Sublimation is solid to gas without a liquid stage."
+  },
+  {
+    "id": "q9",
+    "topic": "Boiling",
+    "question": "Water boils at what temperature at standard pressure?",
+    "options": [
+      "0 °C",
+      "50 °C",
+      "100 °C",
+      "212 °C"
+    ],
+    "correctIndex": 2,
+    "explanation": "Standard boiling point of water is 100 °C."
+  },
+  {
+    "id": "q10",
+    "topic": "Plasma",
+    "question": "Plasma, found in very hot stars, is a",
+    "options": [
+      "Solid",
+      "Liquid",
+      "Gas of charged particles",
+      "Mixture"
+    ],
+    "correctIndex": 2,
+    "explanation": "Plasma is an ionised gas, often called the fourth state of matter."
+  }
+]

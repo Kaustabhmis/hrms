@@ -1,0 +1,42 @@
+---
+title: "Sets"
+exam: "UPSC NDA"
+subject: "Mathematics"
+chapterNumber: 1
+access: "free"
+lastUpdated: "2026-12-12"
+---
+
+## Crisp Revision Notes
+
+- A **set** is a well-defined collection of distinct objects. $x\in A$ means $x$ is an element of $A$.
+- **Union** $A\cup B$: elements in $A$ or $B$. **Intersection** $A\cap B$: elements in both. **Difference** $A - B$: elements in $A$ but not in $B$.
+- **Complement** $A'$ is the set of elements of the universal set $U$ that are not in $A$.
+- **De Morgan's laws:** $(A\cup B)' = A'\cap B'$ and $(A\cap B)' = A'\cup B'$.
+- For two finite sets, $n(A\cup B) = n(A)+n(B)-n(A\cap B)$.
+- A set with $n$ elements has $2^n$ subsets, and $2^n - 1$ proper subsets (every subset except the set itself).
+
+## Key Formulas
+
+| Quantity | Formula | Note |
+|---|---|---|
+| Union count | $n(A\cup B)=n(A)+n(B)-n(A\cap B)$ | Inclusion-exclusion |
+| Number of subsets | $2^n$ | $n$ elements |
+| Proper subsets | $2^n - 1$ | Excludes the set itself |
+| De Morgan | $(A\cup B)'=A'\cap B'$ | Complement reverses union and intersection |
+
+## Solved Examples
+
+**Example 1 — Set operations.** Let $A=\{1,2,3,4\}$ and $B=\{3,4,5\}$. Then $A\cup B=\{1,2,3,4,5\}$, $A\cap B=\{3,4\}$ and $A-B=\{1,2\}$.
+
+**Example 2 — Counting with two sets.** $n(A)=20$, $n(B)=30$ and $n(A\cap B)=10$. So $n(A\cup B)=20+30-10=40$.
+
+**Example 3 — Subsets.** A set with 3 elements has $2^3 = 8$ subsets, and $2^3-1=7$ proper subsets.
+
+**Example 4 — Students and games.** In a class of 100, 60 play cricket, 50 play football and 20 play both. Those playing neither is $100-(60+50-20)=10$.
+
+**Example 5 — De Morgan check.** Let $U=\{1,\dots,6\}$, $A=\{1,2\}$, $B=\{2,3\}$. Then $(A\cup B)'=\{4,5,6\}$, and $A'\cap B'=\{3,4,5,6\}\cap\{1,4,5,6\}=\{4,5,6\}$, which matches.
+
+## Practice
+
+Test yourself with the 10-question practice quiz below. Each answer comes with a full explanation.

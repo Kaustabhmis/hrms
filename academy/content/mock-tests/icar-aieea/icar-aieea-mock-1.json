@@ -1,0 +1,208 @@
+{
+  "slug": "icar-aieea-mock-1",
+  "examName": "ICAR AIEEA",
+  "title": "ICAR AIEEA — Mock Test 1",
+  "description": "15 sample MCQs from Cell: The Unit of Life and related topics. Confirm marking against the official pattern.",
+  "durationMinutes": 20,
+  "marksPerQuestion": 4,
+  "negativeMarks": 1,
+  "isSample": false,
+  "topicLinks": {},
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Agriculture",
+      "question": "The Indian Council of Agricultural Research (ICAR) was established in",
+      "options": [
+        "1929",
+        "1947",
+        "1960",
+        "1971"
+      ],
+      "correctIndex": 0,
+      "explanation": "ICAR was founded on 16 July 1929."
+    },
+    {
+      "id": "q2",
+      "topic": "Cells",
+      "question": "Bacteria are classified as",
+      "options": [
+        "Eukaryotes",
+        "Prokaryotes",
+        "Viruses",
+        "Fungi"
+      ],
+      "correctIndex": 1,
+      "explanation": "Bacteria lack a membrane-bound nucleus."
+    },
+    {
+      "id": "q3",
+      "topic": "Cell theory",
+      "question": "Every new cell arises from",
+      "options": [
+        "Spontaneous generation",
+        "A pre-existing cell",
+        "Non-living matter",
+        "Air only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Virchow stated that cells arise from pre-existing cells."
+    },
+    {
+      "id": "q4",
+      "topic": "Organelles",
+      "question": "The organelle that stores water and other substances in plant cells is the",
+      "options": [
+        "Vacuole",
+        "Ribosome",
+        "Lysosome",
+        "Centriole"
+      ],
+      "correctIndex": 0,
+      "explanation": "Plant cells have a large central vacuole."
+    },
+    {
+      "id": "q5",
+      "topic": "Photosynthesis",
+      "question": "The site of photosynthesis in a plant cell is the",
+      "options": [
+        "Mitochondrion",
+        "Chloroplast",
+        "Nucleus",
+        "Ribosome"
+      ],
+      "correctIndex": 1,
+      "explanation": "Photosynthesis takes place in chloroplasts."
+    },
+    {
+      "id": "q6",
+      "topic": "Nucleus",
+      "question": "The nucleus contains the cell's",
+      "options": [
+        "Ribosomes",
+        "Genetic material (DNA)",
+        "Chloroplasts",
+        "Cell wall"
+      ],
+      "correctIndex": 1,
+      "explanation": "The nucleus holds the DNA."
+    },
+    {
+      "id": "q7",
+      "topic": "Plant cell wall",
+      "question": "The plant cell wall is made of",
+      "options": [
+        "Cellulose",
+        "Keratin",
+        "Chitin",
+        "Phospholipid"
+      ],
+      "correctIndex": 0,
+      "explanation": "Cellulose gives plant cells their rigidity."
+    },
+    {
+      "id": "q8",
+      "topic": "Crops",
+      "question": "Pulses such as gram and pigeon pea are important in agriculture because they",
+      "options": [
+        "Fix atmospheric nitrogen",
+        "Produce oil only",
+        "Contain no protein",
+        "Grow only in water"
+      ],
+      "correctIndex": 0,
+      "explanation": "Legumes host bacteria that fix nitrogen in root nodules."
+    },
+    {
+      "id": "q9",
+      "topic": "Cell size",
+      "question": "Most cells are visible only with a",
+      "options": [
+        "Naked eye",
+        "Microscope",
+        "Telescope",
+        "Magnifying glass only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Most cells are microscopic."
+    },
+    {
+      "id": "q10",
+      "topic": "Membrane",
+      "question": "The cell membrane is made mainly of",
+      "options": [
+        "Cellulose",
+        "Phospholipids and proteins",
+        "Chlorophyll",
+        "Keratin"
+      ],
+      "correctIndex": 1,
+      "explanation": "The fluid mosaic model describes phospholipids with embedded proteins."
+    },
+    {
+      "id": "q11",
+      "topic": "Prokaryotes",
+      "question": "Cyanobacteria are an example of",
+      "options": [
+        "Eukaryotes",
+        "Prokaryotes",
+        "Algae with nucleus",
+        "Protozoa"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cyanobacteria are prokaryotes, sometimes called blue-green algae."
+    },
+    {
+      "id": "q12",
+      "topic": "Respiration",
+      "question": "The energy currency of the cell is",
+      "options": [
+        "Glucose",
+        "ATP",
+        "DNA",
+        "Water"
+      ],
+      "correctIndex": 1,
+      "explanation": "ATP stores and transfers energy within cells."
+    },
+    {
+      "id": "q13",
+      "topic": "Chlorophyll",
+      "question": "Chlorophyll absorbs light mainly in the",
+      "options": [
+        "Red and blue regions",
+        "Green region",
+        "Infrared only",
+        "Ultraviolet only"
+      ],
+      "correctIndex": 0,
+      "explanation": "Chlorophyll absorbs red and blue light most strongly, and reflects green."
+    },
+    {
+      "id": "q14",
+      "topic": "Ribosomes",
+      "question": "Eukaryotic cytoplasmic ribosomes are",
+      "options": [
+        "70S",
+        "80S",
+        "50S",
+        "30S"
+      ],
+      "correctIndex": 1,
+      "explanation": "Eukaryotic cytoplasmic ribosomes are 80S."
+    },
+    {
+      "id": "q15",
+      "topic": "Nitrogen",
+      "question": "Rhizobium lives in root nodules of",
+      "options": [
+        "Wheat",
+        "Legumes",
+        "Rice",
+        "Maize"
+      ],
+      "correctIndex": 1,
+      "explanation": "Rhizobium forms nodules in legume roots and fixes nitrogen."
+    }
+  ]
+}

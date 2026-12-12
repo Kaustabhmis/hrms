@@ -1,0 +1,132 @@
+[
+  {
+    "id": "q1",
+    "topic": "Legal entity",
+    "question": "A registered company is a",
+    "options": [
+      "Partnership",
+      "Separate legal entity",
+      "Sole proprietorship",
+      "Trust"
+    ],
+    "correctIndex": 1,
+    "explanation": "A company is separate from its members and can own property and sue or be sued in its own name."
+  },
+  {
+    "id": "q2",
+    "topic": "Private company",
+    "question": "The minimum number of members of a private company is",
+    "options": [
+      "1",
+      "2",
+      "7",
+      "3"
+    ],
+    "correctIndex": 1,
+    "explanation": "A private company needs at least two members."
+  },
+  {
+    "id": "q3",
+    "topic": "Public company",
+    "question": "The minimum number of members of a public company is",
+    "options": [
+      "2",
+      "3",
+      "7",
+      "50"
+    ],
+    "correctIndex": 2,
+    "explanation": "A public company needs at least seven members."
+  },
+  {
+    "id": "q4",
+    "topic": "Directors",
+    "question": "A public company must have at least how many directors?",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "5"
+    ],
+    "correctIndex": 2,
+    "explanation": "Section 149 requires three directors for a public company."
+  },
+  {
+    "id": "q5",
+    "topic": "Memorandum",
+    "question": "The objects of the company are stated in the",
+    "options": [
+      "Articles of Association",
+      "Memorandum of Association",
+      "Prospectus",
+      "Balance sheet"
+    ],
+    "correctIndex": 1,
+    "explanation": "The MoA states the objects and the powers of the company."
+  },
+  {
+    "id": "q6",
+    "topic": "Articles",
+    "question": "Internal management rules are contained in the",
+    "options": [
+      "Memorandum",
+      "Articles of Association",
+      "Annual return",
+      "Certificate of incorporation"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Articles govern the internal affairs of the company."
+  },
+  {
+    "id": "q7",
+    "topic": "Ultra vires",
+    "question": "An act outside the objects clause of the MoA is",
+    "options": [
+      "Valid",
+      "Void",
+      "Voidable",
+      "Binding on members only"
+    ],
+    "correctIndex": 1,
+    "explanation": "Ultra vires acts are void, so they cannot be ratified even by all members."
+  },
+  {
+    "id": "q8",
+    "topic": "Indoor management",
+    "question": "The rule of indoor management protects",
+    "options": [
+      "The Registrar",
+      "Outsiders dealing in good faith",
+      "The auditor",
+      "Government"
+    ],
+    "correctIndex": 1,
+    "explanation": "Outsiders may assume the company's internal procedures were followed."
+  },
+  {
+    "id": "q9",
+    "topic": "Certificate",
+    "question": "The registration of a company is evidenced by the",
+    "options": [
+      "Prospectus",
+      "Certificate of Incorporation",
+      "Share certificate",
+      "Balance sheet"
+    ],
+    "correctIndex": 1,
+    "explanation": "The Registrar issues a Certificate of Incorporation on registration."
+  },
+  {
+    "id": "q10",
+    "topic": "Private restrictions",
+    "question": "A private company's shares are",
+    "options": [
+      "Freely transferable",
+      "Restricted in transfer",
+      "Listed on exchanges",
+      "Offered to the public"
+    ],
+    "correctIndex": 1,
+    "explanation": "A private company restricts the right to transfer its shares."
+  }
+]
