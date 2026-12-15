@@ -129,6 +129,17 @@
   .dtodo .dt3{border-left-color:#c62828} .dtodo .dt2{border-left-color:#d79b00} .dtodo .dt1{border-left-color:#2a63ea}
   .dmods{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:14px} .dmods .card{margin:0}
   .dmod h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px} .dmod .dgo{margin-left:auto;font-size:12.5px;font-weight:600}
+  .flowc .fch{margin-top:10px} .fct{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:6px}
+  .fst{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px}
+  .fsg{flex:1 1 0;min-width:104px;max-width:220px;border:1px dashed var(--line);border-radius:9px;padding:7px;background:#fbfcfe;display:flex;flex-direction:column;gap:5px}
+  .fsg.on{border-style:solid;background:#fff} .fsg.cur{border-color:var(--blue2);box-shadow:0 0 0 2px var(--blue-l)} .fsg.skip{opacity:.6}
+  .fsl{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .fit{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);font-size:12px;padding:5px 6px;border-radius:6px;background:var(--blue-l)} .fit:hover{background:#dbe7fb}
+  .fit.me{outline:2px solid var(--blue2)} .fit b{font-weight:700;word-break:break-word} .fit small{color:var(--muted)} .fit .pill{align-self:flex-start}
+  .farr{align-self:center;color:#9aa5b8;font-size:14px;margin:0 -2px}
+  @media (max-width:900px){.fsg{flex:1 1 140px}}
+  .fnext{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  @media print{.flowc{display:none}}
   .dsec{font-size:15px;margin:4px 2px 10px;color:var(--ink)}
   .dcharts{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:14px} .dcharts .card{margin:0}
   .dch h3{margin:0 0 2px;font-size:14px} .dch .hint{margin:0 0 12px}
@@ -207,5 +218,6 @@
 <script src="suite/bomcost.js"></script>
 <script src="suite/asn_in.js"></script>
 <script src="suite/print_po.js"></script>
+<script src="suite/flow.js"></script>
 </body>
 </html>

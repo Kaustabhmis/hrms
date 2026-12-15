@@ -3040,7 +3040,7 @@ function grnEdit(billId){ var b=grnBillRec(billId); if(!b) return toast("Not fou
         orig:b.orig||{lines:b.lines, vendor:b.vendor, bill:b.bill, invDate:b.invDate}});
       var ops=fixStockOps(delta, "GRN corrected: "+(b.bill||b.billId)+" "+(b.vendor||"")); ops.push({path:"grnbills/"+b._id, data:rec});
       if(grnAdded(b)){ fixAll("grn").forEach(function(g){ if(g.billId===b.billId) ops.push({path:"grn/"+g._id, data:null}); });
-        nl.forEach(function(l,i){ ops.push({path:"grn/"+String(b.billId).replace(/[^A-Za-z0-9_-]/g,"")+"-e"+ts.toString(36)+"-"+i, data:{billId:b.billId, date:b.date||"", sku:l.sku, name:l.name, qty:l.qty, rate:l.rate||0, vendor:rec.vendor, gst:b.gst||"", paymentDays:b.paymentDays||0, bill:rec.bill, invDate:rec.invDate, by:b.by||"", ts:b.ts||ts, editedBy:who}}); }); }
+        nl.forEach(function(l,i){ ops.push({path:"grn/"+String(b.billId).replace(/[^A-Za-z0-9_-]/g,"")+"-e"+ts.toString(36)+"-"+i, data:{billId:b.billId, asn:b.asn||"", date:b.date||"", sku:l.sku, name:l.name, qty:l.qty, rate:l.rate||0, vendor:rec.vendor, gst:b.gst||"", paymentDays:b.paymentDays||0, bill:rec.bill, invDate:rec.invDate, by:b.by||"", ts:b.ts||ts, editedBy:who}}); }); }
       return await fixCommit(ops, "GRN corrected ✓"+(grnAdded(b)?" stock adjusted":"")); }); }
 
 /* ---- buttons in the lists ---- */

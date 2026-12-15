@@ -178,7 +178,7 @@
     var lines = t.lines ? '<div class="card"><h2>' + esc(t.lines.title || "Lines") + '</h2><div class="tbl-wrap"><table id="sLines"></table></div>' +
       (!ro && t.lines.add !== false ? '<div class="actions" style="margin-top:8px"><button class="btn sm ghost" id="sAdd">+ Add row</button>' + (t.lines.tools ? t.lines.tools(d) : "") + "</div>" : "") + "</div>" : "";
     A.view().innerHTML = A.datalists() + '<div class="card">' + bar + (t.note && !ro ? '<div class="note">' + t.note + "</div>" : "") + fields + "</div>" + lines +
-      '<div id="sBelow">' + (t.below ? t.below(d) : "") + "</div>" + tasksCard(d, id);
+      '<div id="sBelow">' + (t.below ? t.below(d) : "") + "</div>" + (!isNew && window.MAXFLOW ? MAXFLOW.card("s:" + t.key + ":" + id) : "") + tasksCard(d, id);
     if (t.lines) drawLines(t, d, ro);
     var mark = function () { S.state.dirty = true; };
     (t.fields || []).forEach(function (f) {
