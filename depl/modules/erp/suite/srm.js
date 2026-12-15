@@ -273,6 +273,26 @@
     }
     return location.origin + location.pathname.replace(/[^/]*$/, "") + "asn.html?t=" + encodeURIComponent(cur.pubToken);
   }
+  function asnMakePR(d) {
+    var po = A.getDoc("po", d.po); if (!po) throw new Error("Purchase order " + d.po + " was not found.");
+    var pr = A.newDoc("pr"); A.setParty(pr, A.suppliers()[po.party]); pr.against = po.name; pr.asn = d.name;
+    pr.remarks = "ASN " + d.name + " · supplier invoice " + (d.invNo || "") + (d.vehicle ? " · vehicle " + d.vehicle : "");
+    d.lines.forEach(function (l) {
+      var pl = po.lines[l.idx]; if (!pl || !(num(l.qty) > 0)) return;
+      var nl = A.lineFor("pr", pl.code, num(l.qty), pl.rate), me = { dt: "po", name: po.name, idx: l.idx };
+      nl.root = me; nl.src = me; pr.lines.push(nl);
+    });
+    A.openNew("pr", pr);
+  }
+  S.asnMakePR = asnMakePR;
+  /* a purchase order's pending lines, ready to send as a shipping notice */
+  S.asnFromPo = function (poName) {
+    var po = A.getDoc("po", poName); if (!po) throw new Error("Purchase order " + poName + " was not found.");
+    var d = { supplier: po.partyName, supplierKey: po.party, supplierGstin: po.gstin || "", poRef: "erp:" + po.name };
+    loadPoLines(d);
+    if (!d.lines.length) { A.toast("Everything on " + po.name + " is already received or on a shipping notice."); return; }
+    S.openNew("srm_asn", d);
+  };
   S.doctype({
     key: "srm_asn", coll: "srm_asn", mod: MOD, label: "Advance Shipping Notice", plural: "ASN (Shipping Notices)", series: "srm_asn", prefix: "ASN", submitLabel: "Dispatched",
     intro: "The supplier's dispatch, before it reaches the gate: against which PO, their invoice, vehicle and when it should arrive. Stores sees what is coming; when it arrives, make the Purchase Receipt (GRN) from the ASN with one click.",
@@ -323,17 +343,7 @@
     actions: function (d) {
       var open = d.docstatus === 1 && !asnReceived(d);
       return [
-        { label: "Make Purchase Receipt (GRN)", cls: "", show: open && d.poSrc === "erp" && A.canAdd("maxerp"), run: function () {
-          var po = A.getDoc("po", d.po); if (!po) throw new Error("Purchase order " + d.po + " was not found.");
-          var pr = A.newDoc("pr"); A.setParty(pr, A.suppliers()[po.party]); pr.against = po.name; pr.asn = d.name;
-          pr.remarks = "ASN " + d.name + " · supplier invoice " + (d.invNo || "") + (d.vehicle ? " · vehicle " + d.vehicle : "");
-          d.lines.forEach(function (l) {
-            var pl = po.lines[l.idx]; if (!pl || !(num(l.qty) > 0)) return;
-            var nl = A.lineFor("pr", pl.code, num(l.qty), pl.rate), me = { dt: "po", name: po.name, idx: l.idx };
-            nl.root = me; nl.src = me; pr.lines.push(nl);
-          });
-          A.openNew("pr", pr);
-        } },
+        { label: "Make Purchase Receipt (GRN)", cls: "", show: open && d.poSrc === "erp" && A.canAdd("maxerp"), run: function () { asnMakePR(d); } },
         { label: "Mark received", show: open && (d.poSrc !== "erp" || !A.canAdd("maxerp")), run: async function () {
           if (!(await A.ask("Mark " + d.name + " as received? (Receive the material in Kitting 360 GRN as usual.)", { ok: "Mark received" }))) return;
           var cur = S.get("srm_asn", d._id); cur.receivedAt = A.today(); cur.receivedBy = A.operator();
@@ -351,10 +361,6 @@
         { label: "Supplier 360", show: !!d.supplierKey, run: function () { A.go("#/s/srm_360/" + encodeURIComponent(d.supplierKey)); } }
       ];
     },
-    below: function (d) {
-      var prs = A.docs("pr").filter(function (p) { return p.asn && p.asn === d.name; });
-      return prs.length ? '<div class="card"><h2>Received as</h2><div class="flow">' + prs.map(function (p) { return '<span><a href="#/form/pr/' + encodeURIComponent(p.name) + '">' + esc(p.name) + "</a> " + A.statusPill("pr", p) + " · " + esc(p.date) + "</span>"; }).join("") + "</div></div>" : "";
-    },
     onSubmit: function (d) { if (!d.pubToken) d.pubToken = asnToken(); },
     afterList: function () {
       var old = vms().asns || []; if (!old.length) return;
@@ -366,6 +372,64 @@
       A.view().appendChild(box);
     }
   });
+
+  /* ================================================ RETURN TO SUPPLIER
+     After an inspection rejects material: the return note that goes with it, and what the
+     supplier owes — a replacement (the quantity is pending on the PO again) or a debit note. */
+  function poOfQc(q) {
+    var pr = A.getDoc("pr", q.grnRef) || A.docs("pr").filter(function (p) { return p.grnBill && p.grnBill === q.grnRef && p.docstatus === 1; })[0];
+    var l = pr && (pr.lines || []).filter(function (x) { return x.code === q.sku && x.root && x.root.dt === "po"; })[0];
+    return l ? { po: l.root.name, idx: l.root.idx, rate: num(l.rate) } : null;
+  }
+  S.returnFromQc = function (q) {
+    var p = poOfQc(q), sup = A.findParty("supplier", q.vendor);
+    S.openNew("srm_ret", { qcLot: q.name, grnRef: q.grnRef || "", supplier: sup ? sup.name : (q.vendor || ""), supplierKey: sup ? sup.key : "", po: p ? p.po : "", poIdx: p ? p.idx : "",
+      sku: q.sku, qty: num(q.rejected), rate: p ? p.rate : A.valRate(q.sku), settle: "Replacement", date: A.today(), reason: q.remarks || "Rejected at incoming inspection " + q.name });
+  };
+  S.doctype({
+    key: "srm_ret", coll: "srm_ret", mod: MOD, label: "Return to Supplier", plural: "Returns to Supplier", submitLabel: "Send back", noNew: true,
+    idOf: function (d) { return "RTN-" + d.qcLot; },
+    intro: "Material rejected at incoming inspection goes back to the supplier on a return note. Start from the inspection: “Return to the supplier”.",
+    note: "Stock already came out when the inspection was submitted — this note does not move stock again. “Replacement” puts the quantity back as pending on the purchase order.",
+    fields: [
+      { k: "qcLot", label: "Inspection", type: "show", html: function (d) { return d && d.qcLot ? A.refLink(d.qcLot) : ""; } },
+      { k: "po", label: "Purchase order", type: "show", html: function (d) { return d && d.po ? A.refLink(d.po) : "—"; } },
+      { k: "supplier", label: "Supplier", type: "supplier", req: true },
+      { k: "date", label: "Date", type: "date", req: true, max: 180 },
+      { k: "_i", label: "Item", type: "show", html: function (d) { return esc((d.sku || "") + " " + A.nameOf(d.sku || "")); } },
+      { k: "qty", label: "Quantity going back", type: "number", req: true, max: 180 },
+      { k: "rate", label: "Rate ₹", type: "number", max: 160 },
+      { k: "settle", label: "Supplier to", type: "select", req: true, opts: ["Replacement", "Debit note"], max: 220 },
+      { k: "vehicle", label: "Vehicle / transporter", max: 260 },
+      { k: "reason", label: "Reason", type: "textarea", wide: true, req: true }
+    ],
+    listCols: [{ label: "Return", get: function (d) { return d.name; } }, { label: "Supplier", get: function (d) { return d.supplier; } }, { label: "Item", get: function (d) { return d.sku; } },
+      { label: "Qty", num: true, get: function (d) { return qf(d.qty); } }, { label: "Settle by", get: function (d) { return d.settle; } }, { label: "Value", num: true, get: function (d) { return money(num(d.qty) * num(d.rate)); } }],
+    status: function (d) { return !d.docstatus ? "Draft" : d.settle === "Debit note" ? "Debit note due" : "Replacement due"; },
+    validate: function (d, submit) {
+      var e = [], q = S.get("qc_lot", d.qcLot);
+      if (!q || q.docstatus !== 1) e.push("Inspection " + d.qcLot + " is not submitted.");
+      if (!S.partyField("supplier", d, "supplier")) e.push("Choose the supplier from the list.");
+      if (!(num(d.qty) > 0)) e.push("Quantity must be more than zero.");
+      if (q && num(d.qty) > num(q.rejected) + 1e-9) e.push("Only " + qf(q.rejected) + " was rejected on " + q.name + ".");
+      if (submit && d.settle === "Replacement" && d.po && !A.canAdd("maxerp")) e.push("A replacement re-opens the quantity on " + d.po + " — ask someone with Sales, Buying & Accounts rights to send this, or choose Debit note.");
+      return e;
+    },
+    onSubmit: function (d, ops) { reopen(d, ops, -1); },
+    onCancel: function (d, ops) { reopen(d, ops, +1); },
+    print: function (d) {
+      return "<p><b>Returnable material — rejected at incoming inspection</b><br>To: <b>" + esc(d.supplier) + "</b>" + (d.supplierGstin ? " · GSTIN " + esc(d.supplierGstin) : "") + "<br>Against PO " + esc(d.po || "—") + " · inspection " + esc(d.qcLot) + (d.vehicle ? " · " + esc(d.vehicle) : "") + "</p>" +
+        '<table data-a4-items border="1" cellpadding="5" style="width:100%;border-collapse:collapse"><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Value</th></tr><tr><td>' + esc(d.sku + " " + A.nameOf(d.sku)) + "</td><td>" + qf(d.qty) + "</td><td>" + money(d.rate) + "</td><td>" + money(num(d.qty) * num(d.rate)) + "</td></tr></table>" +
+        "<p>Reason: " + esc(d.reason || "") + "<br>Please send a <b>" + esc(String(d.settle || "").toLowerCase()) + "</b>.</p>";
+    }
+  });
+  function reopen(d, ops, sign) {                 // a replacement makes the quantity pending again on the PO
+    if (d.settle !== "Replacement" || !d.po || d.poIdx === "" || d.poIdx == null || !A.canAdd("maxerp")) return;
+    var po = A.getDoc("po", d.po); if (!po || !po.lines[d.poIdx]) return;
+    po = JSON.parse(JSON.stringify(po)); var l = po.lines[d.poIdx];
+    l.received = Math.max(0, r3(num(l.received) + sign * num(d.qty)));
+    ops.push({ path: "erp_po/" + po.name, data: po });
+  }
 
   /* ========================================================== DASHBOARD */
   function kpi(n, k, href, cls) { return '<div class="kpi ' + (cls || "") + '" onclick="location.hash=\'' + href + '\'"><div class="n">' + n + '</div><div class="k">' + esc(k) + "</div></div>"; }

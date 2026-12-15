@@ -1458,3 +1458,25 @@ The dashboard now has a **Charts** section, built for the person signed in like 
 - **Records in your areas, by state** (needs attention / open / done): only the registers the person can open.
 
 Charts are plain HTML bars with no library, so they work offline and in print. Hover or tab onto a bar to see its value. "See the numbers" opens the table behind each chart.
+
+### One connected flow — every stage linked to the next (2026-12-15)
+Every record now has a **Document flow** card. It shows the whole chain the record belongs to, stage by stage, with links and status, and the **next step** as a button.
+
+- **Buying:** Material Request → Purchase Order → Shipping notice (ASN) → Goods receipt (Purchase Receipt or Kitting 360 GRN) → Inspection → Return to supplier → Purchase Invoice → Payment
+- **Selling:** OEM schedule → Sales Order → Work Order → Kitting dispatch → Delivery Note → Lab test / certificate → Sales Invoice → Receipt
+- **Also linked:** job work (challan → receipt) and change control (change request → controlled document)
+
+New links:
+- **PO → ASN:** "Shipping notice (ASN) for the supplier" fills the PO's pending lines.
+- **Kitting 360 GRN → PO (booking):** a GRN received in Kitting 360 is booked on its PO as a Purchase Receipt. The PO comes from the ASN when there is one. The PO shows it received, the bill follows from it, and **stock is not added a second time** (`pr.grnBill`).
+- **Kitting 360 dispatch → SO (booking):** booked as a Delivery Note. The SO shows it delivered and **components are not deducted a second time** (`dn.dispatchTs`).
+- **To book on PO / SO** (Stores menu, plus a dashboard to-do) lists what is not yet booked. Kitting records from before 15-12-2026 without an ASN are treated as history.
+- **Inspection → Return to Supplier (new, SRM):** opened from a rejected inspection. "Replacement" makes the quantity pending again on the PO; "Debit note" records what the supplier owes. Stock is not moved again, because the inspection already took the rejected quantity out.
+- **Invoice → Payment:** "Record payment" / "Receive payment" on a submitted invoice, filled with the outstanding amount.
+- **Sales Order → Work Order for any line:** previously always the first line. A Work Order with production offers the Delivery Note.
+- **Other links:**
+  - A Material Request raised from an SO or Work Order shortage remembers it (`mr.fromDoc`).
+  - "Made from …" is now a link.
+  - A Work Order's sales order is a link.
+  - Edited Kitting GRNs keep their ASN.
+- **Permissions:** the flow shows only records the person can open. A QC-only login sees no purchase documents.

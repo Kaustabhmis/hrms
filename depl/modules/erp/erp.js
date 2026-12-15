@@ -281,6 +281,11 @@ function dispatchOps(ops, d, sign) {
   stockOps(ops, deltas, sign < 0 || settings().allowNegative, "Kitting check failed");
   return r2(cost);
 }
+function dispatchCost(d) {
+  var cost = 0;
+  d.lines.forEach(function (l) { var m = K.modelMap[l.code]; if (!m) throw new Error("Row " + (l.idx + 1) + ": " + l.code + " has no BOM in Kitting 360"); l.cost = r2(bomCost(m) * num(l.qty)); cost += l.cost; });
+  return r2(cost);
+}
 /* which earlier document lines a line consumes */
 function refTargets(dt, l) {
   var t = [];
@@ -348,7 +353,7 @@ function submitOps(dt, d) {
   var ops = [], partyType = DT[dt].party === "supplier" ? "Supplier" : "Customer";
   counterOps(ops, dt, d, +1);
   if (dt === "pr") {
-    grnOps(ops, d, +1);
+    if (!d.grnBill) grnOps(ops, d, +1);      // booked from a Kitting 360 GRN: stock went in there already
     gle(ops, d, dt, "Stock In Hand", d.net, 0); gle(ops, d, dt, "Stock Received But Not Billed", 0, d.net);
   } else if (dt === "pinv") {
     if (d.updateStock) grnOps(ops, d, +1);
@@ -356,7 +361,7 @@ function submitOps(dt, d) {
     d.taxes.forEach(function (t) { gle(ops, d, dt, t.account, t.amount, 0); });
     gle(ops, d, dt, "Creditors", 0, d.grand, d.party, partyType);
   } else if (dt === "dn" || (dt === "sinv" && d.updateStock)) {
-    var cost = dispatchOps(ops, d, +1);
+    var cost = d.dispatchTs ? dispatchCost(d) : dispatchOps(ops, d, +1);   // booked from a Kitting 360 dispatch: stock went out there already
     d.cogs = cost;
     gle(ops, d, dt, "Cost of Goods Sold", cost, 0); gle(ops, d, dt, "Stock In Hand", 0, cost);
   }
@@ -372,12 +377,12 @@ function cancelOps(dt, d) {
   if (deps.length) throw new Error("Cancel these first — they are linked to " + d.name + ":\n" + deps.join("\n"));
   var ops = [];
   counterOps(ops, dt, d, -1);
-  if (dt === "pr" || (dt === "pinv" && d.updateStock)) {
+  if ((dt === "pr" && !d.grnBill) || (dt === "pinv" && d.updateStock)) {
     var neg = []; d.lines.forEach(function (l) { if (stockOf(l.code) - num(l.qty) < 0) neg.push(l.code); });
     if (neg.length && !settings().allowNegative) throw new Error("Cancelling would make stock negative for: " + neg.join(", ") + "\n(the material has already been used or dispatched)");
     grnOps(ops, d, -1);
   }
-  if (dt === "dn" || (dt === "sinv" && d.updateStock)) dispatchOps(ops, d, -1);
+  if ((dt === "dn" && !d.dispatchTs) || (dt === "sinv" && d.updateStock)) dispatchOps(ops, d, -1);
   cancelGL(ops, d.name);
   return ops;
 }
@@ -478,7 +483,7 @@ var NAV = [
   ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
   ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 BOM — Kitting view"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
-  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"], ["Stock", "p/gate", "🚚 Gate — In / Out Passes", "gate"],
+  ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"], ["Stock", "r/to-book", "🔗 To book on PO / SO"], ["Stock", "p/gate", "🚚 Gate — In / Out Passes", "gate"],
   ["Accounts", "list/pay", "💰 Payment Entries"], ["Accounts", "list/je", "📓 Journal Entries"], ["Accounts", "r/ar", "⬇ Receivables"], ["Accounts", "r/ap", "⬆ Payables"],
   ["Accounts", "r/gl", "📚 General Ledger"], ["Accounts", "r/tb", "⚖ Trial Balance"], ["Accounts", "r/pnl", "📈 Profit & Loss"], ["Accounts", "r/bs", "🏦 Balance Sheet"], ["Accounts", "r/registers", "🗂 Sales / Purchase Register"],
   ["Setup", "p/masters", "📚 Masters — Items, Parties, Machines", "core"], ["Setup", "k/data", "⚙️ Master Data / Sync"], ["Setup", "p/admin", "🛡️ Users & Permissions", "admin"],
@@ -514,7 +519,7 @@ var NAV_SECTIONS = [
   ["Make — Assembly & Job Work", ["list/wo", "k/stop", "s/job_out", "s/job_in", "s/job_pend"]],
   ["Buy — Suppliers (SRM)", ["s/srm_home", "m/suppliers", "s/srm_sup", "k/vendor", "s/srm_rating", "list/po", "s/srm_pending", "s/srm_asn", "list/pr", "list/pinv", "s/srm_reject", "s/srm_pay", "s/srm_import"]],
   ["Quality — LabQC", ["s/qc_pend", "s/qc_lot", "s/qc_plan", "s/qc_test", "s/qc_vendor"]],
-  ["Stores — Stock", ["k/stock", "s/asn_in", "k/grn", "k/dispatch", "k/correct", "p/gate", "r/stock-balance", "r/stock-moves", "r/ims-late", "s/chg_corr"]],
+  ["Stores — Stock", ["k/stock", "s/asn_in", "k/grn", "k/dispatch", "r/to-book", "k/correct", "p/gate", "r/stock-balance", "r/stock-moves", "r/ims-late", "s/chg_corr"]],
   ["Sell — Customers & OEM", ["m/customers", "s/smp_sched", "list/so", "s/smp_plan", "list/dn", "list/sinv", "s/smp_adh", "s/smp_stmt", "m/products"]],
   ["Accounts", ["s/bomcost", "s/bomcost_rates", "list/pay", "list/je", "r/ar", "r/ap", "r/gl", "r/tb", "r/pnl", "r/bs", "r/registers", "s/tly_import", "s/tly_day", "s/tly_led", "s/tly_recon"]],
   ["Documents & Compliance", ["s/dcm_doc", "s/dcm_tc", "s/dcm_due", "s/iso_due", "s/iso_instr", "s/iso_lic", "s/chg_req"]],
@@ -608,10 +613,124 @@ function render() {
     else if (p[0] === "m" && p[1] === "bom") viewBom(p[2]);
     else if (p[0] === "r" && REPORTS[p[1]]) REPORTS[p[1]]();
     else if (p[0] === "settings") viewSettings();
+    else if (p[0] === "flow" && (p[1] === "g" || p[1] === "d") && p[2]) viewFlowRec(p[1], p[2]);
+    else if (p[0] === "r" && p[1] === "to-book") viewToBook();
     else if (p[0] === "connections") viewConnections();
     else if (p[0] === "s" && window.MAXSUITE && MAXSUITE.route(p)) { /* handled by a suite module */ }
     else { VIEW.innerHTML = '<div class="card">Not found. <a href="#/dashboard">Go to the dashboard</a></div>'; setTitle("Not found"); }
   } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not show this page: " + (e.message || e)); }
+}
+
+/* ------------------------------------------- one flow: Kitting 360 GRN / dispatch booked on the order
+   A Kitting 360 GRN or dispatch moves stock on the shop floor. Booking it makes the Purchase Receipt /
+   Delivery Note against the PO / SO: the order quantities and the accounts follow, stock is NOT moved again.
+   Only the ERP document holds the link (pr.grnBill, dn.dispatchTs), so no other module is written to. */
+var FLOW_FROM = "2026-12-15";                    // older Kitting records are history: shown, never nagged about
+function grnBills() { return MAXDB.all("grnbills").filter(function (b) { return b.billId && b.status !== "rejected" && !getDoc("pr", b.billId) && !/^ERP/.test(b.source || ""); }); }
+function grnBillById(id) { return grnBills().filter(function (b) { return b.billId === id; })[0]; }
+function grnBooked(id) { return docs("pr").filter(function (p) { return p.grnBill === id && p.docstatus !== 2; })[0]; }
+function grnToBook(b) { return b.status === "verified" && !grnBooked(b.billId) && (String(b.date || "") >= FLOW_FROM || !!b.asn); }
+function dispGroups() {
+  var g = {};
+  MAXDB.all("dispatch").forEach(function (r) { if (/^ERP/.test(r.source || "") || !(num(r.qty) > 0)) return; var k = String(r.ts || r.date); (g[k] = g[k] || { ts: k, date: r.date, ref: r.ref || "", rows: [] }).rows.push(r); });
+  return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || num(b.ts) - num(a.ts); });
+}
+function dispGroup(ts) { return dispGroups().filter(function (x) { return x.ts === String(ts); })[0]; }
+function dispBooked(ts) { return docs("dn").filter(function (d) { return String(d.dispatchTs) === String(ts) && d.docstatus !== 2; })[0]; }
+function dispToBook(g) { return !dispBooked(g.ts) && String(g.date || "") >= FLOW_FROM; }
+function supplierOfBill(b) {
+  var S = suppliers(), g = String(b.gst || "").toUpperCase().trim(), n = String(b.vendor || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return Object.keys(S).map(function (k) { return S[k]; }).filter(function (p) { return (g && String(p.gstin || "").toUpperCase() === g) || (n && String(p.name || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === n); })[0];
+}
+function poForBill(b) {
+  var skus = (b.lines || []).map(function (l) { return l.sku; }), sup = supplierOfBill(b), asnPo = "";
+  if (b.asn && window.MAXSUITE) { var a = MAXDB.all("srm_asn").filter(function (x) { return x.name === b.asn; })[0]; if (a && a.poSrc === "erp") asnPo = a.po; }
+  var list = docs("po").filter(function (p) {
+    return p.docstatus === 1 && (!sup || p.party === sup.key) && p.lines.some(function (l) { return skus.indexOf(l.code) >= 0 && num(l.qty) - num(l.received) > 0; });
+  }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  return { list: list, pick: asnPo || (list[0] && list[0].name) || "", sup: sup };
+}
+function prFromBill(b, poName) {
+  var po = getDoc("po", poName), left = {}; (b.lines || []).forEach(function (l) { left[l.sku] = (left[l.sku] || 0) + num(l.qty); });
+  var pr = makeFrom("po", po, "pr");
+  pr.lines = pr.lines.filter(function (nl) { var q = Math.min(num(nl.qty), left[nl.code] || 0); if (q <= 0) return false; left[nl.code] = r3(left[nl.code] - q); nl.qty = r3(q); return true; });
+  pr.grnBill = b.billId; pr.date = b.date || today(); if (b.asn) pr.asn = b.asn;
+  pr.remarks = "Booked from Kitting 360 GRN " + (b.bill ? "bill " + b.bill : b.billId) + (b.asn ? " · ASN " + b.asn : "") + " — stock already received there.";
+  return { pr: pr, extra: Object.keys(left).filter(function (k) { return left[k] > 0; }).map(function (k) { return { sku: k, qty: left[k] }; }) };
+}
+function soForDispatch(g) {
+  var ids = g.rows.map(function (r) { return r.fgId; });
+  return docs("so").filter(function (s) { return s.docstatus === 1 && s.lines.some(function (l) { return ids.indexOf(l.code) >= 0 && num(l.qty) - num(l.delivered) > 0; }); })
+    .sort(function (a, b) { return String(a.schedule || a.date).localeCompare(String(b.schedule || b.date)); });
+}
+function dnFromDispatch(g, soName) {
+  var so = getDoc("so", soName), left = {}; g.rows.forEach(function (r) { left[r.fgId] = (left[r.fgId] || 0) + num(r.qty); });
+  var dn = makeFrom("so", so, "dn");
+  dn.lines = dn.lines.filter(function (nl) { var q = Math.min(num(nl.qty), left[nl.code] || 0); if (q <= 0) return false; left[nl.code] = r3(left[nl.code] - q); nl.qty = r3(q); return true; });
+  dn.dispatchTs = g.ts; dn.date = g.date || today();
+  dn.remarks = "Booked from Kitting 360 dispatch of " + (g.date || "") + (g.ref ? " (" + g.ref + ")" : "") + " — stock already deducted there.";
+  return { dn: dn, extra: Object.keys(left).filter(function (k) { return left[k] > 0; }).map(function (k) { return { sku: k, qty: left[k] }; }) };
+}
+function payFor(dt, name) {
+  var x = getDoc(dt, name); if (!x) return;
+  var d = newPay(), out = r2(outstanding(dt, x));
+  d.ptype = dt === "sinv" ? "Receive" : "Pay"; d.party = x.party; d.partyName = x.partyName; d.amount = out;
+  d.refs = [{ dt: dt, name: x.name, allocated: out }]; d.remarks = (dt === "sinv" ? "Received against " : "Paid against ") + x.name;
+  PENDING_NEW = d; go("#/new/pay/draft");
+}
+/* #/flow/g/<billId> and #/flow/d/<ts>: one Kitting record, how it is booked, and its whole chain */
+function viewFlowRec(kind, id) {
+  var flow = window.MAXFLOW ? MAXFLOW.card((kind === "g" ? "g:" : "d:") + id) : "", can = canAdd("maxerp"), html;
+  if (kind === "g") {
+    var b = grnBillById(id); if (!b) { VIEW.innerHTML = errBox("Kitting 360 GRN " + id + " was not found."); return; }
+    setTitle("GRN " + (b.bill || b.billId));
+    var bk = grnBooked(b.billId), c = poForBill(b);
+    html = '<div class="card"><div class="docbar"><a class="btn sm ghost" href="#/r/to-book">←</a><h2>Kitting 360 GRN · ' + esc(b.vendor || "—") + "</h2>" +
+      statusPill(b.status === "pending" ? "Awaiting verification" : bk ? "Booked" : String(b.date || "") < FLOW_FROM && !b.asn ? "Before linking" : "To book") + "</div>" +
+      '<p class="hint">Supplier invoice ' + esc(b.bill || "—") + (b.invDate ? " of " + esc(b.invDate) : "") + " · received " + esc(b.date || "") + (b.asn ? " · ASN " + refLink(b.asn) : "") + (c.sup ? " · supplier " + esc(c.sup.name) : " · <span class=\"danger\">supplier not found in MAX ERP</span>") + "</p>" +
+      '<div class="tbl-wrap"><table><tr><th>SKU</th><th>Item</th><th class="num">Qty</th><th class="num">Rate</th></tr>' + (b.lines || []).map(function (l) { return "<tr><td>" + esc(l.sku) + "</td><td>" + esc(l.name || nameOf(l.sku)) + '</td><td class="num">' + qf(l.qty) + '</td><td class="num">' + money(l.rate) + "</td></tr>"; }).join("") + "</table></div>";
+    if (bk) html += '<p class="okc" style="margin-top:10px"><b>✓ Booked</b> on ' + refLink(bk.name) + ".</p>";
+    else if (b.status === "pending") html += '<p class="hint" style="margin-top:10px">Verify it in <a href="#/k/grn">Kitting 360 GRN</a> first; then book it on the purchase order.</p>';
+    else if (!can) html += '<p class="hint" style="margin-top:10px">Someone with Sales, Buying &amp; Accounts rights books this on the purchase order.</p>';
+    else html += '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="fld" style="max-width:460px"><label>Book on purchase order</label><select id="bkPo">' +
+      (c.list.length ? c.list.map(function (p) { return "<option" + (p.name === c.pick ? " selected" : "") + ' value="' + esc(p.name) + '">' + esc(p.name + " · " + p.partyName + " · " + p.date) + "</option>"; }).join("") : '<option value="">No open purchase order has these items</option>') +
+      '</select></div><div><button class="btn" id="bkGo"' + (c.list.length ? "" : " disabled") + ">Make Purchase Receipt</button></div></div>" +
+      '<p class="hint">The receipt updates the PO (received quantity) and the accounts. Stock is not added again — Kitting 360 already did.</p>';
+    VIEW.innerHTML = html + "</div>" + flow;
+    var gb = $("#bkGo"); if (gb) gb.onclick = function () { var r = prFromBill(b, $("#bkPo").value); if (!r.pr.lines.length) { toast("Nothing on this GRN is pending on " + $("#bkPo").value); return; }
+      if (r.extra.length) toast("Not on the PO (left out): " + r.extra.map(function (x) { return x.sku + " × " + qf(x.qty); }).join(", "));
+      PENDING_NEW = r.pr; go("#/new/pr/draft"); };
+  } else {
+    var g = dispGroup(id); if (!g) { VIEW.innerHTML = errBox("Kitting 360 dispatch " + id + " was not found."); return; }
+    setTitle("Dispatch " + (g.date || ""));
+    var dk = dispBooked(g.ts), sos = soForDispatch(g);
+    html = '<div class="card"><div class="docbar"><a class="btn sm ghost" href="#/r/to-book">←</a><h2>Kitting 360 dispatch · ' + esc(g.date || "") + "</h2>" + statusPill(dk ? "Booked" : String(g.date || "") < FLOW_FROM ? "Before linking" : "To book") + "</div>" +
+      (g.ref ? '<p class="hint">Bill / reference: ' + esc(g.ref) + "</p>" : "") +
+      '<div class="tbl-wrap"><table><tr><th>Model</th><th>Name</th><th class="num">Fans</th></tr>' + g.rows.map(function (r) { return "<tr><td>" + esc(r.fgId || r.fg || "") + "</td><td>" + esc(r.fgName || "") + '</td><td class="num">' + qf(r.qty) + "</td></tr>"; }).join("") + "</table></div>";
+    if (dk) html += '<p class="okc" style="margin-top:10px"><b>✓ Booked</b> on ' + refLink(dk.name) + ".</p>";
+    else if (!can) html += '<p class="hint" style="margin-top:10px">Someone with Sales, Buying &amp; Accounts rights books this on the sales order.</p>';
+    else html += '<div class="row" style="margin-top:10px;align-items:flex-end"><div class="fld" style="max-width:460px"><label>Book on sales order</label><select id="bkSo">' +
+      (sos.length ? sos.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name + " · " + s.partyName + (s.schedule ? " · due " + s.schedule : "")) + "</option>"; }).join("") : '<option value="">No open sales order has these models</option>') +
+      '</select></div><div><button class="btn" id="bkGo"' + (sos.length ? "" : " disabled") + ">Make Delivery Note</button></div></div>" +
+      '<p class="hint">The delivery note updates the SO (delivered quantity) and the cost of goods sold. Stock is not deducted again — Kitting 360 already did.</p>';
+    VIEW.innerHTML = html + "</div>" + flow;
+    var gd = $("#bkGo"); if (gd) gd.onclick = function () { var r = dnFromDispatch(g, $("#bkSo").value); if (!r.dn.lines.length) { toast("Nothing in this dispatch is pending on " + $("#bkSo").value); return; }
+      if (r.extra.length) toast("Not on the SO (left out): " + r.extra.map(function (x) { return x.sku + " × " + qf(x.qty); }).join(", "));
+      PENDING_NEW = r.dn; go("#/new/dn/draft"); };
+  }
+  if (window.MAXFLOW) MAXFLOW.wire();
+}
+/* #/r/to-book: everything received or dispatched on the floor that is not yet on its PO / SO */
+function viewToBook() {
+  setTitle("To book on PO / SO");
+  var gb = grnBills().filter(grnToBook), pend = grnBills().filter(function (b) { return b.status === "pending"; }), dg = dispGroups().filter(dispToBook);
+  VIEW.innerHTML = '<div class="card"><h2>Received in Kitting 360, not yet on a purchase order</h2><p class="hint">Book each GRN on its PO: the PO shows it received, the bill can be made from it, and inspection and payment follow. Stock is not added twice. Records from before ' + esc(FLOW_FROM) + " without an ASN are history and are not listed.</p>" +
+    (gb.length ? '<div class="tbl-wrap"><table><tr><th>Received</th><th>Supplier</th><th>Invoice</th><th>ASN</th><th class="num">Lines</th><th></th></tr>' + gb.map(function (b) { var c = poForBill(b);
+      return "<tr><td>" + esc(b.date || "") + "</td><td>" + esc(b.vendor || "") + "</td><td>" + esc(b.bill || "") + "</td><td>" + esc(b.asn || "") + '</td><td class="num">' + (b.lines || []).length + '</td><td><a class="btn sm" href="#/flow/g/' + encodeURIComponent(b.billId) + '">' + (c.pick ? "Book on " + esc(c.pick) : "Book…") + "</a></td></tr>"; }).join("") + "</table></div>" : '<p class="okc"><b>✓ Nothing to book.</b></p>') +
+    (pend.length ? '<p class="hint">' + pend.length + ' more waiting for verification in <a href="#/k/grn">Kitting 360 GRN</a>.</p>' : "") + "</div>" +
+    '<div class="card"><h2>Dispatched in Kitting 360, not yet on a sales order</h2><p class="hint">Book each dispatch on its SO: the SO shows it delivered and the invoice can be made from it. Stock is not deducted twice.</p>' +
+    (dg.length ? '<div class="tbl-wrap"><table><tr><th>Date</th><th>Reference</th><th>Models</th><th class="num">Fans</th><th></th></tr>' + dg.map(function (g) {
+      return "<tr><td>" + esc(g.date || "") + "</td><td>" + esc(g.ref || "") + "</td><td>" + esc(g.rows.map(function (r) { return r.fgName || r.fgId; }).join(", ")) + '</td><td class="num">' + qf(sum(g.rows, function (r) { return r.qty; })) + '</td><td><a class="btn sm" href="#/flow/d/' + esc(g.ts) + '">Book…</a></td></tr>'; }).join("") + "</table></div>" : '<p class="okc"><b>✓ Nothing to book.</b></p>') + "</div>";
 }
 
 /* -------------------------------------------------------------- dashboard */
@@ -788,6 +907,8 @@ function viewDashboard() {
     if (money$) tiles.push(kpi(money(sum(skus, function (s) { return Math.max(0, stockOf(s)) * valRate(s); })), "Stock value (last GRN rate)", "#/r/stock-balance"));
     var drift = dataIssues().length; if (drift && core) tiles.push(kpi(drift, "BOM items with stock data issues", "#/k/stock", "warn"));
     var gp = (window.MAXDB && MAXDB.all ? MAXDB.all("grnbills") : []).filter(function (b) { return b.status === "pending"; }).length;
+    if (canAdd("maxerp")) { var tb = grnBills().filter(grnToBook).length + dispGroups().filter(dispToBook).length;
+      if (tb) todo.push([2, "🔗", tb + " Kitting 360 GRN / dispatch" + (tb > 1 ? "es are" : " is") + " not yet booked on a PO / SO", "#/r/to-book"]); }
     if (gp && (canAdd("kit") || canAdd("maxerp"))) todo.push([2, "📥", gp + " GRN bill" + (gp > 1 ? "s are" : " is") + " waiting for verification", "#/k/grn"]);
     if (canAdd("kit") || canAdd("maxerp")) launch.push(["#/k/grn", "📥 GRN — Material In", "Receive material, read a bill photo"], ["#/s/asn_in", "📷 Receive an ASN", "Scan the supplier's QR"], ["#/k/dispatch", "📤 Dispatch — Material Out", "Send finished fans out"]);
   }
@@ -895,8 +1016,8 @@ function bufferTable() {
     n.map(function (x) { return "<tr><td>" + esc(x.sku) + "</td><td>" + esc(nameOf(x.sku)) + '</td><td class="num">' + qf(stockOf(x.sku)) + '</td><td class="num">' + qf(maxOf(x.sku)) + '</td><td class="num"><b>' + qf(x.need) + "</b> " + esc(uomOf(x.sku)) + "</td><td>" + zonePill(x.sku) + "</td></tr>"; }).join("") +
     '</table></div><div class="actions" style="margin-top:10px"><button class="btn" id="mkMRbuf">📝 Raise Material Request for ' + n.length + " items</button></div>" + badNote;
 }
-function draftMR(rows, remarks) {
-  var d = newDoc("mr"); d.remarks = remarks || "";
+function draftMR(rows, remarks, fromDoc) {
+  var d = newDoc("mr"); d.remarks = remarks || ""; if (fromDoc) d.fromDoc = fromDoc;
   rows.forEach(function (r) { if (num(r.qty) > 0 && K.comps[r.sku]) d.lines.push(lineFor("mr", r.sku, Math.ceil(num(r.qty) * 1000) / 1000)); });
   if (!d.lines.length) { toast("Nothing to request"); return; }
   PENDING_NEW = d; go("#/new/mr/draft");
@@ -949,6 +1070,8 @@ function markDirty() { if (FORM) FORM.dirty = true; }
 /* Validate, name and write one document (and, on submit, its stock + ledger) in one transaction. */
 async function commit(dt, d, submit) {
     if (submit && dt === "po" && window.MAXSRM) { var blockedWhy = MAXSRM.poBlock(d.party, d.partyName); if (blockedWhy) throw new Error(blockedWhy); }
+    if (submit && dt === "pr" && d.grnBill && docs("pr").some(function (x) { return x.grnBill === d.grnBill && x.docstatus === 1 && x.name !== d.name; })) throw new Error("This Kitting 360 GRN is already booked on another Purchase Receipt.");
+    if (submit && dt === "dn" && d.dispatchTs && docs("dn").some(function (x) { return String(x.dispatchTs) === String(d.dispatchTs) && x.docstatus === 1 && x.name !== d.name; })) throw new Error("This Kitting 360 dispatch is already booked on another Delivery Note.");
     if (dt === "wo") validateWO(d); else if (dt === "pay") validatePay(d); else if (dt === "je") validateJE(d); else { calc(dt, d); validateTxn(dt, d); }
     var ops = [];
     if (!d.name) {
@@ -1017,7 +1140,10 @@ function docBar(dt, d, extra) {
     '<div style="flex:1"></div><div class="actions">' +
     (draft ? '<button class="btn ghost" id="bSave">Save</button><button class="btn" id="bSubmit">Submit</button><button class="btn ghost" id="bDel">' + (d.name ? "Delete" : "Discard") + "</button>" : "") +
     (extra || "") +
-    (make.length ? '<div class="menu" id="mkMenu"><button class="btn" id="mkBtn">Create ▾</button><div class="menu-pop">' + make.map(function (m) { return '<button data-mk="' + m[0] + '">' + esc(DT[m[0]].label) + "</button>"; }).join("") + "</div></div>" : "") +
+    (sub && (dt === "pinv" || dt === "sinv") && canAdd("maxerp") && seesMoney() && outstanding(dt, d) > 0.005 ? '<button class="btn" id="bPayNow">' + (dt === "sinv" ? "Receive payment" : "Record payment") + "</button>" : "") +
+    (make.length ? '<div class="menu" id="mkMenu"><button class="btn" id="mkBtn">Create ▾</button><div class="menu-pop">' + make.map(function (m) {
+      if (m[0] === "wo" && d.lines && d.lines.length > 1) return d.lines.map(function (l, i) { return num(l.qty) - num(l.delivered) > 0 ? '<button data-mk="wo:' + i + '">Work Order — ' + esc(l.name || l.code) + "</button>" : ""; }).join("");
+      return '<button data-mk="' + m[0] + '">' + esc(DT[m[0]].label) + "</button>"; }).join("") + "</div></div>" : "") +
     ((sub || d.docstatus === 2) && !SANDBOX ? '<button class="btn ghost" id="bPrint">Print</button>' : "") +
     (sub && dt !== "je" && dt !== "pay" ? '<button class="btn ghost" id="bTask">Assign in DomeBox</button>' : "") +
     (sub ? '<button class="btn ghost bad" style="color:var(--bad);border-color:var(--bad)" id="bCancel">Cancel</button>' : "") +
@@ -1030,12 +1156,13 @@ function wireDocBar(dt, d) {
   if ((x = $("#bDel"))) x.onclick = deleteDraft;
   if ((x = $("#bCancel"))) x.onclick = cancelDoc;
   if ((x = $("#bTask"))) x.onclick = function () { assignInDomeBox(dt, getDoc(dt, d.name) || d); };
+  if ((x = $("#bPayNow"))) x.onclick = function () { payFor(dt, d.name); };
   if ((x = $("#bPrint"))) x.onclick = function () { printDoc(dt, getDoc(dt, d.name) || d); };
   if ((x = $("#mkBtn"))) x.onclick = function (e) { e.stopPropagation(); $("#mkMenu").classList.toggle("open"); };
   $$("[data-mk]").forEach(function (bt) {
     bt.onclick = function () {
       var to = bt.getAttribute("data-mk");
-      if (to === "wo") { go("#/new/wo/" + encodeURIComponent(d.name) + "/0"); return; }
+      if (/^wo/.test(to)) { go("#/new/wo/" + encodeURIComponent(d.name) + "/" + (to.split(":")[1] || 0)); return; }
       var nd = makeFrom(dt, d, to);
       if (!nd.lines.length) { toast("Nothing left to " + (to === "pr" ? "receive" : to === "dn" ? "deliver" : to === "po" ? "order" : "bill") + " on " + d.name); return; }
       PENDING_NEW = nd; go("#/new/" + to + "/draft");
@@ -1044,7 +1171,17 @@ function wireDocBar(dt, d) {
 }
 document.addEventListener("click", function () { $$(".menu.open").forEach(function (m) { m.classList.remove("open"); }); });
 
+function refLink(name) {
+  var dt = TXN.concat(["wo", "pay", "je"]).filter(function (t) { return getDoc(t, name); })[0];
+  if (dt) return '<a href="#/form/' + dt + "/" + encodeURIComponent(name) + '">' + esc(DT[dt].label + " " + name) + "</a>";
+  var S = window.MAXSUITE, k = S && Object.keys(S.types).filter(function (x) { return canView(S.types[x].mod) && S.get(S.types[x].coll, name); })[0];
+  return k ? '<a href="' + S.link(k, name) + '">' + esc(S.types[k].label + " " + name) + "</a>" : esc(name);
+}
 function connections(d) {
+  if (window.MAXFLOW) {
+    var tk0 = tasksFor(d.name);
+    return MAXFLOW.card("e:" + d.doctype + ":" + d.name) + (tk0.length ? '<div class="card"><h2>DomeBox tasks</h2><div class="flow">' + tk0.map(function (t) { return "<span>✅ " + esc(t.title) + " → <b>" + esc(t.assigneeName) + "</b>" + (t.due ? " · due " + esc(t.due) : "") + "</span>"; }).join("") + "</div></div>" : "");
+  }
   var out = [];
   TXN.concat(["wo"]).forEach(function (dt) {
     docs(dt).forEach(function (x) {
@@ -1090,7 +1227,9 @@ function formTxn() {
     mr: "Raise from Demand vs Kitting to fill it from shortages, then Create → Purchase Order." }[dt];
   VIEW.innerHTML = datalists() + '<div class="card">' + docBar(dt, d) +
     (flowNote && !ro ? '<div class="note">' + esc(flowNote) + "</div>" : "") +
-    (d.against ? '<p class="hint">Made from ' + esc(d.against) + "</p>" : "") +
+    (d.against ? '<p class="hint">Made from ' + refLink(d.against) + "</p>" : "") + (d.fromDoc ? '<p class="hint">Raised for ' + refLink(d.fromDoc) + "</p>" : "") +
+    (d.grnBill ? '<p class="hint">Booked from Kitting 360 GRN <a href="#/flow/g/' + encodeURIComponent(d.grnBill) + '">' + esc(d.grnBill) + '</a> — stock was received there, this receipt does not add it again.</p>' : "") +
+    (d.dispatchTs ? '<p class="hint">Booked from a <a href="#/flow/d/' + esc(d.dispatchTs) + '">Kitting 360 dispatch</a> — stock went out there, this delivery does not deduct it again.</p>' : "") +
     '<div class="row">' + hdr + "</div></div>" +
     '<div class="card"><h2>Items <span class="mutedc" style="font-weight:400;font-size:12px">— ' + (D.kind === "fg" ? "fan models from Kitting 360 BOMs" : "components from the Kitting 360 item master") + "</span></h2>" +
     '<div class="tbl-wrap"><table id="lines"><thead><tr><th>#</th><th style="min-width:170px">' + (D.kind === "fg" ? "Model" : "SKU") + "</th><th>Description</th><th>UOM</th><th class=\"num\">Qty</th>" +
@@ -1164,7 +1303,7 @@ function kitPanel(d, pendingOnly) {
   d.lines.forEach(function (l) { var q = pendingOnly ? num(l.qty) - num(l.delivered) : num(l.qty); var m = K.modelMap[l.code]; if (m && q > 0) { any = true; m.bom.forEach(function (b) { req[b.sku] = (req[b.sku] || 0) + num(b.qty) * q; }); } });
   if (!any || d.docstatus === 2) return "";
   var short = shortageFor(req);
-  setTimeout(function () { var b = $("#kitMR"); if (b) b.onclick = function () { draftMR(short.map(function (x) { return { sku: x.sku, qty: x.short }; }), "Shortage for " + d.name); }; }, 0);
+  setTimeout(function () { var b = $("#kitMR"); if (b) b.onclick = function () { draftMR(short.map(function (x) { return { sku: x.sku, qty: x.short }; }), "Shortage for " + d.name, d.name); }; }, 0);
   return '<div class="card"><h2>Kitting 360 check' + (pendingOnly ? " — quantity still to deliver" : "") + "</h2>" + shortageTable(short) +
     (short.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="kitMR">📝 Material Request for this shortage</button></div>' : "") + "</div>";
 }
@@ -1191,7 +1330,7 @@ function formWO() {
     '<div class="note">Kitting 360 backflushes components when fans are <b>dispatched</b>, so a Work Order checks the kit and tracks production but does not move stock — the Delivery Note does. This keeps stock identical in both screens.</div>' +
     '<div class="row"><div class="fld"><label>Model</label><input id="wModel" list="dl-fg" value="' + esc(d.model) + '"' + dis + '></div><div class="fld"><label>Description</label><input disabled value="' + esc(d.modelName) + '"></div>' +
     '<div class="fld"><label>Quantity</label><input type="number" min="1" step="1" id="wQty" value="' + esc(d.qty) + '"' + dis + '></div><div class="fld"><label>Planned start</label><input type="date" id="wPlan" value="' + esc(d.planned) + '"' + dis + ">" +
-    '</div><div class="fld"><label>Sales Order</label><input disabled value="' + esc(d.so || "—") + '"></div><div class="fld"><label>Produced</label><input disabled value="' + qf(d.produced) + " of " + qf(d.qty) + '"></div></div>' +
+    '</div><div class="fld"><label>Sales Order</label><div style="padding:7px 0">' + (d.so ? refLink(d.so) : "—") + '</div></div><div class="fld"><label>Produced</label><input disabled value="' + qf(d.produced) + " of " + qf(d.qty) + '"></div></div>' +
     '<div class="row" style="margin-top:10px"><div class="fld"><label>Remarks</label><textarea id="wRem" rows="2"' + dis + ">" + esc(d.remarks || "") + "</textarea></div></div></div>" +
     (k ? '<div class="card"><h2>Kitting 360 check — ' + qf(Math.max(0, num(d.qty) - num(d.produced))) + " to build · can build " + qf(k.maxBuild) + " now</h2>" +
       '<div class="tbl-wrap" style="max-height:420px;overflow:auto"><table><tr><th>SKU</th><th>Component</th><th class="num">Per fan</th><th class="num">Required</th><th class="num">Stock</th><th class="num">Short</th></tr>' +
@@ -1201,7 +1340,7 @@ function formWO() {
     (d.name ? connections(d) : "");
   wireDocBar("wo", d);
   var x;
-  if ((x = $("#woMR"))) x.onclick = function () { draftMR(k.lines.filter(function (l) { return l.short > 0; }).map(function (l) { return { sku: l.sku, qty: l.short }; }), "Shortage for Work Order " + (d.name || d.modelName)); };
+  if ((x = $("#woMR"))) x.onclick = function () { draftMR(k.lines.filter(function (l) { return l.short > 0; }).map(function (l) { return { sku: l.sku, qty: l.short }; }), "Shortage for Work Order " + (d.name || d.modelName), d.name || ""); };
   if ((x = $("#bProd"))) x.onclick = async function () {
     var left = num(d.qty) - num(d.produced), v = await ask("Fans produced (up to " + qf(left) + "):", { input: true, type: "number", value: left, ok: "Record" }); if (v == null) return;
     var q = num(v); if (!(q > 0) || q > left + 1e-9) { toast("Enter between 1 and " + qf(left)); return; }
@@ -2273,6 +2412,8 @@ window.MAXERP_API = {
   setTitle: setTitle, go: go, view: function () { return VIEW; }, datalists: datalists, settings: settings, inWords: inWords,
   canView: canView, canAdd: canAdd, canAdmin: canAdmin, SANDBOX: SANDBOX,
   reset: function () { C = {}; }, rerender: function () { C = {}; render(); },
+  makeFrom: makeFrom, payFor: payFor, refLink: refLink, seesMoney: seesMoney, FLOW_FROM: FLOW_FROM,
+  grnBills: grnBills, grnBooked: grnBooked, grnToBook: grnToBook, dispGroups: dispGroups, dispBooked: dispBooked, dispToBook: dispToBook, poForBill: poForBill,
   openNew: function (dt, d) { PENDING_NEW = d; go("#/new/" + dt + "/draft"); }, newDoc: newDoc, lineFor: lineFor, setParty: setParty,
   assignInDomeBox: assignInDomeBox, tasksFor: tasksFor, domeboxReady: function () { return cxReady("DOMEBOX"); },
   /* insert menu entries before Setup: [group, route, label, module] */
