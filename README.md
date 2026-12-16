@@ -1788,3 +1788,43 @@ New links:
   - **Make all:** creates every draft at once, then **Submit all**.
   - **Blocked suppliers:** SRM-blocked suppliers are flagged and cannot be ordered from.
 - **One-off orders:** a single PO without Kitting stays **New Purchase Order**.
+
+### Step notifications: the next person is told (2026-12-16)
+When someone finishes a stage, the people who do the next stage get a notification. It shows on the **🔔 bell** at the top of MAX ERP, in **"Waiting for you"** on the dashboard, and as a pop-up message.
+
+- **Who gets it:** everyone who has the right for the next step today (e.g. QC → add for inspections). Admins don't keep any list of names.
+  - The sender never gets their own notification.
+  - Directors and Admins see all notifications.
+- **Buying:**
+  - **Material Request:** the buyer is told to make the PO.
+  - **PO submitted:** SRM is told to send the ASN, and Stores that goods are coming.
+  - **PO cancelled:** both are told.
+  - **ASN dispatched:** Stores are told to receive it in GRN.
+  - **Kitting GRN entered:** Stores are told to verify it.
+  - **GRN verified:** QC is told to inspect, and the buyer to book it on the PO.
+  - **Purchase Receipt:** the buyer is told to make the invoice. QC is told to inspect too, if the receipt didn't come from a Kitting GRN.
+  - **Inspection with rejects:** SRM is told to return the goods. If nothing is rejected, Stores are told the item is free to use.
+  - **Return:** a replacement tells Stores and SRM; a debit note tells Accounts.
+  - **Purchase Invoice:** Accounts are told to pay.
+- **Selling:**
+  - **OEM schedule:** the Sales Order is to be made.
+  - **Sales Order:** Work Orders are to be made, and Stores are told to kit and dispatch.
+  - **Work Order released:** production is to be recorded.
+  - **Production recorded:** the goods are to be delivered.
+  - **Kitting dispatch:** it is to be booked on the SO.
+  - **Delivery Note:** the Sales Invoice and the test certificate are to be made.
+  - **Sales Invoice:** Accounts are told to receive payment.
+- **Job work, quality and changes:**
+  - **Job work challan:** the job is to be received back.
+  - **Passed lab test:** the test certificate is to be issued.
+  - **Change request:** an admin is told to decide. Once it is approved, the team implements it and updates the documents.
+- **Reading them:**
+  - **Opening one:** click it to open the record; it is then marked read for you only.
+  - **Mark all read:** clears your list.
+  - **Pop-up alerts:** "Pop-up alerts on this computer" shows them even while MAX ERP is in the background.
+  - **Checking for new ones:** the bell checks every minute.
+- **How it works:**
+  - **Where they are stored:** the database (migration `0052_notifications.sql`), filtered by each person's rights. They are kept for 90 days.
+  - **No repeats:** saving a record again does not send the notification again.
+  - **When one is sent:** only when the record actually changes stage.
+- **Email or WhatsApp:** these alerts would need a mail or WhatsApp provider. Its key goes into Supabase secrets, never into chat.

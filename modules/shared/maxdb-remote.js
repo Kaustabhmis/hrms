@@ -54,6 +54,8 @@
     // several writes to one SKU in a batch: each one moves from the one before
     var seen = {};
     payload.forEach(function (o) { var p = splitPath(o.path); if (p[0] === "inv" && o.data) { var k = String(o.data.sku || p[1]); if (k in seen) o.prev = seen[k]; seen[k] = Number(o.data.qty) || 0; } });
+    // what each record was before this write (for MAXDB.onWrite: step notifications)
+    var before = payload.map(function (o) { var p = splitPath(o.path); var c = cache[p[0]] && cache[p[0]][p[1]]; return c === undefined ? null : clone(c); });
     var chunks = []; for (var i = 0; i < payload.length; i += 900) chunks.push(payload.slice(i, i + 900));
     if (chunks.length > 1) console.warn("maxdb: a batch of " + payload.length + " was split; only each part is atomic");
     return chunks.reduce(function (pr, ch) { return pr.then(function () { return rpc("maxerp_apply", { p_ops: ch }); }); }, Promise.resolve())
@@ -65,6 +67,9 @@
           put(p[0], p[1], o.data === null ? undefined : o.data); touched[p[0]] = 1;
         });
         Object.keys(touched).forEach(notify);
+        if (typeof api.onWrite === "function") {
+          try { api.onWrite(payload.filter(function (o) { return splitPath(o.path)[0] !== "inv"; }).map(function (o) { return { path: o.path, data: o.data, old: before[payload.indexOf(o)] }; })); } catch (e) { console.warn("onWrite", e); }
+        }
       });
   }
 
