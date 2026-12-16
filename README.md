@@ -1828,3 +1828,23 @@ When someone finishes a stage, the people who do the next stage get a notificati
   - **No repeats:** saving a record again does not send the notification again.
   - **When one is sent:** only when the record actually changes stage.
 - **Email or WhatsApp:** these alerts would need a mail or WhatsApp provider. Its key goes into Supabase secrets, never into chat.
+
+### One source: MAX ERP items and inventory — the inventory sheet is retired (2026-12-16)
+The old IMS and its Google Sheets are no longer part of the system:
+- **Inventory:** the inventory sheet and its IMS stock are gone.
+- **Item master and BOM:** the IMS_ERP sheet and its .xlsx import are gone.
+- **Inward:** the "Inward Material Sheet" is gone.
+
+- **Items, fans and BOMs:** only MAX ERP's own item master. Add or change them in **Setup & Masters → BOM** (BOMs, Items, History). Kitting 360, buying, stock, costing and the ASN → GRN screen all read from it.
+- **Stock:** only what is entered in MAX ERP: GRN receipts, issues, dispatches, deliveries and stock corrections. No IMS base figure is added any more.
+  - Before the change, no MAX ERP item code had a non-zero IMS figure, so no stock number changed.
+- **Removed from the screens:**
+  - The "📊 Open Inventory Sheet" button.
+  - The IMS_ERP sheet upload and the Data / Sync sheet links.
+  - The "IMS After Cut-over" report.
+  - The dashboard cut-over notes.
+  - The "IMS" wording.
+- **Database** (migration `0053_erp_only_inventory.sql`):
+  - Stock and the master now come only from MAX ERP's tables (`maxerp.stock_moves`, `maxerp.item` / `fan` / `bom`).
+  - The sheet import, the IMS report and the IMS stock functions are dropped.
+  - The old `public.ims_*` tables are left untouched as history; nothing reads them.
