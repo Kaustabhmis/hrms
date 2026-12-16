@@ -1848,3 +1848,15 @@ The old IMS and its Google Sheets are no longer part of the system:
   - Stock and the master now come only from MAX ERP's tables (`maxerp.stock_moves`, `maxerp.item` / `fan` / `bom`).
   - The sheet import, the IMS report and the IMS stock functions are dropped.
   - The old `public.ims_*` tables are left untouched as history; nothing reads them.
+
+### Bug check fixes (2026-12-16)
+- **Kitting 360 rights:**
+  - **Saving:** GRNs, verification, dispatches, stock corrections, max levels, item images and TOC settings used to be checked against "MAX ERP → add" only. "Kitting 360 → add" now also allows them, including posting stock.
+  - **Reading:** "Kitting 360 → view" can now read these records.
+  - **Unchanged:** editing or deleting a posted GRN or dispatch still needs "Kitting 360 → edit". Migration `0055_kitting_rights.sql`.
+- **View-only people in Kitting 360:**
+  - **Before:** they could fill a GRN or dispatch and were only refused when posting. Opening the dashboard or the TOC screen also tried to save in the background (stock snapshot, week plan); each such save was refused.
+  - **Now:** they get "View only — ask an Admin" when they post, and no background save is attempted.
+- **Notifications:**
+  - **Sign-in required:** the notification functions could also be called without signing in (Supabase's default grants). They returned nothing, but are now closed to anyone not signed in (`0054_notify_no_anon.sql`).
+  - **No lost notifications:** a notification queued just before closing the page is now sent rather than lost.

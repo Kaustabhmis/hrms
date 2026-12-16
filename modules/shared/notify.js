@@ -106,13 +106,19 @@
   }
 
   /* ---- send */
-  var queue = [], timer = null;
+  var queue = [], timer = null, pending = null;
   function send(list) {
     list = (list || []).filter(Boolean); if (!list.length || !DB()) return Promise.resolve(0);
     queue = queue.concat(list);
     clearTimeout(timer);
-    return new Promise(function (res) { timer = setTimeout(function () { flush().then(res, function () { res(0); }); }, 250); });
+    // writes a moment apart (e.g. one dispatch saved row by row) go in one call; every caller gets that call's result
+    if (!pending) { var r0; pending = { promise: new Promise(function (res) { r0 = res; }) }; pending.res = r0; }
+    var p = pending;
+    timer = setTimeout(function () { var cur = pending; pending = null; flush().then(function (k) { cur.res(k); }, function () { cur.res(0); }); }, 250);
+    return p.promise;
   }
+  // leaving the page inside the 250 ms window must not lose them
+  window.addEventListener("pagehide", function () { if (queue.length) { clearTimeout(timer); var cur = pending; pending = null; flush().then(function (k) { if (cur) cur.res(k); }, function () {}); } });
   function flush() {
     var batch = queue.splice(0, 20); if (!batch.length) return Promise.resolve(0);
     return DB().sb.rpc("maxerp_notify", { p: batch }).then(function (r) {

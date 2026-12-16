@@ -1024,6 +1024,7 @@ function initCorrect(){
   renderCorrItemSel();
 }
 $("#corrApply") && ($("#corrApply").onclick=async()=>{
+  if(!needWrite()) return; 
   if(!DBH){ toast("Database not available in this view"); return; }
   const sku=$("#corrItem").value; if(!sku||!DB.components[sku]){ toast("Pick an item"); return; }
   const mode=$("#corrMode").value; const val=parseFloat($("#corrVal").value);
@@ -1211,6 +1212,11 @@ function docData(snap){ if(snap==null) return null; if(typeof snap.data==="funct
 function snapDocs(s){ const out=[]; if(!s) return out;
   const push=d=>{ const v=(d&&typeof d.data==="function")?d.data():(d&&d.data!==undefined?d.data:d); if(v) out.push(v); };
   if(Array.isArray(s.docs)) s.docs.forEach(push); else if(typeof s.forEach==="function") s.forEach(push); return out; }
+/* Who may save from Kitting 360: "Kitting 360 → add" or "MAX ERP → add" (Directors / Admins always).
+   A view-only person is told before filling a form, and background saves (stock snapshot, week plan) are skipped. */
+function kitCanWrite(){ try{ if(!(window.MAXDB&&MAXDB.mode==="database")) return true; var me=MAXDB.me&&MAXDB.me(); if(!me) return true;
+  if(/^(DIRECTOR|ADMIN)$/.test(me.role||"")) return true; var p=me.perms||{}; return !!(me.add || (p.kit&&p.kit.add) || (p.maxerp&&p.maxerp.add)); }catch(e){ return true; } }
+function needWrite(){ if(kitCanWrite()) return true; var m="View only — saving here needs “Kitting 360 → add”. Ask an Admin (Users & Permissions)."; try{ kAlert(m); }catch(e){ toast(m); } return false; }
 async function addDoc(coll,obj){
   try{ if(DBH.collection && DBH.collection(coll).add) return await DBH.collection(coll).add(obj); }catch(e){}
   try{ return await DBH.doc(coll+"/"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)).set(obj); }catch(e){ throw e; }
@@ -1298,6 +1304,7 @@ function renderGrnDraft(){ const t=$("#grnDraft"); if(!t) return;
   t.querySelectorAll("input.gqty,input.grate").forEach(inp=>inp.oninput=()=>{ const r=GRNDRAFT[+inp.dataset.i]; if(!r) return; const v=Math.max(0,Number(inp.value)||0);
     if(inp.classList.contains("gqty")){ r.qty=v; const c=t.querySelector('[data-gnew="'+inp.dataset.i+'"]'); if(c) c.textContent=fmt((Number(LIVE[r.sku])||0)+v); } else r.rate=v; }); }
 $("#grnPost") && ($("#grnPost").onclick=async()=>{
+  if(!needWrite()) return; 
   if(!DBH){ toast("Database not available in this view"); return; }
   if(!GRNDRAFT.length){ toast("No lines to post"); return; }
   const st=$("#grnReadStatus"); if(st) st.innerHTML="Posting…";
@@ -1411,6 +1418,7 @@ function renderDispDraft(){ const t=$("#dispDraft"); if(!t) return;
   t.innerHTML=`<tr><th>FG</th><th>Model</th><th class="num">Qty</th><th class="num">BOM lines</th><th></th></tr>`+DISPDRAFT.map((r,i)=>{ const m=modelById(r.id); return `<tr><td>${esc(fgOf(m)||'—')}</td><td>${esc(m?m.name:r.id)}</td><td class="num">${fmt(r.qty)}</td><td class="num">${m?m.bom.length:0}</td><td><button class="btn ghost sm" data-ddel="${i}">✕</button></td></tr>`; }).join("");
   t.querySelectorAll("button[data-ddel]").forEach(b=>b.onclick=e=>{ DISPDRAFT.splice(+e.target.dataset.ddel,1); renderDispDraft(); }); }
 $("#dispPost") && ($("#dispPost").onclick=async()=>{
+  if(!needWrite()) return; 
   if(!DBH){ toast("Database not available in this view"); return; }
   if(!DISPDRAFT.length){ toast("No lines"); return; }
   const ts=Date.now(), date=new Date().toISOString().slice(0,10); let by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
@@ -1589,7 +1597,7 @@ function consumptionValueThisMonth(){ var rm=latestRateMap(); var mk=mkKey(Date.
 function fmtRsShort(n){ if(!isFinite(n)||!n) return "₹0"; var a=Math.abs(n); if(a>=1e7) return "₹"+(n/1e7).toFixed(2)+" Cr"; if(a>=1e5) return "₹"+(n/1e5).toFixed(2)+" L"; return "₹"+Math.round(n).toLocaleString("en-IN"); }
 function fmtRsFull(n){ if(!isFinite(n)) return "—"; return "₹"+Math.round(n).toLocaleString("en-IN"); }
 var _snapKey="";
-function snapshotInventory(iv){ if(!DBH) return; var mk=mkKey(Date.now()); var k=mk+":"+Math.round(iv.value); if(_snapKey===k) return; _snapKey=k; try{ var pr=DBH.doc("invsnap/"+mk).set({month:mk,value:Math.round(iv.value),units:iv.units,valued:iv.valued,ts:Date.now()}); if(pr&&pr.catch) pr.catch(function(){ _snapKey=null; }); }catch(e){} }
+function snapshotInventory(iv){ if(!DBH || !kitCanWrite()) return; var mk=mkKey(Date.now()); var k=mk+":"+Math.round(iv.value); if(_snapKey===k) return; _snapKey=k; try{ var pr=DBH.doc("invsnap/"+mk).set({month:mk,value:Math.round(iv.value),units:iv.units,valued:iv.valued,ts:Date.now()}); if(pr&&pr.catch) pr.catch(function(){ _snapKey=null; }); }catch(e){} }
 function stoppageStats(){ var now=new Date(); var mk=mkKey(now.getTime()); var dk=now.toISOString().slice(0,10); var todayMin=0, monthMin=0, byCause={};
   STOPS.forEach(function(s){ var mn=Number(s.min)||0; if(!s.ts) return; if(mkKey(s.ts)===mk){ monthMin+=mn; byCause[s.cause]=(byCause[s.cause]||0)+mn; } if(new Date(s.ts).toISOString().slice(0,10)===dk) todayMin+=mn; });
   var causes=Object.keys(byCause).map(function(k){ return {cause:k,min:byCause[k]}; }).sort(function(a,b){ return b.min-a.min; });
@@ -1871,9 +1879,9 @@ function skuSizes(sku){ if(!SKUSIZES) buildSkuSizes(); var s=SKUSIZES[sku]; retu
 function sizeCellHtml(sku){ var ks=skuSizes(sku); if(!ks.length) return '<span class="mini">—</span>'; if(ks.length>=2) return '<span class="pill common">COMMON</span> <span class="mini">'+ks.join(" & ")+'"</span>'; return '<span class="mini">'+ks[0]+'" only</span>'; }
 function sizeRank(sku){ var ks=skuSizes(sku); if(!ks.length) return 9999; return (ks.length>1?0:1000)+Number(ks[0]||99); }
 function isCommon(sku){ return skuSizes(sku).length>=2; }
-async function setMax(sku,val){ var v=(val===""||val==null||isNaN(val))?null:Number(val); if(v==null||v<=0) delete MAXOVR[sku]; else MAXOVR[sku]=v; try{ localStorage.setItem("depl_maxovr_v1",JSON.stringify(MAXOVR)); }catch(e){} if(DBH){ try{ await DBH.doc("maxlevel/"+invKey(sku)).set({sku:sku,max:(v&&v>0?v:0),ts:Date.now()}); }catch(e){} } afterStockChange(); }
+async function setMax(sku,val){ if(!needWrite()) return; var v=(val===""||val==null||isNaN(val))?null:Number(val); if(v==null||v<=0) delete MAXOVR[sku]; else MAXOVR[sku]=v; try{ localStorage.setItem("depl_maxovr_v1",JSON.stringify(MAXOVR)); }catch(e){} if(DBH){ try{ await DBH.doc("maxlevel/"+invKey(sku)).set({sku:sku,max:(v&&v>0?v:0),ts:Date.now()}); }catch(e){} } afterStockChange(); }
 function invFileInput(){ if(_invFile) return _invFile; _invFile=document.createElement("input"); _invFile.type="file"; _invFile.accept="image/*,application/pdf,.pdf"; _invFile.style.display="none"; document.body.appendChild(_invFile);
-  _invFile.onchange=async function(e){ var f=e.target.files[0]; e.target.value=""; if(!f||!INVIMG_SKU) return; if(!DBH){ toast("Open the tool normally to save images"); return; } toast("Saving image…");
+  _invFile.onchange=async function(e){ var f=e.target.files[0]; e.target.value=""; if(!f||!INVIMG_SKU) return; if(!needWrite()) return; if(!DBH){ toast("Open the tool normally to save images"); return; } toast("Saving image…");
     try{ var imgs=await fileToImages(f,1,1000,0.6); var img=imgs[0]; if(img) img=await shrinkDataURL(img,900,0.55); await DBH.doc("itemimg/"+invKey(INVIMG_SKU)).set({sku:INVIMG_SKU, image:img, ts:Date.now()}); ITEMIMG[INVIMG_SKU]=img; toast("Image saved ✓"); renderStock(); }
     catch(err){ toast("Could not save image"); } };
   return _invFile; }
@@ -1960,19 +1968,20 @@ function verGetLines(){ var body=document.getElementById("verBody"); var lines=(
   body.querySelectorAll(".vqty").forEach(function(inp){ var i=+inp.getAttribute("data-i"); if(lines[i]) lines[i].qty=Number(inp.value)||0; });
   body.querySelectorAll(".vrate").forEach(function(inp){ var i=+inp.getAttribute("data-i"); if(lines[i]) lines[i].rate=Number(inp.value)||0; });
   return lines; }
-async function verifyApprove(){ if(!VERBILL||!DBH){ toast("Not available"); return; } var b=VERBILL; var lines=verGetLines(); var vname=(document.getElementById("verName").value||"").trim();
+async function verifyApprove(){ if(!needWrite()) return; if(!VERBILL||!DBH){ toast("Not available"); return; } var b=VERBILL; var lines=verGetLines(); var vname=(document.getElementById("verName").value||"").trim();
   var ts=Date.now(), date=new Date().toISOString().slice(0,10); var by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
   var changes={}; lines.forEach(function(r){ if(!r.sku) return; var cur=(r.sku in changes)?changes[r.sku]:stockOf(r.sku); changes[r.sku]=cur+(Number(r.qty)||0); });
   try{ await applyStockChanges(changes); }catch(e){ toast("Stock write failed: "+errText(e)); return; }
   for(var i=0;i<lines.length;i++){ var r=lines[i]; try{ await addDoc("grn",{billId:b.billId,asn:b.asn||"",date:b.date||date,sku:r.sku,name:r.name,qty:r.qty,rate:r.rate||0,vendor:b.vendor||"",gst:b.gst||"",paymentDays:b.paymentDays||0,bill:b.bill||"",invDate:b.invDate||"",by:b.by||"",ts:b.ts||ts}); }catch(e){} }
   try{ await DBH.doc("grnbills/"+b.billId).set(Object.assign({},b,{lines:lines,status:"verified",verifiedBy:by,verifiedByName:vname,verifiedTs:ts})); }catch(e){}
   document.getElementById("verModal").classList.remove("show"); toast("Verified ✓ added to inventory"); afterStockChange(); renderGrnDash(); renderGrnPending(); }
-async function verifyReject(){ if(!VERBILL||!DBH){ toast("Not available"); return; } var b=VERBILL; var reason=(document.getElementById("verReason").value||"").trim(); var vname=(document.getElementById("verName").value||"").trim(); var ts=Date.now(); var by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
+async function verifyReject(){ if(!needWrite()) return; if(!VERBILL||!DBH){ toast("Not available"); return; } var b=VERBILL; var reason=(document.getElementById("verReason").value||"").trim(); var vname=(document.getElementById("verName").value||"").trim(); var ts=Date.now(); var by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
   try{ await DBH.doc("grnbills/"+b.billId).set(Object.assign({},b,{status:"rejected",rejectReason:reason,verifiedBy:by,verifiedByName:vname,verifiedTs:ts})); }catch(e){}
   document.getElementById("verModal").classList.remove("show"); toast("GRN rejected"); renderGrnDash(); renderGrnPending(); }
 document.getElementById("verClose") && (document.getElementById("verClose").onclick=function(){ document.getElementById("verModal").classList.remove("show"); });
 document.getElementById("verModal") && (document.getElementById("verModal").onclick=function(e){ if(e.target.id==="verModal") document.getElementById("verModal").classList.remove("show"); });
 $("#grnPost") && ($("#grnPost").onclick=async function(){
+  if(!needWrite()) return; 
   if(!DBH){ toast("Database not available in this view"); return; }
   if(!GRNDRAFT.length){ toast("No lines to submit"); return; }
   if(GRNDRAFT.some(r=>!r.sku||!DB.components[r.sku])){ toast("Pick the item for every line (red rows) or remove it"); return; }
@@ -2129,7 +2138,7 @@ function renderStock(){
 })();
 
 /* ===== LIVE INVENTORY: delete item image ===== */
-async function delInvImg(sku){ if(!DBH){ toast("Open the tool normally to manage images"); return; }
+async function delInvImg(sku){ if(!needWrite()) return; if(!DBH){ toast("Open the tool normally to manage images"); return; }
   try{ var ref=DBH.doc("itemimg/"+invKey(sku)); if(ref&&typeof ref.delete==="function"){ await ref.delete(); } else { await ref.set({sku:sku,image:"",ts:Date.now()}); } delete ITEMIMG[sku]; toast("Image deleted ✓"); renderStock(); }
   catch(e){ toast("Could not delete image"); } }
 
@@ -2628,13 +2637,13 @@ function tocMat(m){ var o=Number((TOCS.mat||{})[m.id]); if(o>0) return {cost:o, 
 function tocT(m){ var p=tocPrice(m.id); if(!(p>0)) return null; return p-tocMat(m).cost; }
 function tocTCU(m){ var t=tocT(m); return t==null? null : t/tocFactor(m.id); }
 function tocSyncTHR(){ var ch=false; (DB&&DB.models||[]).forEach(function(m){ var t=tocT(m); if(t!=null){ var v=Math.round(t); if(THR[m.id]!==v){ THR[m.id]=v; ch=true; } } }); if(ch) saveTHR(); }
-async function tocSave(){ TOCS.kind="settings"; TOCS.ts=Date.now(); try{ localStorage.setItem("depl_toc_v1",JSON.stringify(TOCS)); }catch(e){}
+async function tocSave(){ if(!needWrite()) return false; TOCS.kind="settings"; TOCS.ts=Date.now(); try{ localStorage.setItem("depl_toc_v1",JSON.stringify(TOCS)); }catch(e){}
   tocSyncTHR(); if(DBH){ try{ await DBH.doc("toc/settings").set(JSON.parse(JSON.stringify(TOCS))); }catch(e){ toast("Not saved to the shared database: "+errText(e)); return false; } } return true; }
 
 /* ---- the drum: the shared week plan, scheduled against assembly capacity ---- */
 var _saveWeekLocal=saveWeek, _tocWeekT=null;
 saveWeek=function(){ WEEK.ts=Date.now(); _saveWeekLocal(); if(!DBH) return; clearTimeout(_tocWeekT);
-  _tocWeekT=setTimeout(function(){ try{ DBH.doc("toc/week").set({kind:"week", week:WEEK.week||"", rows:(WEEK.rows||[]).map(function(r){ return {date:r.date,unit:r.unit,id:r.id,qty:Number(r.qty)||0}; }), ts:WEEK.ts||Date.now()}); }catch(e){} },400); };
+  _tocWeekT=setTimeout(function(){ if(!kitCanWrite()) return; try{ DBH.doc("toc/week").set({kind:"week", week:WEEK.week||"", rows:(WEEK.rows||[]).map(function(r){ return {date:r.date,unit:r.unit,id:r.id,qty:Number(r.qty)||0}; }), ts:WEEK.ts||Date.now()}); }catch(e){} },400); };
 function tocOnSnap(list){ var redraw=false;
   list.forEach(function(d){ if(!d) return;
     if(d.kind==="settings" && (Number(d.ts)||0)>=(Number(TOCS.ts)||0)){ TOCS=Object.assign({},TOCS_DEF,d); try{ localStorage.setItem("depl_toc_v1",JSON.stringify(TOCS)); }catch(e){} redraw=true; }
@@ -2684,7 +2693,7 @@ function tocSizing(){ var U=tocDailyUse(), lead=tocNum(TOCS.lead,7), fac=tocNum(
   Object.keys(U.use).forEach(function(sku){ if(!DB.components[sku]) return; var c=compC(sku); var cur=maxOf(sku); var want=tocRoundUp(U.use[sku]*lead*fac);
     if(!(want>0)) return; var diff=cur>0? Math.abs(want-cur)/cur : 1; if(cur>0 && diff<0.1) return; rows.push({sku:sku, name:c.name, uom:c.uom, daily:U.use[sku], cur:cur, want:want}); });
   rows.sort(function(a,b){ return (a.cur>0)-(b.cur>0) || b.daily-a.daily; }); return {rows:rows, src:U.src, lead:lead, fac:fac}; }
-async function tocApplySizing(rows){ var ops=rows.map(function(r){ return {path:"maxlevel/"+invKey(r.sku), data:{sku:r.sku, max:r.want, ts:Date.now(), by:"TOC drum sizing"}}; });
+async function tocApplySizing(rows){ if(!needWrite()) return; var ops=rows.map(function(r){ return {path:"maxlevel/"+invKey(r.sku), data:{sku:r.sku, max:r.want, ts:Date.now(), by:"TOC drum sizing"}}; });
   rows.forEach(function(r){ MAXOVR[r.sku]=r.want; }); try{ localStorage.setItem("depl_maxovr_v1",JSON.stringify(MAXOVR)); }catch(e){}
   if(DBH){ if(DBH.batch){ for(var i=0;i<ops.length;i+=200) await DBH.batch(ops.slice(i,i+200)); } else { for(var j=0;j<ops.length;j++) await DBH.doc(ops[j].path).set(ops[j].data); } }
   afterStockChange(); }
