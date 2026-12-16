@@ -1119,6 +1119,7 @@ function viewDashboard() {
       (modChips ? '<div class="dchips">' + modChips + "</div>" : "") + "</div>" +
     (kit && K && K.meta && K.meta.cutover && core ? '<div class="note"><b>One place for stock: MAX ERP.</b> Stock is the IMS as it stood at ' + esc(new Date(K.meta.cutover).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })) + ", plus every receipt, issue, dispatch and correction entered here since. <a href=\"#/r/ims-late\">IMS after cut-over →</a></div><div id=\"imsLate\"></div>" : "") +
     (SANDBOX ? '<div class="note" style="background:var(--warn-bg);color:#6b4e00"><b>Sample company.</b> Customers, suppliers, prices and documents here are made up for trying the system.</div>' : "") +
+    dashNotes() +
     '<div class="card"><h2>Needs your attention</h2>' + (todo.length ? '<div class="dtodo">' + todo.slice(0, 14).map(function (x) { return '<a href="' + x[3] + '" class="dt' + x[0] + '"><span class="di">' + x[1] + "</span><span>" + esc(x[2]) + '</span><span class="dgo">→</span></a>'; }).join("") + "</div>" :
       '<p class="okc"><b>✓ All clear.</b> Nothing is overdue or waiting for you right now.</p>') + "</div>" +
     (tiles.length ? '<div class="grid kpis" style="margin-bottom:14px">' + tiles.join("") + "</div>" : "") +
@@ -2507,6 +2508,57 @@ function signInScreen() {
     };
   });
 }
+/* ---- step notifications: the bell (rules and sending live in ../shared/notify.js) */
+function agoText(t) { var s = (Date.now() - new Date(t).getTime()) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : new Date(t).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }); }
+function bellInit() {
+  var N = window.MAXNOTIFY, btn = $("#bell"), pan = $("#bellPanel"); if (!N || !btn || !pan) return;
+  btn.hidden = false;
+  var show = "unread";
+  function paint() {
+    var all = N.list(), un = all.filter(function (n) { return !n.read; }), rows = show === "unread" ? un : all;
+    $("#bellN").textContent = un.length ? (un.length > 99 ? "99+" : un.length) : "";
+    $("#bellN").hidden = !un.length;
+    btn.setAttribute("aria-label", un.length + " unread notifications");
+    var popAsk = ("Notification" in window) && Notification.permission === "default";
+    pan.innerHTML = '<div class="bph"><b>Notifications</b><span style="flex:1"></span>' +
+      '<button class="btn sm ghost" data-bshow="unread"' + (show === "unread" ? ' aria-pressed="true"' : "") + '>Unread (' + un.length + ')</button>' +
+      '<button class="btn sm ghost" data-bshow="all"' + (show === "all" ? ' aria-pressed="true"' : "") + '>All</button></div>' +
+      (rows.length ? '<div class="bpl">' + rows.map(function (n) {
+        return '<a class="bpi' + (n.read ? "" : " un") + '" href="' + esc(n.href || "#/") + '" data-nid="' + n.id + '"><b>' + esc(n.title) + "</b>" + (n.body ? "<span>" + esc(n.body) + "</span>" : "") +
+          "<small>" + esc(agoText(n.created_at)) + (n.from_name ? " · from " + esc(n.from_name) : "") + " · for " + esc((MOD_LABEL[n.to_mod] || [])[1] || n.to_mod) + "</small></a>";
+      }).join("") + "</div>" : '<p class="hint" style="padding:14px">' + (show === "unread" ? "Nothing waiting for you. When someone finishes a step that you do next, it shows here." : "No notifications in the last 30 days.") + "</p>") +
+      '<div class="bpf">' + (un.length ? '<button class="btn sm ghost" id="bpAll">Mark all read</button>' : "") +
+      (popAsk ? '<button class="btn sm ghost" id="bpPop">🔔 Pop-up alerts on this computer</button>' : "") + "</div>";
+    pan.querySelectorAll("[data-bshow]").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); show = b.getAttribute("data-bshow"); paint(); }; });
+    pan.querySelectorAll("[data-nid]").forEach(function (a) { a.onclick = function () { N.markRead([+a.getAttribute("data-nid")]); pan.hidden = true; }; });
+    if ($("#bpAll")) $("#bpAll").onclick = function (e) { e.stopPropagation(); N.markRead(null); };
+    if ($("#bpPop")) $("#bpPop").onclick = function (e) { e.stopPropagation(); Notification.requestPermission().then(paint); };
+  }
+  btn.onclick = function (e) { e.stopPropagation(); pan.hidden = !pan.hidden; if (!pan.hidden) { paint(); N.refresh(); } };
+  document.addEventListener("click", function (e) { if (!pan.hidden && !pan.contains(e.target) && e.target !== btn) pan.hidden = true; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") pan.hidden = true; });
+  N.on(function (list, fresh) {
+    paint();
+    if (fresh && fresh.length) {
+      toast("🔔 " + fresh[0].title + (fresh.length > 1 ? " (+" + (fresh.length - 1) + " more)" : ""));
+      if (("Notification" in window) && Notification.permission === "granted" && document.hidden)
+        fresh.slice(0, 3).forEach(function (n) { try { var p = new Notification("MAX ERP: " + n.title, { body: n.body || "", tag: "maxerp-" + n.id, icon: "../shared/brand/favicon-192.png" }); p.onclick = function () { window.focus(); location.hash = n.href || "#/"; N.markRead([n.id]); }; } catch (x) {} });
+    }
+    if (/^#\/(dashboard)?$/.test(location.hash || "#/") && $("#dashNotes")) $("#dashNotes").outerHTML = dashNotes();
+  });
+  N.refresh();
+  setInterval(function () { if (!document.hidden) N.refresh(); }, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) N.refresh(); });
+}
+function dashNotes() {
+  var N = window.MAXNOTIFY; if (!N || !window.MAXDB || MAXDB.mode !== "database") return "";
+  var un = N.list().filter(function (n) { return !n.read; });
+  if (!un.length) return '<div id="dashNotes"></div>';
+  return '<div class="card" id="dashNotes"><h2>🔔 Waiting for you (' + un.length + ')</h2><p class="hint">Someone finished a step — the next one is yours.</p><div class="bpl">' +
+    un.slice(0, 6).map(function (n) { return '<a class="bpi un" href="' + esc(n.href || "#/") + '" data-dnid="' + n.id + '"><b>' + esc(n.title) + "</b>" + (n.body ? "<span>" + esc(n.body) + "</span>" : "") + "<small>" + esc(agoText(n.created_at)) + (n.from_name ? " · from " + esc(n.from_name) : "") + "</small></a>"; }).join("") +
+    "</div>" + (un.length > 6 ? '<p class="hint">and ' + (un.length - 6) + ' more — open the 🔔 at the top.</p>' : "") + "</div>";
+}
+document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-dnid]"); if (a && window.MAXNOTIFY) MAXNOTIFY.markRead([+a.getAttribute("data-dnid")]); });
 async function boot() {
   $("#hamb").onclick = function () { $("#sidebar").classList.toggle("open"); };
   if (!window.MAXDB) { VIEW.innerHTML = errBox("The shared database did not load (../shared/maxdb.js)."); return; }
@@ -2547,6 +2599,7 @@ async function boot() {
     }
   } else await MAXDB.ready;
   $("#opName").textContent = operator();
+  if (ONLINE) bellInit();
   $("#dbState").innerHTML = ONLINE ? '<span style="color:#9df5c2">●</span> Shared database · ' + esc((MAXDB.me() || {}).role || "") + (MAXDB.me() && !MAXDB.me().add ? " · view only" : "")
     : MAXDB.persistent() ? '<span style="color:#ffd27a">●</span> This browser only' : '<span style="color:#ffb4b4">●</span> Memory only — not saved';
   try {
