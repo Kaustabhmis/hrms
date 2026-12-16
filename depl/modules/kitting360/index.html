@@ -281,7 +281,7 @@
   <section class="tab" id="tab-kit">
     <div class="card">
       <h2>Should I make this?</h2>
-      <p class="hint">Pick a model, enter the planned FG quantity. The system reads that model's BOM, checks every item against live IMS stock, and tells you MAKE or SHORT.</p>
+      <p class="hint">Pick a model, enter the planned FG quantity. The system reads that model's BOM, checks every item against live stock, and tells you MAKE or SHORT.</p>
       <label>Search model (by FG code or name)</label>
       <input type="text" id="kitSearch" placeholder="FG code, or brand / size / config e.g. Crompton 18 PF CB">
       <div class="row" style="margin-top:8px">
@@ -494,7 +494,6 @@
     <div class="card">
       <h2>Live Inventory</h2>
       <div class="invbar">
-        <a class="btn sec sm" href="https://docs.google.com/spreadsheets/d/1XxL88sU-vHxtwUDYSgp9hC7LK5m01VVjAayFKZbwTr0/edit" target="_blank" rel="noopener">📊 Open Inventory Sheet ↗</a>
         <input type="text" id="stockSearch" placeholder="Search item / SKU / category…">
         <span id="stockSum" class="mini"></span>
       </div>
@@ -516,25 +515,18 @@
   <!-- DATA / SYNC -->
   <section class="tab" id="tab-data">
     <div class="card" id="masterCard" hidden>
-      <h2>Item master &amp; BOM — IMS_ERP sheet</h2>
+      <h2>Item master &amp; BOM — MAX ERP</h2>
       <div id="masterNow" class="hint"></div>
-      <p class="hint">After changing items or BOM in the sheet: in Google Sheets choose <b>File → Download → Microsoft Excel (.xlsx)</b>, then pick that file here. MAX ERP reads the <b>IMS</b> tab (fans across, items down, quantity per fan) and the <b>Items</b> tab (category). Stock is not touched.</p>
+      <p class="hint">Items, fans and BOMs are kept in MAX ERP itself — there is no inventory or BOM sheet. Add or change them under <b>Setup &amp; Masters → BOM</b>; Kitting, buying, stock and costing all read them from there.</p>
       <div class="toolbar">
-        <a class="btn sec sm" id="masterOpen" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1-9Di8V_Q-bhk4gCmvf7Tw9PsvnRX4nNeRcgvv5k3x_g/edit">Open IMS_ERP sheet ↗</a>
-        <label class="btn sm" for="masterFile" style="cursor:pointer">⬆ Choose downloaded .xlsx</label>
-        <input type="file" id="masterFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        <a class="btn sm" target="_top" href="../erp/index.html#/s/bom">Open BOMs</a>
+        <a class="btn sec sm" target="_top" href="../erp/index.html#/s/bom_items">Open Items</a>
       </div>
-      <div id="masterPreview" style="margin-top:10px"></div>
     </div>
     <div class="card">
       <h2>Data source &amp; sync</h2>
       <div id="metaBox" class="hint"></div>
-      <p class="hint">This tool reads a snapshot taken from your two Google Sheets. Stock figures are the <b>Total Available</b> column of IMS → Inventory. To refresh to the latest numbers, ask Claude to “refresh the kitting data”, or set up an automatic daily sync.</p>
-      <div class="toolbar">
-        <a class="btn sec sm" id="openBom" target="_blank" rel="noopener">Open Master BOM ↗</a>
-        <a class="btn sec sm" id="openStock" target="_blank" rel="noopener">Open IMS Stock ↗</a>
-      </div>
-      <p class="mini">Changing the source sheets later: tell Claude the new BOM link and the new stock link, and the tool will be re-pointed — this panel is where the current links live.</p>
+      <p class="hint" id="metaNote">Offline sample: items, BOMs and stock come from the file shipped with the tool. Sign in to MAX ERP for the live item master and stock.</p>
     </div>
     <div class="card">
       <h2>FG codes (assign later)</h2>
@@ -613,7 +605,7 @@ const LS_FG="depl_fullkit_fgmap_v1";
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function fgOf(m){ if(!m) return ""; return ((DB&&DB.meta&&DB.meta.master==="ims_erp")?(m.fg||m.id):(FGMAP[m.id]||m.fg)||"").trim(); }
+function fgOf(m){ if(!m) return ""; return ((DB&&DB.meta&&/^(erp|ims_erp)$/.test(DB.meta.master||""))?(m.fg||m.id):(FGMAP[m.id]||m.fg)||"").trim(); }
 function saveFG(){ try{ localStorage.setItem(LS_FG, JSON.stringify(FGMAP)); }catch(e){} }
 
 /* throughput (margin per fan) per model, and stoppage log — user data */
@@ -630,7 +622,7 @@ function compC(sku){ const c=DB.components[sku]; if(!c) return null;
 function dailyRate(c){ if(!c) return 0; return Number(c[RATE])|| Number(c.dNorm)||0; }
 function daysCover(c){ const r=dailyRate(c); return r>0 ? c.stock/r : Infinity; }
 function bufPct(c){ return (c&&c.max>0)? (c.stock/c.max*100) : null; }
-function imsMaster(){ return !!(DB&&DB.meta&&DB.meta.master==="ims_erp"); }
+function imsMaster(){ return !!(DB&&DB.meta&&/^(erp|ims_erp)$/.test(DB.meta.master||"")); }
 /* IMS_ERP master: stock is counted in MAX ERP, so zero is really out (red); only negative is a data error */
 function bufZone(c){ if(!c) return "bad"; if(imsMaster()){ if(c.stock<0) return "bad"; if(c.stock===0) return "red"; } else if(c.stock<=0) return "bad"; const p=bufPct(c); if(p==null) return "na"; if(p<33) return "red"; if(p<66) return "yellow"; return "green"; }
 function zonePill(c){ const z=bufZone(c); const p=bufPct(c);
@@ -650,18 +642,18 @@ function buildUsage(){ USAGE={}; DB.models.forEach(m=>{ const seen=new Set(); m.
 function baseStock(sku){ return DB.components[sku]? Number(DB.components[sku].stock)||0 : 0; }
 function stockOf(sku){
   if(LIVE && Object.prototype.hasOwnProperty.call(LIVE,sku)) return Number(LIVE[sku])||0; // live override from inv
-  return baseStock(sku); // today's IMS base
+  return baseStock(sku); // the master figure
 }
 function nameOf(sku){ return DB.components[sku]? DB.components[sku].name : sku; }
 function curName(r){ const c=r&&r.sku&&DB&&DB.components&&DB.components[r.sku]; return (c&&c.name)||(r&&r.name)||(r&&r.sku)||""; }
 function uomOf(sku){ return DB.components[sku]? DB.components[sku].uom : ""; }
-// A stock figure is trusted only when it is positive. Negative/zero = IMS tracking drift → excluded from the verdict.
+// A stock figure is trusted only when it is positive. Negative/zero = drift in the offline sample → excluded from the verdict.
 // With the IMS_ERP master, stock is counted in MAX ERP itself: zero means really out (short); only negative is a data error.
-function countedStock(){ return !!(DB && DB.meta && DB.meta.master==="ims_erp"); }
+function countedStock(){ return !!(DB && DB.meta && /^(erp|ims_erp)$/.test(DB.meta.master||"")); }
 function relStock(v){ return countedStock() ? v >= 0 : v > 0; }
 function isReliable(sku){ return relStock(stockOf(sku)); }
 /* What the planners may use of an item. IMS_ERP master: exactly what is on hand (0 = nothing; negative counts as 0 and is
-   listed as a data error). Earlier IMS master: zero/negative was IMS drift and left out of the decision (unlimited). */
+   listed as a data error). Offline sample: zero/negative is drift and left out of the decision (unlimited). */
 function availFor(sku){ const st=stockOf(sku); if(countedStock()) return Math.max(0, Number(st)||0); return st>0?st:Infinity; }
 
 /* ---------- KITTING ENGINE ---------- */
@@ -673,7 +665,7 @@ function computeKit(model, qty){
             short:Math.max(0,required-stock), buildable, reliable:rel, common:(USAGE[b.sku]||0)>1};
   });
   const lines=all.filter(l=>l.reliable);        // decision set
-  const flagged=all.filter(l=>!l.reliable);     // excluded, needs IMS fix
+  const flagged=all.filter(l=>!l.reliable);     // excluded, needs a stock fix
   const maxBuild=lines.length?Math.min(...lines.map(l=>l.buildable)):Infinity;
   return {lines, flagged, maxBuild, can:maxBuild>=qty};
 }
@@ -1109,7 +1101,7 @@ $("#runForecast").onclick=()=>{
     <div class="kpi ${stockouts.length?'bad':'ok'}"><div class="v">${stockouts.length}</div><div class="l">Materials stocking out</div></div>
     <div class="kpi"><div class="v">${f.compRows.length}</div><div class="l">Tracked materials in plan</div></div>
     <div class="kpi ${blocked.length?'bad':'ok'}"><div class="v">${f.alloc.length-blocked.length}/${f.alloc.length}</div><div class="l">Orders fully kittable</div></div>
-    <div class="kpi warn" style="background:var(--warn-bg)"><div class="v" style="color:var(--warn)">${f.flaggedRows.length}</div><div class="l">Excluded (fix in IMS)</div></div></div>`;
+    <div class="kpi warn" style="background:var(--warn-bg)"><div class="v" style="color:var(--warn)">${f.flaggedRows.length}</div><div class="l">Excluded (fix the stock)</div></div></div>`;
   const soRows=f.compRows.filter(r=>r.short>0||r.common).slice(0,400).map(r=>{
     const cls=r.short>0?"short-row":""; const st=r.short>0?`<span class="pill bad">SHORT ${fmt(r.short)}</span>`:`<span class="pill ok">OK</span>`;
     const com=r.common?`<span class="pill common">COMMON</span>`:"";
@@ -1130,85 +1122,31 @@ $("#runForecast").onclick=()=>{
     <div class="card"><h2>Priority kitting — who gets the stock</h2>
       <p class="hint">Orders processed top-to-bottom by priority. <span class="pill ok">KIT ✓</span> builds fully now; <span class="pill warn">PARTIAL</span>/<span class="pill bad">BLOCKED</span> lose shared material to higher priority. Re-order the plan and re-run.</p>
       <div class="tablewrap"><table><tr><th class="num">Pri</th><th>Day</th><th>Model</th><th class="num">Plan</th><th class="num">Kittable</th><th>Result</th></tr>${alRows}</table></div></div>
-    ${f.flaggedRows.length?`<div class="card"><h2>⚠ Excluded from forecast — correct in IMS (${f.flaggedRows.length})</h2>
-      <p class="hint">These materials are needed by the plan but show negative/zero Total Available in IMS, so they're left out of the stock-out and allocation logic. Fix their opening stock in IMS to bring them in.</p>
-      <div class="tablewrap"><table><tr><th>SKU</th><th>Material</th><th class="num">Req 7d</th><th class="num">IMS stock</th><th>UOM</th></tr>
+    ${f.flaggedRows.length?`<div class="card"><h2>⚠ Excluded from forecast — correct the stock (${f.flaggedRows.length})</h2>
+      <p class="hint">These materials are needed by the plan but show negative/zero stock, so they're left out of the stock-out and allocation logic. Correct them in Stock Correction to bring them in.</p>
+      <div class="tablewrap"><table><tr><th>SKU</th><th>Material</th><th class="num">Req 7d</th><th class="num">Stock</th><th>UOM</th></tr>
       ${f.flaggedRows.slice(0,200).map(r=>`<tr class="warn-row"><td>${esc(r.sku)}</td><td>${esc(r.name)}</td><td class="num">${fmt(r.req)}</td><td class="num">${fmt(r.stock)}</td><td>${esc(r.uom||'')}</td></tr>`).join("")}</table></div></div>`:''}`;
   window.scrollTo({top:$("#forecastOut").offsetTop-10,behavior:"smooth"});
 };
 
 /* ---------- DATA/SYNC ---------- */
-/* ---------- ITEM MASTER & BOM from the IMS_ERP sheet (MAX ERP database only) ---------- */
-function imsErpParse(wb){
-  const ws=wb.Sheets["IMS"]; if(!ws) throw new Error('No tab called "IMS" in this file');
-  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:true});
-  const cell=v=>v==null?"":(typeof v==="number"?String(Math.round(v)===v?v:v):String(v)).trim();
-  const tabs=rows[1]||[], codes=rows[2]||[], fgn=rows[3]||[], status=rows[4]||[];
-  const cols=[]; for(let i=3;i<codes.length;i++) if(cell(codes[i])) cols.push(i);
-  if(!cols.length) throw new Error("No FG codes found in row 3 of the IMS tab");
-  const fans=cols.map((i,k)=>{
-    const code=cell(codes[i]), name=(cell(tabs[i])||cell(fgn[i])).replace(/\s+/g," ").trim();
-    const kind={"11":"Wall","12":"Pedestal"}[code.slice(2,4)]||"", size=/^\d\d$/.test(code.slice(4,6))?code.slice(4,6):"";
-    const mats=(name.match(/\(([^)]*)\)/g)||[]).map(x=>x.slice(1,-1).trim());
-    const brand=name.replace(/\([^)]*\)/g," ").replace(/\d+\s*("|inch|mm)/gi," ").replace(/\b(wall|pedestal)\b/gi," ").replace(/\s+/g," ").trim();
-    const config=[{"Wall":"WF","Pedestal":"PF"}[kind]||""].concat(mats).filter(Boolean).join(" · ");
-    return {code,name,fg_name:cell(fgn[i]),size,kind,brand,config,status:cell(status[i]),col_order:k,bom:{}};
-  });
-  const items={}; let skipped=0, bad=[];
-  rows.slice(6).forEach((r,ri)=>{
-    if(!r||!r.some(v=>v!==null&&v!=="")) return;
-    const code=cell(r[0]); if(!code){ skipped++; return; }
-    let used=0;
-    cols.forEach((i,k)=>{ const v=r[i]; if(v===null||v==="") return; const q=typeof v==="number"?v:(/^\s*-?\d*\.?\d+\s*$/.test(String(v))?parseFloat(v):NaN);
-      if(isNaN(q)){ bad.push("row "+(ri+7)+": "+String(v).slice(0,20)); return; } if(q>0){ fans[k].bom[code]=q; used++; } });
-    items[code]={code,name:cell(r[1])||code,uom:cell(r[2]),category:"",used_in:used};
-  });
-  const it=wb.Sheets["Items"];
-  if(it) XLSX.utils.sheet_to_json(it,{defval:null}).forEach(o=>{ const c=cell(o.item_code); if(!c) return;
-    if(items[c]){ items[c].category=cell(o.category); if(!items[c].uom) items[c].uom=cell(o.uom); }
-    else items[c]={code:c,name:cell(o.item_name)||c,uom:cell(o.uom),category:cell(o.category),used_in:0}; });
-  const lines=fans.reduce((a,f)=>a+Object.keys(f.bom).length,0);
-  return {source:"IMS_ERP → IMS tab",items:Object.values(items),fans,lines,skipped,bad};
-}
-let MASTER_PENDING=null;
 function masterDb(){ return window.MAXDB&&MAXDB.mode==="database"&&MAXDB.sb?MAXDB:null; }
 function renderMasterCard(){
   const card=$("#masterCard"); if(!card) return; const db=masterDb(); card.hidden=!db; if(!db) return;
-  const m=DB.meta||{}, li=m.lastImport;
-  $("#masterNow").innerHTML = m.master==="ims_erp"
-    ? `In use: <b>${DB.models.length}</b> fans · <b>${Object.keys(DB.components).length}</b> items${li?` · <b>${fmt(li.lines)}</b> BOM lines · last updated <b>${esc(li.at)}</b>`:""}.`
-    : `<span class="danger">Still on the earlier IMS master (${DB.models.length} models).</span> Load the IMS_ERP sheet below to switch.`;
+  const m=DB.meta||{};
+  $("#masterNow").innerHTML = `In use: <b>${DB.models.length}</b> fans · <b>${Object.keys(DB.components).length}</b> items.`;
 }
-$("#masterFile") && ($("#masterFile").onchange=async e=>{
-  const f=e.target.files[0]; e.target.value=""; if(!f) return; const box=$("#masterPreview");
-  try{
-    if(!window.XLSX) throw new Error("The Excel reader did not load — check the internet connection and reload");
-    const wb=XLSX.read(await f.arrayBuffer(),{type:"array"}); const p=imsErpParse(wb); MASTER_PENDING=p;
-    const big=p.fans.slice().sort((a,b)=>Object.keys(b.bom).length-Object.keys(a.bom).length)[0];
-    box.innerHTML=`<div style="background:var(--warn-bg,#fff8e1);border-radius:10px;padding:10px 12px">Read <b>${esc(f.name)}</b>: <b>${p.fans.length}</b> fans · <b>${p.items.length}</b> items · <b>${fmt(p.lines)}</b> BOM lines`+
-      (p.skipped?` · ${p.skipped} row(s) without an item code skipped`:"")+(p.bad.length?` · <span class="danger">${p.bad.length} cell(s) not a number (left out): ${esc(p.bad.slice(0,3).join("; "))}</span>`:"")+
-      `<br><span class="mini">e.g. ${esc(big.name)} (${esc(big.code)}) — ${Object.keys(big.bom).length} items</span></div>`+
-      `<div class="toolbar" style="margin-top:8px"><button class="btn sm" id="masterGo">Replace item master &amp; BOM</button><button class="btn ghost sm" id="masterNo">Cancel</button></div>`;
-    $("#masterNo").onclick=()=>{ MASTER_PENDING=null; box.innerHTML=""; };
-    $("#masterGo").onclick=async()=>{
-      const b=$("#masterGo"); if(b.disabled) return; b.disabled=true; b.textContent="Saving…";
-      const send={source:p.source+" ("+f.name+")",items:p.items,fans:p.fans};
-      const r=await masterDb().sb.rpc("maxerp_import_master",{p:send});
-      if(r.error){ b.disabled=false; b.textContent="Replace item master & BOM"; box.insertAdjacentHTML("beforeend",`<div class="danger" style="margin-top:6px">${esc(r.error.message)}</div>`); return; }
-      box.innerHTML=`<div style="background:#e7f6ec;border-radius:10px;padding:10px 12px">Saved: <b>${r.data.fans}</b> fans · <b>${r.data.items}</b> items · <b>${fmt(r.data.lines)}</b> BOM lines${r.data.core_added?` · <b>${r.data.core_added}</b> new codes added to the item list (Gate, Masters)`:""}. Reloading…</div>`;
-      setTimeout(()=>{ try{ window.top.location.reload(); }catch(x){ location.reload(); } },900);
-    };
-  }catch(err){ MASTER_PENDING=null; box.innerHTML=`<div class="danger">${esc(err.message||err)}</div>`; }
-});
 function renderMeta(){
   const m=DB.meta||{};
   renderMasterCard();
-  $("#srcbar").innerHTML=`<span>BOM: <b>${esc(m.bomSheet||'?')}</b></span><span>Stock: <b>${esc(m.stockSheet||'?')}</b></span><span>Synced: <b>${esc(m.synced||'?')}</b></span>`;
-  $("#metaBox").innerHTML=`BOM sheet: <b>${esc(m.bomSheet||'?')}</b><br>Stock sheet: <b>${esc(m.stockSheet||'?')}</b><br>Stock field: ${esc(m.stockField||'?')}<br>Models: <b>${DB.models.length}</b> &middot; Items: <b>${Object.keys(DB.components).length}</b><br>Snapshot taken: <b>${esc(m.synced||'?')}</b><br>Stock rule: negative/zero Total Available is flagged "fix in IMS" and excluded from the verdict.`;
-  if(m.bomUrl)$("#openBom").href=m.bomUrl; if(m.stockUrl)$("#openStock").href=m.stockUrl;
-  // IMS_ERP master: the old two-sheet snapshot notes and links no longer apply
-  const card=$("#metaBox").closest(".card"); if(card) card.querySelectorAll("p,.toolbar").forEach(e=>{ e.hidden=countedStock(); });
-  if(countedStock()) $("#metaBox").innerHTML=`Item master &amp; BOM: <b>${esc(m.bomSheet||'IMS_ERP → IMS tab')}</b>${m.synced?` (loaded ${esc(m.synced)})`:""}<br>Stock: <b>entered in MAX ERP</b> — GRN, Dispatch, Stock Correction, deliveries and receipts<br>Fans: <b>${DB.models.length}</b> &middot; Items: <b>${Object.keys(DB.components).length}</b><br>Stock rule: zero stock is <b>out</b> (counted as short); negative stock is a data error, excluded from the verdict — fix it in Stock Correction.`;
+  const live=countedStock();
+  $("#srcbar").innerHTML= live
+    ? `<span>Items &amp; BOM: <b>MAX ERP item master</b></span><span>Stock: <b>MAX ERP</b></span><span>Read: <b>${esc(m.synced||'?')}</b></span>`
+    : `<span>Items, BOM &amp; stock: <b>offline sample file</b></span>`;
+  const note=$("#metaNote"); if(note) note.hidden=live;
+  $("#metaBox").innerHTML= live
+    ? `Item master &amp; BOM: <b>MAX ERP</b> (Setup &amp; Masters → BOM)<br>Stock: <b>entered in MAX ERP</b> — GRN, Dispatch, Stock Correction, deliveries and receipts<br>Fans: <b>${DB.models.length}</b> &middot; Items: <b>${Object.keys(DB.components).length}</b><br>Stock rule: zero stock is <b>out</b> (counted as short); negative stock is a data error, excluded from the verdict — fix it in Stock Correction.`
+    : `Offline sample · Models: <b>${DB.models.length}</b> &middot; Items: <b>${Object.keys(DB.components).length}</b><br>Stock rule: negative/zero stock is flagged and excluded from the verdict.`;
 }
 function dl(name,text){ try{const b=new Blob([text],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},100);}catch(e){}
   if(window.claude&&window.claude.use){ window.claude.use("downloads").then(d=>{ if(d) d.save({filename:name,data:text}); }).catch(()=>{}); } }
@@ -1278,7 +1216,7 @@ async function addDoc(coll,obj){
   try{ return await DBH.doc(coll+"/"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)).set(obj); }catch(e){ throw e; }
 }
 function errText(e){ if(!e) return "unknown"; return e.message||e.code||e.reason||(typeof e==="string"?e:JSON.stringify(e)).slice(0,120); }
-// per-item stock records: inv/<key> = {sku, qty}. Base is today's IMS (data.json); inv holds live overrides.
+// per-item stock records: inv/<key> = {sku, qty}. Base is the master figure; inv holds live overrides.
 function invKey(sku){ return String(sku).replace(/[^A-Za-z0-9_-]/g,"_"); }
 async function setStock(sku, qty){ if(!DBH) throw new Error("no db"); await DBH.doc("inv/"+invKey(sku)).set({sku:String(sku), qty:Number(qty)||0, ts:Date.now()}); LIVE[sku]=Number(qty)||0; }
 // apply {sku:newQty} — small writes, one per item; rolls back memory on failure
@@ -1314,7 +1252,7 @@ function updateDbState(){
                 : `<span class="danger">Shared stock isn't available in this view (open the tool normally / sign in). GRN &amp; Dispatch need it.</span>`;
   ["#grnDbState","#dispDbState"].forEach(id=>{ const el=$(id); if(el) el.innerHTML=msg; });
   const sf=$("#sideStatus"); if(sf) sf.innerHTML = ok
-    ? `<span style="color:#9df5c2">●</span> Live stock connected<br>Source: ${STOCKSRC==="internal"?"Internal":"IMS"}`
+    ? `<span style="color:#9df5c2">●</span> Live stock connected<br>Source: ${STOCKSRC==="internal"?"Internal":"MAX ERP"}`
     : `<span style="color:#ffb3b3">●</span> Stock offline (sign in)`;
 }
 function afterStockChange(){
@@ -1559,7 +1497,7 @@ function start(){
   initDB();
   $("#loading").style.display="none"; $("#app").style.display="block";
 }
-/* MAX ERP: the master comes from the shared database (live IMS) when there is one, else data.json */
+/* MAX ERP: the master comes from the shared database (MAX ERP item master and stock) when there is one, else data.json */
 (window.MAXDB&&window.MAXDB.master?window.MAXDB.master("data.json"):fetch("data.json").then(r=>r.json())).then(d=>{ DB=d;
   fetch("photoplan.json").then(r=>r.ok?r.json():null).then(p=>{ PP=p; start(); }).catch(()=>{ PP=null; start(); });
 })
@@ -2276,103 +2214,6 @@ function renderCaseFile(){ var sku=CASEFILE.sku; var body=$("#skuBody"); if(!bod
   document.querySelectorAll("#skuBody [data-preset]").forEach(function(b){ b.onclick=function(){ cfPreset(b.getAttribute("data-preset")); }; });
 }
 
-/* ===== GRN: Inward Material Sheet connect/disconnect + in-tool inward history ===== */
-var SHEET_URL="https://docs.google.com/spreadsheets/d/1qR0XFPImOUHIhRnstOJLe0vbnMr-R2hsDPq4xFcywtM/edit";
-var SHEETMETA=null, _sheetSub=false;
-var SHEETROWS=[
-{t:"08/02/2025",v:"M.P.ELECTRICALS L/C",f:"1146",it:"18\" MIRROR FRONT GUARD",q:600,u:"PCS",r:17.4,m:"18 inch"},
-{t:"08/02/2025",v:"M.P.ELECTRICALS L/C",f:"1146",it:"18\" MIRROR BACK GUARD",q:600,u:"PCS",r:17.4,m:"18 inch"},
-{t:"10/02/2025",v:"Ganapati Enterprise",f:"276",it:"Cr CB Box",q:987,u:"PCS",r:94,m:"18 inch"},
-{t:"10/02/2025",v:"Sukaushal Enterprises",f:"359",it:"GB Alu + T Block",q:660,u:"PCS",r:32.25,m:""},
-{t:"10/02/2025",v:"A.G.P.Enterprise",f:"307",it:"Stator Tor",q:3000,u:"PCS",r:60,m:"18 inch"},
-{t:"10/02/2025",v:"A.G.P.Enterprise",f:"307",it:"Rotor Finished Tor",q:3000,u:"PCS",r:57,m:"18 inch"},
-{t:"03/02/2025",v:"Globe Capacitors Private Limited",f:"7749",it:"Capacitor 3 Mfd",q:5000,u:"PCS",r:21,m:""},
-{t:"10/02/2025",v:"New National Agencies",f:"201",it:"Medium Bush Black",q:32000,u:"PCS",r:0.3,m:"20 inch"},
-{t:"10/02/2025",v:"New National Agencies",f:"201",it:"Gromet Far",q:10000,u:"PCS",r:0.5,m:"20 inch"},
-{t:"05/02/2025",v:"Globe Capacitors Private Limited",f:"7827",it:"Capacitor 3 Mfd",q:4000,u:"PCS",r:21,m:""},
-{t:"10/02/2025",v:"GANESH TRANSMISSION PVT. LTD.",f:"488",it:"Copper Wire 33 Swg",q:2014.185,u:"KGS",r:886.85,m:""},
-{t:"03/02/2025",v:"Chinar International",f:"16356",it:"MS STUD 5X120",q:16175,u:"PCS",r:2.4,m:"20 inch"},
-{t:"10/02/2025",v:"Astha Polymer ProductS Pvt.Ltd.",f:"2626",it:"Cr Buffer 140X140X20Mm",q:14000,u:"PCS",r:1.47,m:""},
-{t:"10/02/2025",v:"Astha Polymer ProductS Pvt.Ltd.",f:"2626",it:"Cr Buffer 165X165X20Mm",q:8000,u:"PCS",r:1.85,m:""},
-{t:"10/02/2025",v:"M.S.Pressco Works Pvt Ltd",f:"1970",it:"Blade 18 Alu",q:960,u:"Set",r:191.3,m:"18 inch"},
-{t:"10/02/2025",v:"SHUKLA HYDRAULICS & TOOLS",f:"176",it:"Top Base Mfg Crom",q:1010,u:"PCS",r:133.12,m:""},
-{t:"09/02/2025",v:"Nandini Gold L/C",f:"0076",it:"Inner Pipe Plating Tor",q:1463,u:"PCS",r:16,m:"18 inch"},
-{t:"10/02/2025",v:"M.S.Pressco Works Pvt Ltd",f:"1976",it:"Blade 18 GLOSSY BLACK",q:690,u:"Set",r:171.05,m:"18 inch"},
-{t:"10/02/2025",v:"Shree Madhav Agencies Pvt.Ltd.",f:"284",it:"Copper Wire 33 Swg",q:951.006,u:"KGS",r:940,m:""},
-{t:"10/02/2025",v:"Shree Madhav Agencies Pvt.Ltd.",f:"284",it:"Copper Wire 34 Swg",q:319.341,u:"KGS",r:941,m:""},
-{t:"10/02/2025",v:"Shree Madhav Agencies Pvt.Ltd.",f:"284",it:"Copper Wire 35 Swg",q:406.626,u:"KGS",r:941,m:""},
-{t:"03/02/2025",v:"UTTAM STRIPS LIMITED",f:"3068",it:"Stator Farrata",q:3752,u:"PCS",r:87.62,m:"20 inch"},
-{t:"03/02/2025",v:"UTTAM STRIPS LIMITED",f:"3068",it:"Rotor Finished Farrata",q:3752,u:"PCS",r:77.49,m:"20 inch"},
-{t:"10/02/2025",v:"Anant Industries",f:"188",it:"Canopy Tor",q:5600,u:"PCS",r:2.5,m:"18 inch"},
-{t:"10/02/2025",v:"Anant Industries",f:"189",it:"Hinge PPGF",q:4500,u:"PCS",r:12,m:""},
-{t:"06/02/2025",v:"Globe Capacitors Private Limited",f:"7877",it:"Capacitor 3 Mfd",q:4000,u:"PCS",r:21,m:""},
-{t:"06/02/2025",v:"Globe Capacitors Private Limited",f:"7877",it:"Capacitor 1.25 + 1.75",q:1300,u:"PCS",r:28,m:""},
-{t:"11/02/2025",v:"NEPTUNE ENGINEERS",f:"145",it:"Buffer Far",q:3900,u:"PCS",r:5.09,m:"20 inch"},
-{t:"10/02/2025",v:"M.S.Pressco Works Pvt Ltd",f:"1971",it:"Blade 20 Alu Far (Grey)",q:800,u:"Set",r:174.65,m:"20 inch"},
-{t:"09/02/2025",v:"MANNKA ELECTRICALS PVT. LTD.",f:"673",it:"Cr Guard Front Raw 18 (1.5 mm BIS)",q:1000,u:"PCS",r:74.75,m:"18 inch"},
-{t:"11/02/2025",v:"JMD UDYOG",f:"360",it:"18\" MIRROR FRONT GUARD",q:700,u:"PCS",r:18.15,m:"18 inch"},
-{t:"01/02/2025",v:"VARDHMAN SINTERED PRODUCTS",f:"426",it:"Bush Bearing Tor",q:10000,u:"PCS",r:31,m:"18 inch"},
-{t:"01/02/2025",v:"VARDHMAN SINTERED PRODUCTS",f:"426",it:"Bush Bearing 255",q:50000,u:"PCS",r:17.5,m:"18 inch"},
-{t:"10/02/2025",v:"Sri Vishnu Industries",f:"401",it:"Cr CB Box",q:990,u:"PCS",r:89,m:""},
-{t:"10/02/2025",v:"Sri Vishnu Industries",f:"402",it:"Pritam CB Box Far",q:850,u:"PCS",r:104,m:"20 inch"},
-{t:"11/02/2025",v:"Esko Casting & Electronics Pvt.Ltd.",f:"2239",it:"Back Cover Tor",q:2000,u:"PCS",r:41.47,m:"18 inch"},
-{t:"11/02/2025",v:"Esko Casting & Electronics Pvt.Ltd.",f:"2239",it:"Front Cover Tor",q:2325,u:"PCS",r:68.59,m:"18 inch"},
-{t:"31/01/2025",v:"K.S. ELECTRICALS",f:"470",it:"Switch Far",q:12000,u:"PCS",r:9.3,m:"20 inch"},
-{t:"07/02/2025",v:"MODERN SPRINGS",f:"1821",it:"Kit Spring 110 Dia/1.8 mm GR.Plated",q:30000,u:"PCS",r:1,m:""},
-{t:"07/02/2025",v:"Globe Capacitors Private Limited",f:"7921",it:"Capacitor 3 Mfd",q:2000,u:"PCS",r:21,m:""},
-{t:"10/02/2025",v:"Pioneer Laminating & Allied Industries",f:"1413",it:"KWW CB Box",q:980,u:"PCS",r:104.05,m:"18 inch"},
-{t:"10/02/2025",v:"Pioneer Laminating & Allied Industries",f:"1413",it:"Cr CB Box",q:280,u:"PCS",r:97.9,m:"18 inch"},
-{t:"11/02/2025",v:"M.S.Pressco Works Pvt Ltd",f:"1985",it:"Blade 18 Alu",q:960,u:"Set",r:191.3,m:"18 inch"},
-{t:"04/02/2025",v:"K.S. ELECTRICALS",f:"472",it:"Switch Far (F.R)",q:8000,u:"PCS",r:11.8,m:"20 inch"},
-{t:"10/02/2025",v:"ARYANS APPLIANCES",f:"3729",it:"CB BOX Ketvin",q:480,u:"PCS",r:77.74,m:"20 inch"}
-];
-function parseDMY(s){ var p=String(s||"").split("/"); if(p.length!==3) return 0; var d=new Date(+p[2],(+p[1])-1,+p[0]); return d.getTime()||0; }
-function sheetConnected(){ return !!(SHEETMETA&&SHEETMETA.connected); }
-function rebuildSheetSub(){ if(_sheetSub||!DBH) return; _sheetSub=true;
-  try{ DBH.collection("sheetmeta").onSnapshot(function(s){ SHEETMETA=snapDocs(s)[0]||null; renderSheetToggle(); }); }catch(e){}
-  try{ if(DBH.collection("sheetmeta").get){ DBH.collection("sheetmeta").get().then(function(s){ SHEETMETA=snapDocs(s)[0]||null; renderSheetToggle(); }); } }catch(e){}
-}
-var _sheetWait=setInterval(function(){ if(DBH){ clearInterval(_sheetWait); rebuildSheetSub(); } },400);
-function fmtDateShort(ts){ try{ return new Date(ts).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"2-digit"}); }catch(e){ return ""; } }
-function renderSheetToggle(){ var tg=document.getElementById("sheetToggle"); var st=document.getElementById("sheetStatus"); if(!tg||!st) return;
-  var on=sheetConnected(); tg.checked=on;
-  var last=SHEETMETA&&SHEETMETA.lastSync?(" · last refreshed "+fmtDateShort(SHEETMETA.lastSync)):"";
-  var cover= SHEETROWS.length? (SHEETROWS.length+" receipts loaded"+last) : "no rows loaded yet";
-  st.innerHTML= on? '<span style="color:var(--ok)">● Connected</span> · '+cover : '<span class="danger">○ Disconnected</span> · toggle on to use the sheet history';
-  var hb=document.getElementById("sheetHist"); if(hb) hb.style.display=on?"":"none";
-}
-async function setSheetConnected(on){ if(!DBH){ toast("Open the tool normally to change this"); var tg=document.getElementById("sheetToggle"); if(tg) tg.checked=sheetConnected(); return; }
-  var by=""; try{ by=USERH&&USERH.id?await USERH.id():""; }catch(e){}
-  try{ await DBH.doc("sheetmeta/state").set({connected:!!on, lastSync:(SHEETMETA&&SHEETMETA.lastSync)||Date.now(), rows:SHEETROWS.length, by:by, ts:Date.now()}); SHEETMETA=Object.assign({},SHEETMETA||{},{connected:!!on}); renderSheetToggle(); toast(on?"Sheet connected ✓":"Sheet disconnected"); }
-  catch(e){ toast("Could not save toggle"); }
-}
-function sheetItemAgg(filter){ var f=(filter||"").toLowerCase();
-  var rows=SHEETROWS.filter(function(r){ return !f || r.it.toLowerCase().includes(f) || r.v.toLowerCase().includes(f); });
-  return rows.sort(function(a,b){ return parseDMY(b.t)-parseDMY(a.t); }); }
-function sheetSupplierRollup(itemName){ var key=itemName.toLowerCase();
-  var rows=SHEETROWS.filter(function(r){ return r.it.toLowerCase()===key; });
-  var by={}; rows.forEach(function(r){ var o=by[r.v]||(by[r.v]={v:r.v,qty:0,n:0,spent:0,min:Infinity,max:0,lastTs:0,lastR:0});
-    o.qty+=r.q; o.n++; if(r.r>0){ o.spent+=r.q*r.r; o.min=Math.min(o.min,r.r); o.max=Math.max(o.max,r.r); } var ts=parseDMY(r.t); if(ts>=o.lastTs){o.lastTs=ts;o.lastR=r.r;} });
-  return Object.keys(by).map(function(k){ var o=by[k]; o.avg=(o.qty>0&&o.spent>0)?o.spent/o.qty:o.lastR; if(o.min===Infinity)o.min=0; return o; }).sort(function(a,b){return b.qty-a.qty;}); }
-function openSheetHist(){ var m=document.getElementById("sheetModal"); if(!m) return; m.classList.add("show"); renderSheetHist(); }
-function renderSheetHist(){ var body=document.getElementById("sheetBody"); if(!body) return;
-  var q=((document.getElementById("sheetSearch")||{}).value||"");
-  var rows=sheetItemAgg(q);
-  var items={}; SHEETROWS.forEach(function(r){ items[r.it.toLowerCase()]=r.it; });
-  var exact=null; var ql=q.toLowerCase().trim(); if(ql && items[ql]) exact=items[ql];
-  if(!exact && ql){ var matches=Object.keys(items).filter(function(k){return k.includes(ql);}); if(matches.length===1) exact=items[matches[0]]; }
-  var rollHtml="";
-  if(exact){ var sup=sheetSupplierRollup(exact); var minAvg=Math.min.apply(null,sup.map(function(s){return s.avg>0?s.avg:Infinity;}).concat([Infinity]));
-    rollHtml='<div class="card"><div class="pbhead"><h2>🏭 '+esc(exact)+' — suppliers &amp; rates</h2><span class="mini">'+sup.length+' supplier(s)</span></div><div class="tablewrap"><table><tr><th>Supplier</th><th class="num">Qty</th><th class="num">Bills</th><th class="num">Last ₹</th><th class="num">Min ₹</th><th class="num">Max ₹</th><th class="num">Avg ₹</th></tr>'+sup.map(function(o){ var cheap=(sup.length>1&&o.avg>0&&o.avg===minAvg); return '<tr'+(cheap?' style="background:var(--ok-bg)"':'')+'><td><b>'+esc(o.v)+'</b>'+(cheap?' <span class="pill ok">BEST</span>':'')+'</td><td class="num">'+fmt(o.qty)+'</td><td class="num">'+o.n+'</td><td class="num">₹'+fmt(o.lastR)+'</td><td class="num">₹'+fmt(o.min)+'</td><td class="num">₹'+fmt(o.max)+'</td><td class="num"><b>₹'+fmt(Math.round(o.avg))+'</b></td></tr>'; }).join("")+'</table></div></div>'; }
-  var tbl='<div class="card"><div class="pbhead"><h2>📥 Inward receipts</h2><span class="mini">'+rows.length+' row(s)'+(q?' · filtered':'')+'</span></div><div class="tablewrap"><table><tr><th>Inv date</th><th>Supplier</th><th>Item</th><th class="num">Qty</th><th>UOM</th><th class="num">Rate ₹</th><th>Model</th></tr>'+rows.slice(0,400).map(function(r){ return '<tr><td>'+esc(r.t)+'</td><td>'+esc(r.v)+'</td><td>'+esc(r.it)+'</td><td class="num">'+fmt(r.q)+'</td><td>'+esc(r.u)+'</td><td class="num">₹'+fmt(r.r)+'</td><td>'+esc(r.m||'')+'</td></tr>'; }).join("")+'</table></div></div>';
-  body.innerHTML=rollHtml+tbl;
-}
-document.getElementById("sheetToggle") && (document.getElementById("sheetToggle").onchange=function(e){ setSheetConnected(e.target.checked); });
-document.getElementById("sheetHist") && (document.getElementById("sheetHist").onclick=openSheetHist);
-document.getElementById("sheetSearch") && (document.getElementById("sheetSearch").oninput=renderSheetHist);
-document.getElementById("sheetClose") && (document.getElementById("sheetClose").onclick=function(){ document.getElementById("sheetModal").classList.remove("show"); });
-document.getElementById("sheetModal") && (document.getElementById("sheetModal").onclick=function(e){ if(e.target.id==="sheetModal") document.getElementById("sheetModal").classList.remove("show"); });
-renderSheetToggle();
 
 /* ===== LIVE INVENTORY: ITEM MASTER — last-3-month supplier & rate history ===== */
 var ITEMMASTER=[];
@@ -2717,7 +2558,7 @@ var _mb=document.querySelector('#nav button[data-tab="master"]'); if(_mb) _mb.ad
 var _imTabWait=setInterval(function(){ if(IMRAW){ clearInterval(_imTabWait); var act=document.querySelector("#nav button.active"); if(act&&act.getAttribute("data-tab")==="master") renderItemMaster(); } },600);
 setTimeout(function(){ try{clearInterval(_imTabWait);}catch(e){} },20000);
 
-/* ===== Item Master on the IMS_ERP master: every IMS item (code + IMS name), with its purchase history where linked ===== */
+/* ===== Item Master (MAX ERP): every item (code + name), with its purchase history where linked ===== */
 var _renderItemMasterOld = renderItemMaster;
 renderItemMaster = function(){
   if(!imsMaster()) return _renderItemMasterOld();
@@ -2731,7 +2572,7 @@ renderItemMaster = function(){
   items=items.filter(function(x){ if(!q) return true; return (x.sku+" "+x.name+" "+x.cat).toLowerCase().indexOf(q)>=0 || (x.hist&&x.hist.rec.some(function(r){return (r.vendor||"").toLowerCase().indexOf(q)>=0;})); })
     .sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
   var unlinked=Object.keys(M).filter(function(n){ return !linkedNames[n]; }).length;
-  if(sum) sum.innerHTML='<b>'+Object.keys(DB.components).length+'</b> IMS items · '+Object.keys(DB.components).filter(function(s){return SKU2IM&&SKU2IM[s];}).length+' with purchase history';
+  if(sum) sum.innerHTML='<b>'+Object.keys(DB.components).length+'</b> items · '+Object.keys(DB.components).filter(function(s){return SKU2IM&&SKU2IM[s];}).length+' with purchase history';
   var fromStr=IM_FROM?new Date(IM_FROM).toISOString().slice(0,10):'', toStr=IM_TO?new Date(IM_TO).toISOString().slice(0,10):'';
   var ctrl='<div class="card"><p class="hint" style="margin-top:0">Item codes and names are the <b>IMS_ERP master</b> ('+esc(DB.meta.synced||"")+'). Supplier rates come from purchase history where the item is linked to it.</p><div class="row" style="align-items:flex-end"><div><label>From</label><input type="date" id="imFrom" value="'+fromStr+'"></div><div><label>To</label><input type="date" id="imTo" value="'+toStr+'"></div></div><div class="toolbar" style="margin-top:8px"><button class="btn ghost sm" data-impreset="month">This month</button><button class="btn ghost sm" data-impreset="3m">3 months</button><button class="btn ghost sm" data-impreset="all">All (Sep→today)</button><button class="btn ghost sm" id="imCsv">⬇ CSV</button></div></div>';
   var shown=items.slice(0,400);
@@ -2742,14 +2583,14 @@ renderItemMaster = function(){
     var supRows=rep.sups.map(function(o,i){ var best=(i===0&&o.avg>0); return '<tr'+(best?' style="background:var(--ok-bg)"':'')+'><td><span class="pill" style="background:'+rep.tcolor[o.v]+';color:#fff">'+rep.tier[o.v]+'</span></td><td><b>'+esc(o.v)+'</b></td><td class="num">'+fmt(o.qty)+'</td><td class="num">'+o.n+'</td><td class="num">₹'+fmt(o.lr)+'</td><td class="num">₹'+fmt(o.mn)+'</td><td class="num">₹'+fmt(o.mx)+'</td><td class="num"><b>₹'+fmt(Math.round(o.avg))+'</b></td></tr>'; }).join("");
     return '<details class="card" style="padding:10px 12px;margin-bottom:8px"><summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+head+'<button class="btn ghost sm impdf" data-name="'+esc(x.hist.name)+'">📄 PDF</button></summary><div style="margin-top:8px"><div class="mini" style="margin-bottom:6px">Purchase history name: '+esc(x.hist.name)+'</div><div class="tablewrap"><table><tr><th>Tier</th><th>Supplier / Vendor</th><th class="num">Qty</th><th class="num">Bills</th><th class="num">Last ₹</th><th class="num">Min ₹</th><th class="num">Max ₹</th><th class="num">Avg ₹</th></tr>'+supRows+'</table></div></div></details>'; }).join("");
   host.innerHTML=ctrl+(items.length?cards:'<p class="mini">No items match.</p>')+(items.length>shown.length?'<p class="mini">First 400 of '+items.length+' shown — search to narrow, or download the CSV.</p>':'')+
-    (unlinked?'<p class="mini">'+unlinked+' purchase-history item name(s) in this period are not linked to an IMS code, so they are not listed.</p>':'');
+    (unlinked?'<p class="mini">'+unlinked+' purchase-history item name(s) in this period are not linked to an item code, so they are not listed.</p>':'');
   var ff=document.getElementById("imFrom"), tt=document.getElementById("imTo");
   if(ff) ff.onchange=function(){ IM_FROM= ff.value?new Date(ff.value+"T00:00:00").getTime():null; renderItemMaster(); };
   if(tt) tt.onchange=function(){ IM_TO= tt.value?new Date(tt.value+"T23:59:59").getTime():null; renderItemMaster(); };
   host.querySelectorAll("[data-impreset]").forEach(function(b){ b.onclick=function(){ var p=b.getAttribute("data-impreset"); var now=Date.now(); if(p==="all"){IM_FROM=null;IM_TO=null;} else if(p==="month"){ var d=new Date(); IM_FROM=new Date(d.getFullYear(),d.getMonth(),1).getTime(); IM_TO=now;} else { IM_FROM=now-90*864e5; IM_TO=now; } renderItemMaster(); }; });
   host.querySelectorAll(".impdf").forEach(function(b){ b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); imDownloadPdf(b.getAttribute("data-name")); }; });
   var cb=document.getElementById("imCsv"); if(cb) cb.onclick=function(){
-    var rows=[["IMS code","IMS name","UOM","Category","Used in fans","Stock","Purchase history name"]].concat(items.map(function(x){ return [x.sku,x.name,x.uom,x.cat,x.used,x.stock,(SKU2IM&&SKU2IM[x.sku])||""]; }));
+    var rows=[["Item code","Item name","UOM","Category","Used in fans","Stock","Purchase history name"]].concat(items.map(function(x){ return [x.sku,x.name,x.uom,x.cat,x.used,x.stock,(SKU2IM&&SKU2IM[x.sku])||""]; }));
     var csv=rows.map(function(r){ return r.map(function(v){ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(","); }).join("\n");
     saveFile("IMS_Item_Master.csv", new Blob([csv],{type:"text/csv"})); };
 };

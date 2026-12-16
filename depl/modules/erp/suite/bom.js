@@ -1,6 +1,6 @@
 /* ============================================================================
    BOM — Bill of Materials (DEPL Admin key "bom")
-   The item master and BOMs of the IMS_ERP sheet, now edited inside MAX ERP:
+   MAX ERP's own item master and BOMs (the only master — there is no sheet):
    change quantities, add / remove items, make a new BOM (blank or copied
    from another fan), add or rename items. Every save is a revision with
    who / when / what changed. The database does the checks
@@ -34,7 +34,7 @@
   }
   function linesOf(code) { var m = A.K.modelMap[code]; return m ? m.bom.map(function (b) { return { item: b.sku, qty: num(b.qty) }; }) : []; }
   function reloadTo(hash) { location.hash = hash; setTimeout(function () { location.reload(); }, 50); }
-  var IMPORT_NOTE = '<div class="note">⚠️ Changes here are the master now. Re-importing the IMS_ERP sheet (Kitting 360 → Data) replaces <b>all</b> BOMs with the sheet — update the sheet too, or do not re-import.</div>';
+  var IMPORT_NOTE = '<div class="note">This is the item master and BOM for the whole system — Kitting, buying, stock and costing all read it from here.</div>';
 
   /* -------------------------------------------------------------- list */
   S.page("bom", MOD, async function () {
@@ -94,7 +94,7 @@
       (!isNew && can("add") ? '<a class="btn ghost" href="#/s/bom_edit/new/' + encodeURIComponent(code) + '">⧉ Copy to new BOM</a>' : "") +
       (!isNew && A.canView("bomcost") ? '<a class="btn ghost" href="#/s/bomcost_fg/' + encodeURIComponent(code) + '">💰 Cost</a>' : "") +
       (!isNew && can("admin") ? '<button class="btn bad" id="bDel">🗑 Delete BOM</button>' : "") + "</div></div>" +
-      '<div class="row">' + fld("code", "FG code (13-digit IMS)", "num") + fld("name", "Fan name (as in IMS)") + fld("fg_name", "FG name") + "</div>" +
+      '<div class="row">' + fld("code", "FG code (13 digits)", "num") + fld("name", "Fan name") + fld("fg_name", "FG name") + "</div>" +
       '<div class="row" style="margin-top:8px">' + fld("size", "Size") + fld("kind", "Type", null, KINDS) + fld("brand", "Brand") + fld("config", "Config") + fld("status", "Status", null, STATUS) + "</div></div>" +
       '<div class="card"><h2>Items in this BOM <span class="mutedc" id="bCount"></span></h2>' +
       '<div class="row" style="margin-bottom:8px"><div class="fld"><label>Find a line</label><input id="lq" placeholder="code or name"></div>' +
@@ -134,7 +134,7 @@
     };
     if ($("#bSave")) $("#bSave").onclick = async function () {
       var btn = this; if (btn.disabled) return;
-      if (!/^\d{13}$/.test(hdr.code)) { S.err("FG code must be the 13-digit IMS FG code."); return; }
+      if (!/^\d{13}$/.test(hdr.code)) { S.err("FG code must be 13 digits."); return; }
       if (!hdr.name) { S.err("Give the fan a name."); return; }
       var bad = lines.filter(function (l) { return !(num(l.qty) > 0); }); if (bad.length) { S.err("Quantity must be above 0 for " + bad.map(function (l) { return l.item; }).join(", ") + " (use ✕ to remove an item)."); return; }
       if (!lines.length) { S.err("A BOM needs at least one item."); return; }
@@ -167,7 +167,7 @@
     return S.table([{ label: "When", get: function (r) { return r.at; } }].concat(withFan ? [{ label: "FG code", html: function (r) { return '<a href="#/s/bom_edit/' + esc(r.fan) + '">' + esc(r.fan) + "</a>"; } }, { label: "Fan", get: function (r) { return (r.header || {}).name || ""; } }] : [])
       .concat([{ label: "Rev", num: true, get: function (r) { return r.rev; } }, { label: "What", html: function (r) { return S.pill(r.action === "create" ? "Issued" : r.action === "delete" ? "Cancelled" : "Submitted").replace(/>(Issued|Cancelled|Submitted)</, ">" + r.action + "<"); } },
         { label: "Changes", get: function (r) { return chText(r.changes); } }, { label: "Reason", get: function (r) { return r.note || ""; } }, { label: "By", get: function (r) { return r.by || ""; } }]),
-      rv || [], { empty: "No changes made in MAX ERP yet — the BOM is as imported from the IMS_ERP sheet." });
+      rv || [], { empty: "No changes made yet." });
   }
 
   /* -------------------------------------------------------------- items */
@@ -179,7 +179,7 @@
     var list = H.items || [], cur = null;
     A.view().innerHTML = '<div id="sErr"></div>' +
       ((can("add") || can("edit")) ? '<div class="card"><h2 id="iTtl">Add an item</h2><div class="row">' +
-        '<div class="fld" style="max-width:170px"><label>Item code (11-digit IMS)</label><input id="iCode" maxlength="11" inputmode="numeric"></div>' +
+        '<div class="fld" style="max-width:170px"><label>Item code (11 digits)</label><input id="iCode" maxlength="11" inputmode="numeric"></div>' +
         '<div class="fld" style="flex:2"><label>Item name (max 80)</label><input id="iName" maxlength="80"></div>' +
         '<div class="fld" style="max-width:110px"><label>UOM</label><select id="iUom">' + UOMS.map(function (u) { return "<option>" + u + "</option>"; }).join("") + "</select></div>" +
         '<div class="fld"><label>Category</label><select id="iCat">' + CATS.map(function (u) { return "<option>" + u + "</option>"; }).join("") + "</select></div>" +
@@ -206,7 +206,7 @@
     $("#iSave").onclick = async function () {
       var btn = this; if (btn.disabled) return;
       var p = { code: $("#iCode").value.trim(), name: $("#iName").value.trim(), uom: $("#iUom").value, category: $("#iCat").value, is_new: !cur };
-      if (!/^1[1-6]\d{9}$/.test(p.code)) { S.err("Item code must be the 11-digit IMS code (starts 11–16)."); return; }
+      if (!/^1[1-6]\d{9}$/.test(p.code)) { S.err("Item code must be 11 digits (starts 11–16)."); return; }
       if (p.name.length < 2) { S.err("Give the item a name."); return; }
       btn.disabled = true;
       try { await rpc("maxerp_item_save", { p: p }); A.toast("Item " + p.code + " saved"); reloadTo("#/s/bom_items"); }

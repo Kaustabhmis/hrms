@@ -1,6 +1,6 @@
 /* ============================================================================
    Receive ASN — the QR on a printed ASN opens #/s/asn_in/<token>.
-   Stores sees the ASN, checks which IMS item each line is, then "Fill GRN"
+   Stores sees the ASN, checks which item each line is, then "Fill GRN"
    puts it in Kitting 360 → GRN: they correct quantities / rates against the
    material and submit; the verifier approves before stock moves (the usual
    GRN verification). The GRN bill keeps the ASN number, which marks the
@@ -73,11 +73,11 @@
       '<div class="card"><div class="docbar"><h2>' + esc(a.name) + " · " + esc(a.supplier || "") + '</h2><div class="actions" style="margin-left:auto">' +
       '<a class="btn ghost" target="_blank" rel="noopener" href="asn.html?n=' + encodeURIComponent(a.name) + '">🖨 View ASN</a></div></div>' +
       '<div class="flow"><span>PO ' + esc(a.po || "—") + "</span><span>Invoice " + esc(a.invNo || "—") + " · " + esc(a.invDate || "") + "</span><span>GST " + esc(sp.gstin || a.supplierGstin || "—") + "</span><span>Vehicle " + esc(a.vehicle || "—") + "</span><span>Packages " + esc(a.pkgs || "—") + "</span></div></div>" +
-      '<div class="card"><h2>Check the lines</h2><p class="hint">Each ASN line must be an IMS item. Lines matched by code or exact name are filled in; pick the rest. Change the quantity to what actually arrived — it can be edited again in GRN, and the verifier approves before stock moves.</p>' +
+      '<div class="card"><h2>Check the lines</h2><p class="hint">Each ASN line must be an item from the item master. Lines matched by code or exact name are filled in; pick the rest. Change the quantity to what actually arrived — it can be edited again in GRN, and the verifier approves before stock moves.</p>' +
       '<datalist id="aItems">' + Object.keys(A.K.comps).map(function (c) { return '<option value="' + esc(c + " — " + A.K.comps[c].name) + '">'; }).join("") + "</datalist>" +
-      '<div class="tbl-wrap"><table><tr><th>On the ASN</th><th>UOM</th><th>IMS item</th><th class="num">Qty received</th><th class="num">Rate</th><th class="num">Value</th></tr>' +
+      '<div class="tbl-wrap"><table><tr><th>On the ASN</th><th>UOM</th><th>Item</th><th class="num">Qty received</th><th class="num">Rate</th><th class="num">Value</th></tr>' +
       rows.map(function (x, i) {
-        return "<tr><td>" + esc(x.item) + "</td><td>" + esc(x.uom) + '</td><td><input data-sku="' + i + '" list="aItems" style="min-width:260px" value="' + esc(x.sku ? x.sku + " — " + A.nameOf(x.sku) : "") + '" placeholder="pick the IMS item"></td>' +
+        return "<tr><td>" + esc(x.item) + "</td><td>" + esc(x.uom) + '</td><td><input data-sku="' + i + '" list="aItems" style="min-width:260px" value="' + esc(x.sku ? x.sku + " — " + A.nameOf(x.sku) : "") + '" placeholder="pick the item"></td>' +
           '<td class="num"><input data-qty="' + i + '" type="number" step="any" min="0" value="' + x.qty + '" style="width:100px;text-align:right"></td>' +
           '<td class="num"><input data-rate="' + i + '" type="number" step="any" min="0" value="' + x.rate + '" style="width:90px;text-align:right"></td><td class="num" data-val="' + i + '">' + money(x.qty * x.rate) + "</td></tr>";
       }).join("") + "</table></div>" +
@@ -86,7 +86,7 @@
     $$("[data-sku]").forEach(function (el) { el.onchange = function () { var c = el.value.split(/\s+—\s+|\s+/)[0]; rows[+el.getAttribute("data-sku")].sku = A.K.comps[c] ? c : ""; }; });
     if ($("#aFill")) $("#aFill").onclick = function () {
       var bad = rows.filter(function (x) { return x.qty > 0 && !x.sku; });
-      if (bad.length) { S.err("Pick the IMS item for: " + bad.map(function (x) { return x.item; }).join(", ") + " (or set its quantity to 0)."); return; }
+      if (bad.length) { S.err("Pick the item for: " + bad.map(function (x) { return x.item; }).join(", ") + " (or set its quantity to 0)."); return; }
       var lines = rows.filter(function (x) { return x.qty > 0; }).map(function (x) { return { sku: x.sku, qty: x.qty, rate: x.rate }; });
       if (!lines.length) { S.err("Nothing received — every quantity is 0."); return; }
       fillGrn({ asn: a.name, vendor: a.supplier || "", gst: sp.gstin || a.supplierGstin || "", bill: a.invNo || "", invDate: a.invDate || "", lines: lines });

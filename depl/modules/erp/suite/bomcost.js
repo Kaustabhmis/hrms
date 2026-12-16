@@ -65,7 +65,7 @@
       '<a class="kpi ' + (Object.keys(totMiss).length ? "bad" : "ok") + '" href="#/s/bomcost_rates/missing" style="text-decoration:none;color:inherit"><div class="n">' + Object.keys(totMiss).length + '</div><div class="k">Items with no rate</div></a></div>' +
       (Object.keys(totMiss).length ? '<div class="note">Costs marked ⚠ are <b>low</b>: some items have no rate yet. Set them in <a href="#/s/bomcost_rates/missing">🏷 Item Rates</a> (type or paste from the price list).</div>' : "") +
       '<div class="card"><div class="row" style="margin-bottom:8px"><div class="fld"><label>Search FG</label><input id="cq" placeholder="code or name"></div>' +
-      '<div class="fld" style="max-width:200px"><label>Sort</label><select id="cs"><option value="">IMS order</option><option value="hi">Cost high → low</option><option value="lo">Cost low → high</option><option value="miss">Most missing rates</option></select></div>' +
+      '<div class="fld" style="max-width:200px"><label>Sort</label><select id="cs"><option value="">Master order</option><option value="hi">Cost high → low</option><option value="lo">Cost low → high</option><option value="miss">Most missing rates</option></select></div>' +
       '<div class="actions"><button class="btn ghost" id="cCsv">⬇ CSV — FG costs</button><button class="btn ghost" id="cCsv2">⬇ CSV — all lines</button></div></div><div id="clist"></div></div>';
     function draw() {
       var q = $("#cq").value.trim().toLowerCase(), s = $("#cs").value;
