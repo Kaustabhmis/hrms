@@ -1480,3 +1480,19 @@ New links:
   - A Work Order's sales order is a link.
   - Edited Kitting GRNs keep their ASN.
 - **Permissions:** the flow shows only records the person can open. A QC-only login sees no purchase documents.
+
+### Bulk PO from Kitting — item first, supplier per item (2026-12-16)
+**Buying → 🧠 Bulk PO from Kitting** (also on Demand vs Kitting and the dashboard).
+
+- **The short items:** the list shows every item that is short for open sales orders and/or below its buffer (red zone → max). The quantity to order is net of what is already on open purchase orders. Shipping notices (ASN) on the way are shown with their invoice no., so nothing is ordered twice.
+- **Click an item (e.g. Stator):**
+  - **Who supplies it:** only the suppliers who have supplied that item, from GRNs and POs.
+  - **Per supplier:** how many times, how much, their last price and date, last bill or PO, and any open PO or ASN they have for it now.
+  - **Giving the order:** "Give all" sends the whole quantity to one supplier, or type quantities to split it.
+  - **New supplier:** "Add another supplier" for a new source.
+- **Making the POs:**
+  - **POs to make:** builds one PO per supplier with every item given to them.
+  - **Single supplier:** "Make PO" opens one draft for that supplier.
+  - **Make all:** creates every draft at once, then **Submit all**.
+  - **Blocked suppliers:** SRM-blocked suppliers are flagged and cannot be ordered from.
+- **One-off orders:** a single PO without Kitting stays **New Purchase Order**.

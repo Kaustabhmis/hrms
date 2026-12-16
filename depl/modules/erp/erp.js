@@ -480,7 +480,7 @@ var NAV = [
   [null, "dashboard", "🏠 Dashboard", "*"], [null, "k/home", "📊 Kitting Dashboard"],
   ["Planning", "k/toc", "🎯 TOC — Assembly Drum"], ["Planning", "k/kit", "✅ Full Kitting"], ["Planning", "k/week", "📅 Week Plan"], ["Planning", "k/forecast", "📈 7-Day Forecast"],
   ["Planning", "kitting", "🧮 Sales Demand vs Kitting"], ["Planning", "list/wo", "🛠 Work Orders"], ["Planning", "list/mr", "📝 Material Requests"], ["Planning", "k/stop", "🛑 Line Stoppages"],
-  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
+  ["Buying", "m/suppliers", "🏢 Suppliers"], ["Buying", "k/vendor", "📊 Vendor Analysis"], ["Buying", "r/po-plan", "🧠 Bulk PO from Kitting"], ["Buying", "list/po", "🧾 Purchase Orders"], ["Buying", "list/pr", "📥 Purchase Receipts"], ["Buying", "list/pinv", "💳 Purchase Invoices"],
   ["Selling", "m/customers", "🤝 Customers"], ["Selling", "list/so", "📑 Sales Orders"], ["Selling", "list/dn", "📤 Delivery Notes"], ["Selling", "list/sinv", "🧮 Sales Invoices"], ["Selling", "m/products", "🏷 Price List & BOM Cost"],
   ["Stock", "k/stock", "📦 Live Inventory"], ["Stock", "k/master", "📒 Item Master"], ["Stock", "k/bom", "🧩 BOM — Kitting view"], ["Stock", "k/grn", "📥 GRN — Direct Material In"], ["Stock", "k/dispatch", "📤 Dispatch — Direct Material Out"],
   ["Stock", "k/correct", "✏️ Stock Correction"], ["Stock", "r/stock-balance", "💰 Stock Valuation"], ["Stock", "r/stock-moves", "🔁 Stock Movements"], ["Stock", "r/ims-late", "⚠️ IMS After Cut-over"], ["Stock", "r/to-book", "🔗 To book on PO / SO"], ["Stock", "p/gate", "🚚 Gate — In / Out Passes", "gate"],
@@ -517,7 +517,7 @@ var NAV_SECTIONS = [
   [null, ["dashboard", "k/home"]],
   ["Plan — Assembly Drum", ["k/toc", "k/week", "k/forecast", "kitting", "k/kit", "list/mr"]],
   ["Make — Assembly & Job Work", ["list/wo", "k/stop", "s/job_out", "s/job_in", "s/job_pend"]],
-  ["Buy — Suppliers (SRM)", ["s/srm_home", "m/suppliers", "s/srm_sup", "k/vendor", "s/srm_rating", "list/po", "s/srm_pending", "s/srm_asn", "list/pr", "list/pinv", "s/srm_reject", "s/srm_pay", "s/srm_import"]],
+  ["Buy — Suppliers (SRM)", ["s/srm_home", "m/suppliers", "s/srm_sup", "k/vendor", "s/srm_rating", "r/po-plan", "list/po", "s/srm_pending", "s/srm_asn", "list/pr", "list/pinv", "s/srm_reject", "s/srm_pay", "s/srm_import"]],
   ["Quality — LabQC", ["s/qc_pend", "s/qc_lot", "s/qc_plan", "s/qc_test", "s/qc_vendor"]],
   ["Stores — Stock", ["k/stock", "s/asn_in", "k/grn", "k/dispatch", "r/to-book", "k/correct", "p/gate", "r/stock-balance", "r/stock-moves", "r/ims-late", "s/chg_corr"]],
   ["Sell — Customers & OEM", ["m/customers", "s/smp_sched", "list/so", "s/smp_plan", "list/dn", "list/sinv", "s/smp_adh", "s/smp_stmt", "m/products"]],
@@ -615,10 +615,178 @@ function render() {
     else if (p[0] === "settings") viewSettings();
     else if (p[0] === "flow" && (p[1] === "g" || p[1] === "d") && p[2]) viewFlowRec(p[1], p[2]);
     else if (p[0] === "r" && p[1] === "to-book") viewToBook();
+    else if (p[0] === "r" && p[1] === "po-plan") {
+      if (PLAN) {                       // fresh numbers on every visit, the supplier choices kept
+        var keep = PLAN.data ? PLAN.data.rows : []; PLAN.data = planCompute(PLAN.src);
+        keep.forEach(function (o) { var r = PLAN.data.rows.filter(function (x) { return x.sku === o.sku; })[0]; if (r) r.alloc = o.alloc; });
+      }
+      viewPoPlan();
+    }
     else if (p[0] === "connections") viewConnections();
     else if (p[0] === "s" && window.MAXSUITE && MAXSUITE.route(p)) { /* handled by a suite module */ }
     else { VIEW.innerHTML = '<div class="card">Not found. <a href="#/dashboard">Go to the dashboard</a></div>'; setTitle("Not found"); }
   } catch (e) { console.error(e); VIEW.innerHTML = errBox("Could not show this page: " + (e.message || e)); }
+}
+
+/* ------------------------------------------------------ Bulk PO from Kitting
+   After the Kitting check, every item that is short — for open sales orders and/or below its buffer — is
+   grouped under the supplier who delivers it, with that supplier's last price and the quantity still needed
+   (less what is already on open POs). One PO per supplier, made in one go. A single PO without Kitting is
+   still "New Purchase Order". */
+var PLAN = null;
+function buyHistory() {
+  return memo("buyhist", function () {
+    var h = {}, put = function (sku, r) { (h[sku] = h[sku] || []).push(r); }, cache = {};
+    var who = function (gst, vendor) { var k = (gst || "") + "|" + (vendor || ""); if (!(k in cache)) cache[k] = supplierOfBill({ gst: gst, vendor: vendor }) || null; return cache[k]; };
+    MAXDB.all("grn").forEach(function (g) {
+      if (!(num(g.qty) > 0) || !g.sku) return; var p = who(g.gst, g.vendor);
+      put(g.sku, { party: p ? p.key : "", vendor: p ? p.name : (g.vendor || ""), qty: num(g.qty), rate: num(g.rate), date: g.date || "", ts: num(g.ts), bill: g.bill || g.billId || "", invDate: g.invDate || "", src: "GRN" });
+    });
+    docs("po").forEach(function (po) { if (po.docstatus !== 1) return; po.lines.forEach(function (l) { put(l.code, { party: po.party, vendor: po.partyName, qty: 0, rate: num(l.rate), date: po.date, ts: num(po.modified), bill: "", po: po.name, src: "PO" }); }); });
+    Object.keys(h).forEach(function (s) { h[s].sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || b.ts - a.ts; }); });
+    return h;
+  });
+}
+function lastFrom(sku, party) { return (buyHistory()[sku] || []).filter(function (r) { return r.party === party; })[0]; }
+function onOrder(sku) {
+  return sum(docs("po").filter(function (p) { return p.docstatus === 1; }), function (p) { return sum(p.lines.filter(function (l) { return l.code === sku; }), function (l) { return Math.max(0, num(l.qty) - num(l.received)); }); });
+}
+function inTransit() {                     // submitted ASNs not yet received, by item
+  var S = window.MAXSUITE, t = S && S.types.srm_asn, out = {};
+  if (!t || !canView("srm") && !canView("maxerp")) return out;
+  S.recs("srm_asn").forEach(function (a) { if (a.docstatus !== 1 || !/In transit|Overdue/.test(S.statusOf(t, a))) return;
+    (a.lines || []).forEach(function (l) { if (l.code && num(l.qty) > 0) (out[l.code] = out[l.code] || []).push({ asn: a.name, id: a._id, qty: num(l.qty), eta: a.eta || "", inv: a.invNo || "", supplier: a.supplier }); }); });
+  return out;
+}
+function planCompute(src) {
+  var dem = {}, buf = {}, req = {};
+  if (src.so) { openSOLines().forEach(function (x) { var m = K.modelMap[x.l.code]; if (m) m.bom.forEach(function (b) { req[b.sku] = (req[b.sku] || 0) + num(b.qty) * x.pend; }); }); shortageFor(req).forEach(function (x) { dem[x.sku] = x.short; }); }
+  if (src.buf) bufferNeeds().forEach(function (x) { buf[x.sku] = x.need; });
+  var tr = inTransit(), rows = [], covered = 0;
+  Object.keys(dem).concat(Object.keys(buf)).filter(function (s, i, a) { return a.indexOf(s) === i && K.comps[s]; }).forEach(function (sku) {
+    var need = r3(Math.max(dem[sku] || 0, buf[sku] || 0)), oo = r3(onOrder(sku)), q = r3(Math.max(0, need - oo));
+    if (q <= 0) { covered++; return; }
+    rows.push({ sku: sku, need: need, dem: dem[sku] || 0, buf: buf[sku] || 0, onOrder: oo, transit: tr[sku] || [], toOrder: /^(Nos|Pcs|NOS|PCS)$/.test(uomOf(sku)) ? Math.ceil(q) : q, alloc: [] });
+  });
+  rows.sort(function (a, b) { return (b.dem ? 1 : 0) - (a.dem ? 1 : 0) || String(nameOf(a.sku)).localeCompare(String(nameOf(b.sku))); });
+  return { rows: rows, covered: covered, at: Date.now() };
+}
+/* the suppliers who have supplied one item: how often, how much, last price — best first */
+function vendorsFor(sku) {
+  var by = {}, tr = inTransit()[sku] || [];
+  (buyHistory()[sku] || []).forEach(function (h) {
+    if (!h.party) return;
+    var v = by[h.party] = by[h.party] || { party: h.party, name: h.vendor, times: 0, qty: 0, last: h, openPo: 0, asn: [] };
+    v.times++; v.qty += num(h.qty);
+  });
+  docs("po").forEach(function (p) { if (p.docstatus !== 1 || !by[p.party]) return; p.lines.forEach(function (l) { if (l.code === sku) by[p.party].openPo += Math.max(0, num(l.qty) - num(l.received)); }); });
+  tr.forEach(function (t) { Object.keys(by).forEach(function (k) { if (String(by[k].name).toUpperCase() === String(t.supplier).toUpperCase()) by[k].asn.push(t); }); });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return String(b.last.date).localeCompare(String(a.last.date)) || b.times - a.times; });
+}
+function viewPoPlan() {
+  setTitle("Bulk PO from Kitting");
+  if (!PLAN) PLAN = { src: { so: true, buf: true }, open: "", made: null };
+  if (!PLAN.data) PLAN.data = planCompute(PLAN.src);
+  var rows = PLAN.data.rows, sups = suppliers(), can = canAdd("maxerp");
+  var allSup = Object.keys(sups).sort(function (a, b) { return String(sups[a].name).localeCompare(String(sups[b].name)); });
+  var assigned = function (r) { return r3(sum(r.alloc, function (a) { return a.qty; })); };
+  var blockOf = function (k) { return window.MAXSRM ? MAXSRM.poBlock(k, (sups[k] || {}).name) : ""; };
+  /* POs to make: everything assigned, one PO per supplier */
+  var bySup = {};
+  rows.forEach(function (r) { r.alloc.forEach(function (a) { if (num(a.qty) > 0) (bySup[a.party] = bySup[a.party] || []).push({ r: r, a: a }); }); });
+  var supKeys = Object.keys(bySup);
+  var panel = function (r, i) {
+    var vs = vendorsFor(r.sku), extra = r.alloc.filter(function (a) { return !vs.some(function (v) { return v.party === a.party; }); });
+    var allocOf = function (k) { return r.alloc.filter(function (a) { return a.party === k; })[0]; };
+    var vrow = function (k, v) {
+      var a = allocOf(k), bl = blockOf(k), rate = a ? a.rate : v ? v.last.rate : valRate(r.sku);
+      return "<tr" + (a && num(a.qty) > 0 ? ' class="vsel"' : "") + "><td><b>" + esc(v ? v.name : (sups[k] || {}).name || k) + "</b>" + (bl ? '<br><span class="pill bad">Blocked</span>' : "") + "</td>" +
+        '<td class="num">' + (v ? v.times : "—") + '</td><td class="num">' + (v ? qf(v.qty) : "—") + "</td>" +
+        '<td class="num">' + (v ? money(v.last.rate) : "—") + "</td><td>" + (v ? "<small>" + esc(v.last.date) + "<br>" + (v.last.po ? "PO " + esc(v.last.po) : "bill " + esc(v.last.bill || "—")) + "</small>" : '<small class="mutedc">first order</small>') + "</td>" +
+        "<td>" + (v && (v.openPo || v.asn.length) ? "<small>" + (v.openPo ? "open PO " + qf(v.openPo) : "") + v.asn.map(function (t) { return "<br>ASN " + esc(t.asn) + " " + qf(t.qty); }).join("") + "</small>" : '<small class="mutedc">—</small>') + "</td>" +
+        '<td class="num"><input type="number" min="0" step="any" data-aq="' + i + "|" + esc(k) + '" value="' + (a ? esc(a.qty) : "") + '" placeholder="0" style="width:90px;text-align:right"' + (bl || !can ? " disabled" : "") + "></td>" +
+        '<td class="num"><input type="number" min="0" step="any" data-ar="' + i + "|" + esc(k) + '" value="' + esc(r2(rate)) + '" style="width:84px;text-align:right"' + (bl || !can ? " disabled" : "") + "></td>" +
+        "<td>" + (can && !bl ? '<button class="btn sm' + (a && num(a.qty) >= r.toOrder ? "" : " ghost") + '" data-pick="' + i + "|" + esc(k) + '">' + (a && num(a.qty) >= r.toOrder ? "✓ Chosen" : "Give all " + qf(r.toOrder)) + "</button>" : "") + "</td></tr>";
+    };
+    return '<tr class="vpanel"><td colspan="9"><div class="vbox"><h3>Suppliers who have supplied ' + esc(nameOf(r.sku)) + ' <small class="mutedc">(' + esc(r.sku) + ")</small></h3>" +
+      (vs.length || extra.length ? '<div class="tbl-wrap"><table><tr><th>Supplier</th><th class="num">Times</th><th class="num">Qty supplied</th><th class="num">Last price</th><th>Last bought</th><th>Open now</th><th class="num">Order qty</th><th class="num">Rate ₹</th><th></th></tr>' +
+        vs.map(function (v) { return vrow(v.party, v); }).join("") + extra.map(function (a) { return vrow(a.party, null); }).join("") + "</table></div>" : '<p class="hint">No supplier has supplied this item yet (no GRN or PO). Add one below.</p>') +
+      (can ? '<div class="row" style="align-items:flex-end;margin-top:8px"><div class="fld" style="max-width:340px"><label>Add another supplier</label><select data-add="' + i + '"><option value="">— choose —</option>' +
+        allSup.filter(function (k) { return !vs.some(function (v) { return v.party === k; }) && !allocOf(k); }).map(function (k) { return '<option value="' + esc(k) + '">' + esc(sups[k].name) + "</option>"; }).join("") + "</select></div>" +
+        '<div style="flex:1"></div><span class="hint" style="margin-right:10px">Assigned ' + qf(assigned(r)) + " of " + qf(r.toOrder) + " " + esc(uomOf(r.sku)) + "</span>" +
+        (r.alloc.some(function (a) { return num(a.qty) > 0; }) ? '<button class="btn" data-itempo="' + i + '">Make PO for this item</button>' : "") + "</div>" : "") + "</div></td></tr>";
+  };
+  var itemRow = function (r, i) {
+    var as = r.alloc.filter(function (a) { return num(a.qty) > 0; }), open = PLAN.open === r.sku, nv = vendorsFor(r.sku).length;
+    return '<tr class="click' + (open ? " vopen" : "") + '" data-item="' + i + '"><td><b>' + esc(r.sku) + "</b><br><small>" + esc(nameOf(r.sku)) + "</small></td>" +
+      '<td class="num' + (stockOf(r.sku) <= 0 ? " danger" : "") + '">' + qf(stockOf(r.sku)) + "</td>" +
+      '<td class="num">' + qf(r.need) + "<br><small>" + (r.dem ? '<span class="pill warn">orders ' + qf(r.dem) + "</span> " : "") + (r.buf ? '<span class="pill bad">buffer ' + qf(r.buf) + "</span>" : "") + "</small></td>" +
+      '<td class="num">' + (r.onOrder ? qf(r.onOrder) : "—") + "</td>" +
+      "<td>" + (r.transit.length ? r.transit.map(function (t) { return '<a href="#/s/srm_asn/' + encodeURIComponent(t.id) + '">' + esc(t.asn) + "</a> " + qf(t.qty) + (t.inv ? " <small>inv " + esc(t.inv) + "</small>" : ""); }).join("<br>") : '<span class="mutedc">—</span>') + "</td>" +
+      '<td class="num"><b>' + qf(r.toOrder) + "</b> <small>" + esc(uomOf(r.sku)) + "</small></td>" +
+      "<td>" + (as.length ? as.map(function (a) { return "→ " + esc((sups[a.party] || {}).name || a.party) + " <b>" + qf(a.qty) + "</b>"; }).join("<br>") : '<span class="mutedc">not given yet</span>') + "</td>" +
+      '<td><small class="mutedc">' + nv + " supplier" + (nv === 1 ? "" : "s") + '</small></td><td><button class="btn sm' + (open ? "" : " ghost") + '">' + (open ? "Close ▴" : "Order ▾") + "</button></td></tr>" + (open ? panel(r, i) : "");
+  };
+  VIEW.innerHTML = '<div class="card"><h2>Bulk PO from Kitting</h2><p class="hint">The items short after the Kitting check. Click an item to see the suppliers who supply it — how often, how much, their last price and what they already have open — and give the order to one of them or split it. Then make the POs: one for each supplier, with every item you gave them. For a one-off order without Kitting use <a href="#/new/po">New Purchase Order</a>.</p>' +
+    '<div class="row" style="align-items:center;flex-wrap:wrap;gap:10px">' +
+    '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ppSo" style="width:auto"' + (PLAN.src.so ? " checked" : "") + "> Short for open sales orders</label>" +
+    '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ppBuf" style="width:auto"' + (PLAN.src.buf ? " checked" : "") + "> Below buffer (red zone → max)</label>" +
+    '<div style="flex:1"></div><button class="btn ghost" id="ppRe">↻ Recalculate</button></div>' +
+    '<p class="hint">' + rows.length + " item" + (rows.length === 1 ? "" : "s") + " to order" + (PLAN.data.covered ? " · " + PLAN.data.covered + " more short but already covered by open POs" : "") + "</p></div>" +
+    '<div id="ppMade">' + (PLAN.made || "") + "</div>" +
+    (rows.length ? '<div class="card"><h2>Short items</h2><div class="tbl-wrap"><table class="ppitems"><tr><th>Item</th><th class="num">Stock</th><th class="num">Needed</th><th class="num">On open POs</th><th>Coming (ASN)</th><th class="num">To order</th><th>Given to</th><th></th><th></th></tr>' +
+      rows.map(itemRow).join("") + "</table></div></div>" : '<div class="card"><p class="okc"><b>✓ Nothing to order.</b> Every short item is covered by stock or open purchase orders.</p></div>') +
+    (supKeys.length ? '<div class="card" id="ppSum"><h2>POs to make — one per supplier</h2><div class="tbl-wrap"><table><tr><th>Supplier</th><th>Items</th><th class="num">Value</th><th></th></tr>' +
+      supKeys.map(function (k) { var g = bySup[k], bl = blockOf(k);
+        return "<tr><td><b>" + esc((sups[k] || {}).name || k) + "</b>" + (bl ? '<br><span class="danger">' + esc(bl) + "</span>" : "") + "</td><td>" + g.map(function (x) { return esc(nameOf(x.r.sku)) + " × " + qf(x.a.qty); }).join("<br>") + '</td><td class="num">' + money(sum(g, function (x) { return num(x.a.qty) * num(x.a.rate); })) +
+          "</td><td>" + (can ? '<button class="btn sm" data-one="' + esc(k) + '"' + (bl ? " disabled" : "") + ">Make PO</button>" : "") + "</td></tr>"; }).join("") + "</table></div>" +
+      (can && supKeys.length > 1 ? '<div class="actions" style="margin-top:10px"><button class="btn" id="ppAll">Make all ' + supKeys.filter(function (k) { return !blockOf(k); }).length + " POs</button></div>" : "") + "</div>" : "");
+  var redo = function () { var y = window.scrollY; viewPoPlan(); window.scrollTo(0, y); };
+  var at = function (s) { var p = s.split("|"); return { r: rows[+p[0]], k: p.slice(1).join("|") }; };
+  var setAlloc = function (r, k, f) { var a = r.alloc.filter(function (x) { return x.party === k; })[0]; if (!a) { var l = lastFrom(r.sku, k); a = { party: k, qty: 0, rate: l ? l.rate : valRate(r.sku) }; r.alloc.push(a); } f(a); r.alloc = r.alloc.filter(function (x) { return num(x.qty) > 0 || x === a; }); };
+  $("#ppSo").onchange = function (e) { PLAN.src.so = e.target.checked; PLAN.data = null; redo(); };
+  $("#ppBuf").onchange = function (e) { PLAN.src.buf = e.target.checked; PLAN.data = null; redo(); };
+  $("#ppRe").onclick = function () { C = {}; PLAN.data = null; PLAN.made = null; viewPoPlan(); };
+  $$("[data-item]").forEach(function (tr) { tr.onclick = function () { var r = rows[+tr.getAttribute("data-item")]; PLAN.open = PLAN.open === r.sku ? "" : r.sku; redo(); }; });
+  $$("[data-aq]").forEach(function (el) { el.onchange = function () { var x = at(el.getAttribute("data-aq")); setAlloc(x.r, x.k, function (a) { a.qty = r3(Math.max(0, num(el.value))); }); redo(); }; });
+  $$("[data-ar]").forEach(function (el) { el.onchange = function () { var x = at(el.getAttribute("data-ar")); setAlloc(x.r, x.k, function (a) { a.rate = r2(num(el.value)); }); redo(); }; });
+  $$("[data-pick]").forEach(function (b) { b.onclick = function () { var x = at(b.getAttribute("data-pick")); x.r.alloc.forEach(function (a) { a.qty = 0; }); setAlloc(x.r, x.k, function (a) { a.qty = x.r.toOrder; }); x.r.alloc = x.r.alloc.filter(function (a) { return num(a.qty) > 0; }); redo(); }; });
+  $$("[data-add]").forEach(function (el) { el.onchange = function () { if (!el.value) return; var r = rows[+el.getAttribute("data-add")]; setAlloc(r, el.value, function (a) { a.qty = r3(Math.max(0, r.toOrder - assigned(r))); }); redo(); }; });
+  var build = function (k, only) {
+    var d = newDoc("po"); setParty(d, sups[k]);
+    d.schedule = addDays(today(), num((sups[k] || {}).leadDays) || 7); d.remarks = "From the Kitting check of " + today() + " (Bulk PO).";
+    (bySup[k] || []).forEach(function (x) { if (!only || x.r === only) d.lines.push(lineFor("po", x.r.sku, num(x.a.qty), num(x.a.rate))); });
+    return d;
+  };
+  var makeMany = async function (list) {
+    var made = [], errs = [];
+    for (var i = 0; i < list.length; i++) { try { made.push(await commit("po", list[i], false)); } catch (e) { errs.push((list[i].partyName || "") + ": " + (e.message || e)); } }
+    PLAN.drafts = made.map(function (d) { return d.name; });
+    PLAN.made = '<div class="card"><h2>' + made.length + " draft PO" + (made.length === 1 ? "" : "s") + " made</h2>" + (errs.length ? errBox(errs.join("\n")) : "") +
+      '<div class="tbl-wrap"><table><tr><th>PO</th><th>Supplier</th><th class="num">Lines</th><th class="num">Value</th><th>Status</th></tr>' + made.map(function (d) { return '<tr><td><a href="#/form/po/' + encodeURIComponent(d.name) + '">' + esc(d.name) + "</a></td><td>" + esc(d.partyName) + '</td><td class="num">' + d.lines.length + '</td><td class="num">' + money(d.grand) + '</td><td data-st="' + esc(d.name) + '">' + statusPill("Draft") + "</td></tr>"; }).join("") + "</table></div>" +
+      (made.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="ppSubmit">Submit ' + (made.length > 1 ? "all " + made.length : "it") + "</button><span class=\"hint\">Submitted POs show up for suppliers in SRM and can be printed or sent from each PO.</span></div>" : "") + "</div>";
+    C = {}; PLAN.data = planCompute(PLAN.src); PLAN.open = ""; viewPoPlan(); window.scrollTo(0, 0); toast(made.length + " draft PO" + (made.length === 1 ? "" : "s") + " made");
+  };
+  $$("[data-one]").forEach(function (b) { b.onclick = function () { PENDING_NEW = build(b.getAttribute("data-one")); go("#/new/po/draft"); }; });
+  $$("[data-itempo]").forEach(function (b) { b.onclick = async function () {
+    var r = rows[+b.getAttribute("data-itempo")], ks = r.alloc.filter(function (a) { return num(a.qty) > 0 && !blockOf(a.party); }).map(function (a) { return a.party; });
+    if (ks.length === 1) { PENDING_NEW = build(ks[0], r); go("#/new/po/draft"); return; }
+    if (!(await ask("Make " + ks.length + " purchase orders for " + nameOf(r.sku) + " — one for each supplier — as drafts?", { ok: "Make drafts" }))) return;
+    makeMany(ks.map(function (k) { return build(k, r); }));
+  }; });
+  var all = $("#ppAll"); if (all) all.onclick = async function () {
+    var ks = supKeys.filter(function (k) { return !blockOf(k); });
+    if (!(await ask("Make " + ks.length + " purchase orders — one for each supplier, with every item given to them — as drafts? You can check them, then submit all.", { ok: "Make drafts" }))) return;
+    all.disabled = true; makeMany(ks.map(function (k) { return build(k); }));
+  };
+  var sb = $("#ppSubmit"); if (sb) sb.onclick = async function () {
+    if (!(await ask("Submit " + PLAN.drafts.length + " purchase order" + (PLAN.drafts.length > 1 ? "s" : "") + "?", { ok: "Submit" }))) return;
+    sb.disabled = true; var errs = [];
+    for (var i = 0; i < PLAN.drafts.length; i++) { var d = getDoc("po", PLAN.drafts[i]); if (!d || d.docstatus) continue; try { await commit("po", clone(d), true); } catch (e) { errs.push(d.name + ": " + (e.message || e)); } }
+    C = {};
+    PLAN.made = PLAN.made.replace(/<td data-st="([^"]+)">[\s\S]*?<\/td>/g, function (m, n) { var d = getDoc("po", n); return '<td data-st="' + n + '">' + statusPill(d ? statusOf("po", d) : "—") + "</td>"; }).replace(/<div class="actions"[\s\S]*?<\/div>/, errs.length ? errBox(errs.join("\n")) : '<p class="okc"><b>✓ Submitted.</b> Open each PO to print or send it to the supplier.</p>');
+    PLAN.data = planCompute(PLAN.src); viewPoPlan(); toast(errs.length ? "Some POs were not submitted" : "Submitted");
+  };
 }
 
 /* ------------------------------------------- one flow: Kitting 360 GRN / dispatch booked on the order
@@ -895,7 +1063,7 @@ function viewDashboard() {
       tiles.push(kpi(money(sales30), "Sales, last 30 days", "#/r/registers", "ok"), kpi(money(ar), "Receivable", "#/r/ar", ar ? "warn" : ""), kpi(money(ap), "Payable", "#/r/ap"));
     }
     if (canAdd("maxerp")) launch.push(["#/kitting", "✅ Check demand against stock", "Open sales orders run through the Kitting 360 engine"], ["#/new/so", "📑 New Sales Order", "Customer order for fan models"],
-      ["#/new/mr", "📝 New Material Request", "Or raise one from shortages"], ["#/new/po", "🧾 New Purchase Order", "Order components from a supplier"]);
+      ["#/new/mr", "📝 New Material Request", "Or raise one from shortages"], ["#/r/po-plan", "🧠 Bulk PO from Kitting", "Short items, supplier-wise, last price"], ["#/new/po", "🧾 New Purchase Order", "One-off order without Kitting"]);
     if (canAdd("maxerp") && money$) launch.push(["#/new/pay", "💰 Record a payment", "Receive from a customer or pay a supplier"]);
     TXN.concat(["wo", "pay", "je"]).forEach(function (dt) { if (!money$ && /^(pay|je|sinv|pinv)$/.test(dt)) return; docs(dt).forEach(function (d) { recent.push({ t: num(d.modified), name: d.name, type: DT[dt].label, party: d.partyName || d.modelName || "", date: d.date, amt: money$ && d.grand != null ? money(d.grand) : "", st: statusOf(dt, d), href: "#/form/" + dt + "/" + encodeURIComponent(d.name) }); }); });
   }
@@ -997,7 +1165,7 @@ function viewKitting() {
         return '<tr><td><a href="#/form/so/' + encodeURIComponent(x.so.name) + '">' + esc(x.so.name) + "</a></td><td>" + esc(x.so.partyName) + "</td><td>" + esc(x.so.schedule || "") + "</td><td>" + esc(nameOf(x.l.code)) + '</td><td class="num">' + qf(x.pend) + '</td><td class="num">' + (k ? qf(k.maxBuild) : "—") + "</td><td>" + verdict + '</td><td><a class="btn sm ghost" href="#/new/wo/' + encodeURIComponent(x.so.name) + "/" + x.i + '">Work Order</a></td></tr>';
       }).join("") + "</table></div>" : '<p class="hint">No open sales orders. <a href="#/new/so">Create one</a>.</p>') + "</div>" +
     '<div class="card"><h2>Total shortage for all open orders</h2>' + shortageTable(short) +
-    (short.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="mkMR">📝 Raise Material Request for the shortage</button></div>' : "") + "</div>" +
+    (short.length ? '<div class="actions" style="margin-top:10px"><button class="btn" id="mkMR">📝 Raise Material Request for the shortage</button>' + (canAdd("maxerp") ? '<a class="btn" href="#/r/po-plan">🧠 Make POs supplier-wise</a>' : "") + "</div>" : "") + "</div>" +
     '<div class="card"><h2>Kitting 360 buffer — items to replenish</h2><p class="hint">Items in the red zone (under a third of their buffer max) or with no stock, topped up to max — the Kitting 360 replenishment rule.</p>' + bufferTable() + "</div>";
   var b = $("#mkMR"); if (b) b.onclick = function () { draftMR(short.map(function (x) { return { sku: x.sku, qty: x.short }; }), "Shortage against open sales orders"); };
   var b2 = $("#mkMRbuf"); if (b2) b2.onclick = function () { draftMR(bufferNeeds().map(function (x) { return { sku: x.sku, qty: x.need }; }), "Kitting 360 buffer replenishment (red zone → max)"); };
