@@ -51,6 +51,12 @@
   .content{flex:1;margin-left:238px;min-width:0}
   .topbar{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 20px}
   .topbar .ttl{font-weight:700;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* section reports */
+  .repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .repcard{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit;text-decoration:none}
+  .repcard:hover{border-color:#1457c7;background:#f6f9fe}
+  .repcard b{font-size:14px;color:#0b3d91}.repcard span{font-size:12.5px;color:#33435e}.repcard small{font-size:11px;color:var(--muted)}
+  .reptbl tr.reptot td{background:#f4f7fc;border-top:2px solid var(--line)}
   /* step notifications: bell + panel */
   .bell{position:relative;border:1px solid var(--line);background:#fff;border-radius:10px;width:38px;height:36px;font-size:17px;cursor:pointer;flex-shrink:0}
   .bell:hover{background:var(--blue-l,#eaf1fc)}
@@ -238,5 +244,6 @@
 <script src="suite/asn_in.js"></script>
 <script src="suite/print_po.js"></script>
 <script src="suite/flow.js"></script>
+<script src="suite/reports.js"></script>
 </body>
 </html>

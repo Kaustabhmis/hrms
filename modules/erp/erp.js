@@ -493,6 +493,7 @@ var NAV = [
 ];
 function canView(mod) {
   if (mod === "*") return true;              // the dashboard: everyone, built from their own modules
+  if (/^rep:/.test(mod || "")) return !!(window.MAXREPORTS && MAXREPORTS.canSee(mod.slice(4)));   // a section's Reports page: any report in it
   if (!window.MAXDB || MAXDB.mode !== "database") return true;
   var me = MAXDB.me() || {}, p = me.perms;
   if (!p) return (mod || "maxerp") === "maxerp";
