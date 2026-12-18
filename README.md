@@ -1568,3 +1568,21 @@ The old IMS and its Google Sheets are no longer part of the system:
 - **Notifications:**
   - **Sign-in required:** the notification functions could also be called without signing in (Supabase's default grants). They returned nothing, but are now closed to anyone not signed in (`0054_notify_no_anon.sql`).
   - **No lost notifications:** a notification queued just before closing the page is now sent rather than lost.
+
+### Reports in every section (2026-12-18)
+Every menu section now ends with its own **📊 Reports** page. Each page lists that section's reports, and also links to the report screens that already existed.
+
+- **Every report has:** a date range (This month, Last month, 90 days, This FY, All), a search box, a totals row, ⬇ CSV download and 🖨 A4 print. Clicking a row opens the record.
+- **Planning:** open demand by fan; Material Requests register.
+- **Production:** Work Order status; production by fan; job work by jobber.
+- **Buying:** purchases by supplier ₹; purchase order register; goods received by supplier; item purchase rates ₹; shipping notices (ASN).
+- **Quality:** inspection summary by supplier (rejection %); inspection register; lab tests.
+- **Stores:** GRN register; dispatch register; stock corrections; out of stock items; items not moved for 60 days.
+- **Sales:** sales by customer ₹; pending sales orders (days late); dispatches by fan (month columns); sales invoice register ₹.
+- **Accounts:** GST summary by month ₹; payments register ₹.
+- **Documents:** change requests (days open); test certificates issued.
+- **Master data:** items not in any BOM; BOM size per fan.
+- **Who sees what:**
+  - **By module right:** a report shows only to people with the right for the module it reads from. A section's Reports page appears when at least one of its reports does.
+  - **Money:** reports marked ₹ and money columns (for example GRN value) show only to people who see money (MAX ERP admin, Director).
+- **Built from:** `modules/erp/suite/reports.js`, using the records already loaded. Nothing new is stored.

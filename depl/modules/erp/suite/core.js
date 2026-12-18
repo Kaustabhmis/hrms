@@ -46,7 +46,7 @@
     var key = p[1], t = S.types[key], pg = S.pages[key];
     var mod = t ? t.mod : pg ? pg.mod : null;
     if (!mod) return false;
-    if (!A.canView(mod)) { A.view().innerHTML = A.errBox("You do not have permission for this. Ask an Admin to give you “" + mod + "” in DEPL Admin."); A.setTitle("No access"); return true; }
+    if (!A.canView(mod)) { A.view().innerHTML = A.errBox(/^rep:/.test(mod) ? "You do not have access to these reports: none of them is in the modules an Admin gave you." : "You do not have permission for this. Ask an Admin to give you “" + mod + "” in DEPL Admin."); A.setTitle("No access"); return true; }
     if (t) { if (!p[2]) listView(t); else formView(t, p[2] === "new" ? null : p[2], p.slice(3)); }
     else pg.fn(p.slice(2));
     return true;
