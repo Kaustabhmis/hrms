@@ -33,7 +33,7 @@
         "11"
       ],
       "correctIndex": 3,
-      "explanation": "Eleven Fundamental Duties were added by the 42nd Amendment, Article 51A."
+      "explanation": "Article 51A lists 11 Fundamental Duties. Ten were added by the 42nd Amendment (1976) and the eleventh by the 86th Amendment (2002)."
     },
     {
       "id": "q3",
@@ -142,15 +142,15 @@
     {
       "id": "q11",
       "topic": "Geography",
-      "question": "The longest river entirely within India is the",
+      "question": "The longest river that flows entirely within India is the",
       "options": [
         "Yamuna",
         "Godavari",
         "Ganga",
         "Brahmaputra"
       ],
-      "correctIndex": 2,
-      "explanation": "The Ganga is the longest river that flows entirely within India. The Brahmaputra is longer overall, but it flows partly through other countries."
+      "correctIndex": 1,
+      "explanation": "The Godavari, about 1,465 km long, is the longest river flowing entirely within India. The Ganga is longer, but its lower course lies in Bangladesh."
     },
     {
       "id": "q12",
@@ -181,7 +181,7 @@
     {
       "id": "q14",
       "topic": "Geography",
-      "question": "The highest peak in India, within its territory, is",
+      "question": "The highest mountain peak in India (excluding peaks in Pakistan-occupied territory) is",
       "options": [
         "K2",
         "Kangchenjunga",
@@ -189,7 +189,7 @@
         "Anamudi"
       ],
       "correctIndex": 1,
-      "explanation": "Kangchenjunga is the highest peak entirely within Indian territory. K2 lies in Pakistan-administered Kashmir."
+      "explanation": "Kangchenjunga (8,586 m), on the India-Nepal border in Sikkim, is the highest peak in India. Nanda Devi is the highest peak lying entirely within the country."
     },
     {
       "id": "q15",
@@ -246,15 +246,15 @@
     {
       "id": "q19",
       "topic": "Environment & Ecology",
-      "question": "Which of the following is a biosphere reserve in India?",
+      "question": "Which was the first biosphere reserve to be established in India?",
       "options": [
         "Nilgiri",
-        "Kaziranga",
+        "Nanda Devi",
         "Sundarbans",
-        "Gir"
+        "Gulf of Mannar"
       ],
       "correctIndex": 0,
-      "explanation": "The Nilgiri Biosphere Reserve was among India's first biosphere reserves. Kaziranga and Gir are national parks or wildlife sanctuaries, and the Sundarbans is a tiger reserve and a World Heritage site."
+      "explanation": "The Nilgiri Biosphere Reserve, established in 1986, was India's first. The other three were designated later."
     },
     {
       "id": "q20",
