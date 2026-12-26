@@ -955,11 +955,11 @@ NEIGHBOURS.forEach((cfg, i) => {
     col.set([tmp.r * k, tmp.g * k, tmp.b * k], s * 3);
   }
   const g = new THREE.Group();
-  g.add(pointCloud(pos, col, 1.1, 0.95));
-  g.add(glowSprite(cfg.color, cfg.size * 6, 0.22));
+  g.add(pointCloud(pos, col, 2.4, 0.95));
+  g.add(glowSprite(cfg.color, cfg.size * 6, 0.36));
   g.position.copy(dir).multiplyScalar(150 + (cfg.kpc - 7) * 6);
   scene.add(g);
-  FOCUS[cfg.key] = { obj: g, dist: cfg.size * 6 + 14, name: cfg.name };
+  FOCUS[cfg.key] = { obj: g, dist: cfg.size * 2.4 + 5, name: cfg.name };   // close enough to see the stars
 });
 
 // Milky Way: the Sun, about 8.2 kpc from the galactic centre (on the Orion spur), with its eight planets.
