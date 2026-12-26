@@ -98,10 +98,35 @@
   .label .tag small { display: block; color: var(--muted); }
   #labels.off .label { display: none; }
 
+  /* Nearest galaxies panel */
+  .near-btn {
+    position: fixed; left: 16px; bottom: 16px; z-index: 3;
+    background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .near-btn.active { background: rgba(255, 179, 107, .24); border-color: var(--accent); }
+  .nearby {
+    left: 16px; top: 128px; width: min(960px, calc(100vw - 32px));
+    max-height: calc(100vh - 220px); overflow: auto; font-size: 12px;
+  }
+  .nearby[hidden] { display: none; }
+  .nearby h2 { margin: 0 0 8px; font-size: 15px; font-weight: 650; }
+  .nearby table { width: 100%; border-collapse: collapse; }
+  .nearby th, .nearby td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .nearby th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: rgba(8, 12, 28, .95); }
+  .nearby td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .nearby .note { color: var(--muted); font-size: 11.5px; margin: 10px 0 0; }
+  .nearby .note a { color: var(--accent2); }
+  @media (max-width: 640px) {
+    .nearby { top: 100px; max-height: calc(100vh - 240px); font-size: 11px; }
+    .nearby th:nth-child(5), .nearby td:nth-child(5),
+    .nearby th:nth-child(6), .nearby td:nth-child(6) { display: none; }
+  }
+
   /* Background mode: the scene becomes a backdrop for your own content */
   body.bg-mode .panel { display: none; }
   body.bg-mode #labels { display: none; }
   body.bg-mode #scene { pointer-events: none; cursor: default; }
+  body.bg-mode .near-btn { display: none; }
 
   @media (max-width: 640px) {
     .title { top: 12px; left: 12px; max-width: calc(100vw - 170px); }
@@ -168,6 +193,31 @@
 
 <button class="mode-btn" id="modeBtn" aria-pressed="false">Background mode</button>
 
+<button class="panel near-btn" id="nearBtn" aria-expanded="false" aria-controls="nearby">Nearest galaxies</button>
+
+<aside class="panel nearby" id="nearby" hidden aria-labelledby="nearTitle">
+  <h2 id="nearTitle">Nearest galaxies, including the Milky Way</h2>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Galaxy</th><th>Distance</th><th>Est. stars</th><th>Confirmed planets</th><th>Composition</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">0</td><td>Milky Way (our galaxy)</td><td class="num">0 ly (Sun to galactic centre ≈ 26,000 ly)</td><td class="num">100–400 billion</td><td class="num">5,800+ (all known exoplanets, mostly Milky Way)</td><td>~85–90% dark matter by mass; ~10–15% normal matter (stars, gas, dust)</td></tr>
+      <tr><td class="num">1</td><td>Canis Major Dwarf (disputed)</td><td class="num">~23,500 ly (≈7.2 kpc)</td><td class="num">~1 billion (est.)</td><td class="num">0</td><td>Normal stellar matter; may be a warp of the Milky Way disk rather than a separate galaxy</td></tr>
+      <tr><td class="num">2</td><td>Ursa Major III (disputed)</td><td class="num">~33,000 ly (≈10 kpc)</td><td class="num">~60</td><td class="num">0</td><td>Dark-matter dominated; almost no gas</td></tr>
+      <tr><td class="num">3</td><td>Draco II</td><td class="num">~70,000 ly (≈21.5 kpc)</td><td class="num">few hundred – ~1,000</td><td class="num">0</td><td>Dark-matter dominated; ancient, metal-poor stars; no gas or dust</td></tr>
+      <tr><td class="num">4</td><td>Segue 1</td><td class="num">~75,000 ly (≈23 kpc)</td><td class="num">~1,000</td><td class="num">0</td><td>~99% dark matter; virtually gas-free</td></tr>
+      <tr><td class="num">5</td><td>Tucana III</td><td class="num">~75,000–82,000 ly (≈23–25 kpc)</td><td class="num">~1,000 – a few thousand</td><td class="num">0</td><td>Dark-matter dominated; gas-poor, being stripped by the Milky Way</td></tr>
+      <tr><td class="num">6</td><td>Sagittarius Dwarf Spheroidal</td><td class="num">~78,000–86,000 ly (≈24–26.5 kpc)</td><td class="num">~100 million – 1 billion</td><td class="num">0</td><td>Dark matter plus old stars (~4 × 10⁸ solar masses); gas lost in Milky Way encounters</td></tr>
+      <tr><td class="num">7</td><td>Carina III</td><td class="num">~91,000 ly (≈28 kpc)</td><td class="num">few hundred – ~1,000</td><td class="num">0</td><td>Dark-matter dominated; ultra-faint, gas-depleted</td></tr>
+      <tr><td class="num">8</td><td>Hydrus I</td><td class="num">~91,000 ly (≈28 kpc)</td><td class="num">a few thousand</td><td class="num">0</td><td>Dark-matter dominated; old, metal-poor stars; no star-forming gas</td></tr>
+      <tr><td class="num">9</td><td>Triangulum II</td><td class="num">~98,000 ly (≈30 kpc)</td><td class="num">~1,000</td><td class="num">0</td><td>Very high dark-matter fraction; gas-free, ancient stars</td></tr>
+      <tr><td class="num">10</td><td>Ursa Major II</td><td class="num">~104,000 ly (≈32 kpc)</td><td class="num">a few thousand</td><td class="num">0</td><td>Dark-matter dominated; tidally distorted; almost no gas</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Distances are literature values; 1 kpc ≈ 3,262 light-years. Dwarf-galaxy distances differ by 10–20% between studies, and Canis Major and Ursa Major III are disputed. Star counts are rough estimates. Sources: <a href="https://arxiv.org/abs/astro-ph/0504494">Canis Major red-clump study</a>, <a href="https://arxiv.org/pdf/1610.05301">Tucana III study</a>, <a href="https://en.wikipedia.org/wiki/List_of_nearest_galaxies">List of nearest galaxies</a>.</p>
+</aside>
+
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -195,6 +245,8 @@ const HOME_POS = new THREE.Vector3(0, 90, 230);
 const REF_DIST = HOME_POS.length();
 const BG_DIR = new THREE.Vector3(0.12, 0.3, 1).normalize();   // background framing angle
 const BG_DIST = 115;
+const BG_UP = new THREE.Vector3(0, 1, 0);
+let bgOrbit = 0;
 camera.position.copy(HOME_POS);
 
 const controls = new OrbitControls(camera, canvas);
@@ -723,6 +775,22 @@ magAxis.add(beamA, beamB);
   matterObjs.push(wind);
 }
 
+/* ---- Foreground dust motes: drift past the camera for depth (background mode) ---- */
+const motes = (() => {
+  const n = 500, p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const z = rand(-1, 1), phi = rand(0, Math.PI * 2), s = Math.sqrt(1 - z * z), R = rand(12, 45);
+    p.set([R * s * Math.cos(phi), R * z, R * s * Math.sin(phi)], i * 3);
+    const k = rand(0.5, 0.9);
+    c.set([k, k * 0.9, k * 0.8], i * 3);
+  }
+  const pts = pointCloud(p, c, 1.6, 0.5, true);
+  pts.renderOrder = 5;
+  pts.visible = false;
+  scene.add(pts);
+  return pts;
+})();
+
 /* ================= Gravitational lensing post-process ================= */
 const LensShader = {
   uniforms: {
@@ -828,6 +896,14 @@ function setBgMode(on) {
   }
 }
 $('modeBtn').addEventListener('click', () => setBgMode(!bgMode));
+
+const nearBtn = $('nearBtn'), nearby = $('nearby');
+nearBtn.addEventListener('click', () => {
+  const open = nearby.hidden;
+  nearby.hidden = !open;
+  nearBtn.setAttribute('aria-expanded', String(open));
+  nearBtn.classList.toggle('active', open);
+});
 window.addEventListener('pointermove', (e) => {
   bgPointer.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
 });
@@ -838,7 +914,10 @@ const LN_MAX = Math.log(controls.maxDistance);
 function updateCamera(dt) {
   if (bgMode) {
     // Cinematic framing on the black hole, with gentle pointer parallax
-    bgWant.copy(BG_DIR).multiplyScalar(BG_DIST);
+    // Slow cinematic orbit with a gentle breathing motion in distance
+    bgOrbit += dt * (REDUCED ? 0 : 0.035);
+    bgWant.copy(BG_DIR).applyAxisAngle(BG_UP, bgOrbit)
+      .multiplyScalar(BG_DIST * (1 + 0.04 * Math.sin(performance.now() * 0.0004)));
     bgWant.x += bgPointer.x * 10;
     bgWant.y += bgPointer.y * 6;
     camera.position.lerp(bgWant, 1 - Math.exp(-dt * 2));
@@ -973,6 +1052,9 @@ function animate() {
   for (const o of dustObjs) o.visible = tDust.checked;
   if (showMatter) { updateMatter(dt); updateStream(dt); }
 
+  motes.visible = bgMode;
+  motes.rotation.y += dt * 0.012;
+  motes.rotation.x = 0.2 * Math.sin(performance.now() * 0.0002);
   updateCamera(dt);
 
   // Lensing: follow the black hole's screen position and apparent size
