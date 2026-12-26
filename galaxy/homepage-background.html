@@ -83,6 +83,8 @@
     position: fixed; right: 16px; bottom: 16px; z-index: 3;
     background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
+  .tour-btn { bottom: 60px; display: none; }
+  body.bg-mode .tour-btn { display: block; }
 
   #labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
   .label { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; will-change: transform; }
@@ -218,10 +220,23 @@
       <tr><td>Neptune</td><td>30.1 AU</td><td>165 yr</td><td>16 h</td></tr>
     </tbody>
   </table>
+  <div class="tour" role="group" aria-label="Fly to a planet">
+    <button data-focus="sun">Sun</button>
+    <button data-focus="pl-mercury">Mercury</button>
+    <button data-focus="pl-venus">Venus</button>
+    <button data-focus="pl-earth">Earth</button>
+    <button data-focus="pl-moon">Moon</button>
+    <button data-focus="pl-mars">Mars</button>
+    <button data-focus="pl-jupiter">Jupiter</button>
+    <button data-focus="pl-saturn">Saturn</button>
+    <button data-focus="pl-uranus">Uranus</button>
+    <button data-focus="pl-neptune">Neptune</button>
+  </div>
   <p class="note">Periods, spins, tilts and inclinations are real. Orbit radii are compressed (∝ √AU) and planets enlarged so the system fits on screen. 1 AU ≈ 150 million km. Time runs at 60 simulated days per second; pause time to stop it.</p>
 </aside>
 
 <button class="mode-btn" id="modeBtn" aria-pressed="false">Background mode</button>
+<button class="mode-btn tour-btn" id="tourBtn" aria-live="polite">Pause tour</button>
 
 <button class="panel near-btn" id="nearBtn" aria-expanded="false" aria-controls="nearby">Nearest galaxies</button>
 
@@ -293,6 +308,10 @@ const BG_UP = new THREE.Vector3(0, 1, 0);
 let bgOrbit = 0;
 const BG_MIN = 20, BG_MAX = 400;                       // zoom limits in background mode
 let bgDistTarget = BG_DIST, bgDistCur = BG_DIST;       // target and smoothed distance
+const TOUR_HOLD = 9;                                    // seconds per stop
+const TOUR_DIR = new THREE.Vector3(0.35, 0.45, 1).normalize();
+let tourOn = true, tourIdx = 0, tourT = 0, tourLastMs = 0;
+const tourAt = new THREE.Vector3(), tourWant = new THREE.Vector3(), tourLook = new THREE.Vector3();
 camera.position.copy(HOME_POS);
 
 const controls = new OrbitControls(camera, canvas);
@@ -999,24 +1018,29 @@ PLANETS.forEach((p) => {
     ring.rotation.x = -Math.PI / 2;
     tiltGroup.add(ring);
   }
-  let moonPivot = null, wMoon = 0;
+  let moonPivot = null, wMoon = 0, moonMeshRef = null;
   if (p.moon) {
     moonPivot = new THREE.Group();
     body.add(moonPivot);
     const moon = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16), new THREE.MeshStandardMaterial({ color: 0xbfbfbf, roughness: 1 }));
     moon.position.x = 0.36;                                          // enlarged orbit (real: ~60 Earth radii)
     moonPivot.add(moon);
+    moonMeshRef = moon;
     wMoon = Math.min((2 * Math.PI / 27.32) * DAYS_PER_SEC, 6);       // real 27.3-day period, capped
   }
   const sign = Math.sign(p.day) || 1;
   planetPivots.push({
-    pivot, sphere, moonPivot,
+    pivot, body, sphere, moonPivot, moonMesh: moonMeshRef,
     wOrb: (2 * Math.PI / p.period) * DAYS_PER_SEC,
     wSpin: sign * Math.min((2 * Math.PI / Math.abs(p.day)) * DAYS_PER_SEC, SPIN_CAP),
     wMoon,
   });
 });
 FOCUS.sun = { obj: solar, dist: 40, name: 'Solar System (Sun + 8 planets)' };
+PLANETS.forEach((p, i) => {
+  FOCUS['pl-' + p.name.toLowerCase()] = { obj: planetPivots[i].body, dist: Math.max(2.5, p.s * 16), name: p.name };
+});
+FOCUS['pl-moon'] = { obj: planetPivots[2].moonMesh, dist: 1.4, name: 'Moon (Earth)' };
 
 function updateSolar(dt) {
   for (const pp of planetPivots) {
@@ -1026,6 +1050,10 @@ function updateSolar(dt) {
   }
 }
 
+// Background tour: visits every target in turn (black hole, pulsar, Solar System, planets, Moon, dwarf galaxies)
+const TOUR_KEYS = ['blackhole', 'pulsar', 'sun', 'pl-mercury', 'pl-venus', 'pl-earth', 'pl-moon', 'pl-mars',
+  'pl-jupiter', 'pl-saturn', 'pl-uranus', 'pl-neptune', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10']
+  .filter(k => FOCUS[k]);
 let focusObj = null, desiredDist = null, flyEnd = null;
 let bgMode = false;
 const worldPos = new THREE.Vector3();
@@ -1039,7 +1067,7 @@ function setFocus(key) {
   desiredDist = f.dist;
   flyEnd = null;
   $('fname').textContent = f.name;
-  $('solarInfo').hidden = key !== 'sun';
+  $('solarInfo').hidden = !(key === 'sun' || key.startsWith('pl-'));
   document.querySelectorAll('[data-focus]').forEach(b => b.classList.toggle('active', b.dataset.focus === key));
 }
 function clearFocus() {
@@ -1059,8 +1087,17 @@ function zoomBy(k) {
   desiredDist = THREE.MathUtils.clamp(d * k, controls.minDistance, controls.maxDistance);
   flyEnd = null;
 }
+function updateTourLabel() {
+  $('tourBtn').textContent = (tourOn ? 'Pause tour' : 'Start tour') + ' · ' + FOCUS[TOUR_KEYS[tourIdx]].name;
+}
+function toggleTour() {
+  tourOn = !tourOn;
+  tourLastMs = performance.now();
+  updateTourLabel();
+}
 function setBgMode(on) {
   bgMode = on;
+  if (on) { tourIdx = 0; tourT = 0; tourLastMs = performance.now(); tourLook.set(0, 0, 0); updateTourLabel(); }
   document.body.classList.toggle('bg-mode', on);
   $('modeBtn').textContent = on ? 'Show controls' : 'Background mode';
   $('modeBtn').setAttribute('aria-pressed', String(on));
@@ -1075,6 +1112,7 @@ function setBgMode(on) {
   }
 }
 $('modeBtn').addEventListener('click', () => setBgMode(!bgMode));
+$('tourBtn').addEventListener('click', toggleTour);
 
 const nearBtn = $('nearBtn'), nearby = $('nearby');
 nearBtn.addEventListener('click', () => {
@@ -1113,6 +1151,21 @@ const LN_MIN = Math.log(controls.minDistance);
 const LN_MAX = Math.log(controls.maxDistance);
 
 function updateCamera(dt) {
+  if (bgMode && tourOn) {
+    const nowMs = performance.now();
+    tourT += Math.min((nowMs - tourLastMs) / 1000, 1);   // wall-clock, so the pace does not depend on frame rate
+    tourLastMs = nowMs;
+    if (tourT > TOUR_HOLD) { tourT = 0; tourIdx = (tourIdx + 1) % TOUR_KEYS.length; updateTourLabel(); }
+    const f = FOCUS[TOUR_KEYS[tourIdx]];
+    f.obj.getWorldPosition(tourAt);
+    const mult = bgDistCur / BG_DIST;                    // wheel/pinch zoom still applies during the tour
+    bgDistCur += (bgDistTarget - bgDistCur) * (1 - Math.exp(-dt * 4));
+    tourWant.copy(tourAt).addScaledVector(TOUR_DIR, f.dist * mult);
+    camera.position.lerp(tourWant, 1 - Math.exp(-dt * 1.6));
+    tourLook.lerp(tourAt, 1 - Math.exp(-dt * 2.5));
+    camera.lookAt(tourLook);
+    return;
+  }
   if (bgMode) {
     // Cinematic framing on the black hole, with gentle pointer parallax
     // Slow cinematic orbit with a gentle breathing motion in distance
@@ -1191,6 +1244,7 @@ window.addEventListener('keydown', (e) => {
     case 'm': case 'M': tMatter.checked = !tMatter.checked; break;
     case 'd': case 'D': tDust.checked = !tDust.checked; break;
     case 'b': case 'B': setBgMode(!bgMode); break;
+    case 't': case 'T': if (bgMode) toggleTour(); break;
   }
 });
 
