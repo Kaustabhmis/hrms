@@ -40,6 +40,8 @@
   .info .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 3px 0; }
   .info .row > span { color: var(--muted); }
   .info b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .speeds { display: flex; gap: 4px; }
+  .speeds button { padding: 2px 9px; font-size: 12px; }
   .info .toggles {
     display: flex; gap: 12px; flex-wrap: wrap;
     margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
@@ -212,8 +214,12 @@
   <div class="row"><span>Distance</span><b id="fdist">–</b></div>
   <div class="row" id="rTime"><span>Date</span><b id="fdate"></b></div>
   <div class="row hint"><span>Keys</span><b>+ − zoom · ← → next · Space pause · B background</b></div>
+  <div class="row"><span>Speed</span><span class="speeds" role="group" aria-label="Speed">
+    <button data-speed="0.25" aria-pressed="false">¼×</button><button data-speed="1" class="active" aria-pressed="true">1×</button><button data-speed="4" aria-pressed="false">4×</button><button data-speed="15" aria-pressed="false">15×</button>
+  </span></div>
   <div class="toggles">
     <label><input type="checkbox" id="tSpin" checked> Spin</label>
+    <label><input type="checkbox" id="tDrift" checked> Camera drift</label>
     <label><input type="checkbox" id="tPause"> Pause time</label>
     <label><input type="checkbox" id="tLabels" checked> Labels</label>
     <label><input type="checkbox" id="tMatter" checked> Matter</label>
@@ -463,6 +469,22 @@ scene.add(galaxy);
 // Stars are placed by sampling NASA's Milky Way map: brighter parts of the map get more stars, in the map's colours.
 // The map is 41.9 kpc wide with the galactic centre in the middle and the Sun 8.15 kpc towards the bottom edge.
 const GAL_UNITS_PER_KPC = 5.67, MAP_W = 41.9 * GAL_UNITS_PER_KPC;
+// Each star drifts along its orbit, faster near the centre, fading out and back in on a loop so the arms keep their shape
+const flowU = { value: 0 };
+function flowing(points, n) {
+  points.geometry.setAttribute('seed', new THREE.BufferAttribute(Float32Array.from({ length: n }, Math.random), 1));
+  points.material.onBeforeCompile = (sh) => {
+    sh.uniforms.uFlow = flowU;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float seed; uniform float uFlow; varying float vLife;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float ph = fract(uFlow / 14.0 + seed), rr = length(position.xz) + 4.0;
+        float an = (ph - 0.5) * min(9.0 / rr, 0.9), cs = cos(an), sn = sin(an);
+        transformed.xz = vec2(position.x * cs - position.z * sn, position.x * sn + position.z * cs);
+        vLife = sin(ph * 3.14159) * (0.8 + 0.5 * sin(uFlow * (1.5 + seed * 3.0) + seed * 90.0));`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLife;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vLife * 1.45;');
+  };
+}
 const dustObjs = [], discMats = new Set();
 {
   const img = await loadImage(MW_MAP), W = img.width;
@@ -488,6 +510,7 @@ const dustObjs = [], discMats = new Set();
       col.set([tmp.r * v, tmp.g * v, tmp.b * v], i * 3);
     }
     const stars = pointCloud(pos, col, size, op);
+    flowing(stars, n);
     galaxy.add(stars);
     discMats.add(stars.material);
   }
@@ -1119,8 +1142,10 @@ const sunMat = new THREE.ShaderMaterial({
     }`,
 });
 const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(SUN_R, 96, 64), sunMat);
-sunMesh.quaternion.setFromUnitVectors(Y_UP, eqToLocal(286.13, 63.87));
-sunBody.add(sunMesh, glowSprite(0xffb455, SUN_R * 5.5, 0.42));
+const sunAxis = new THREE.Group();
+sunAxis.quaternion.setFromUnitVectors(Y_UP, eqToLocal(286.13, 63.87));
+sunAxis.add(sunMesh);
+sunBody.add(sunAxis, glowSprite(0xffb455, SUN_R * 5.5, 0.42));
 solar.add(new THREE.PointLight(0xfff6e8, 3.6, 0, 0));          // sunlight; brightness is not dimmed with distance
 scene.add(new THREE.AmbientLight(0x8899bb, 0.16));
 
@@ -1294,8 +1319,29 @@ for (const [n, a0, a1, h, color, size] of [[2200, 2.1, 3.3, 0.09, 0xb8a58c, 0.04
     const pts = pointCloud(pos, col, linear ? size * 0.7 : size, 0.75);
     pts.visible = !linear;
     solar.add(pts);
+    pts.userData.period = Math.pow((a0 + a1) / 2, 1.5) * 365.25;
     belts[linear ? 'linear' : 'near'].push(pts);
   }
+}
+
+// A glowing trail behind each planet shows which way it is moving
+const TRAIL = 70;
+for (const b of Object.values(bodies)) {
+  const g = new THREE.BufferGeometry(), col = new Float32Array(TRAIL * 3), c = new THREE.Color(b.p.c).lerp(new THREE.Color(0xffffff), 0.25);
+  for (let i = 0; i < TRAIL; i++) { const k = Math.pow(1 - i / (TRAIL - 1), 1.6); col.set([c.r * k, c.g * k, c.b * k], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  b.trail = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, ...additive }));
+  b.trail.frustumCulled = false;
+  solar.add(b.trail);
+}
+const trailV = new THREE.Vector3();
+function updateTrail(b) {
+  b.trail.visible = curKey === 'sun';
+  if (!b.trail.visible) return;
+  const a = b.trail.geometry.attributes.position, span = 36525 * 360 / b.p.el[6] * 0.22;
+  for (let i = 0; i < TRAIL; i++) { place(keplerPos(b.p.el, simDays - span * i / (TRAIL - 1), trailV), trueDist); a.setXYZ(i, trailV.x, trailV.y, trailV.z); }
+  a.needsUpdate = true;
 }
 
 function setTrueDist(on) {
@@ -1307,10 +1353,10 @@ FOCUS.star = { obj: sunBody, dist: SUN_R * 4.6, min: SUN_R * 1.15, name: 'The Su
 
 // Simulated days per real second for each view
 function timeRate(key) {
-  if (key === 'sun') return 4;
-  if (key === 'star') return 1;
-  if (key.startsWith('pl-')) return Math.abs(viewBody(key).p.day) / 45;
-  if (key.startsWith('mo-')) return Math.abs(viewBody(key).m.period) / 90;
+  if (key === 'sun') return 14;
+  if (key === 'star') return 1.2;
+  if (key.startsWith('pl-')) return Math.abs(viewBody(key).p.day) / 16;
+  if (key.startsWith('mo-')) return Math.abs(viewBody(key).m.period) / 30;
   return 0;
 }
 const dwarfKey = (key) => /^n\d+$/.test(key);
@@ -1319,7 +1365,8 @@ const viewBody = (key) => (key.startsWith('mo-') ? moons.find((x) => x.key === k
 const sunWorld = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 function updateSolar(dt, rate) {
   simDays += dt * rate;
-  sunMat.uniforms.uT.value += dt;
+  sunMat.uniforms.uT.value += dt * 4;
+  sunMesh.rotation.y += Math.min(rate / 25.4, 0.12) * Math.PI * 2 * dt;
   const bs = bodyScale();
   sunBody.scale.setScalar(bs);
   const near = curKey.startsWith('pl-') ? viewBody(curKey) : curKey.startsWith('mo-') ? viewBody(curKey).host : null;
@@ -1328,6 +1375,7 @@ function updateSolar(dt, rate) {
     // Seen from one planet, the others shrink to points, as they would in the real sky
     b.dim += ((curKey === 'sun' || b === near ? 1 : 0.1) - b.dim) * Math.min(1, dt * 3);
     b.body.scale.setScalar(bs * b.dim);
+    updateTrail(b);
     // Spin is capped at 0.12 turns per second so fast rotators do not strobe in the overview
     b.sphere.rotation.y += Math.sign(b.p.day) * Math.min(rate / Math.abs(b.p.day), 0.12) * Math.PI * 2 * dt;
     if (b.atm || b.ring) {
@@ -1335,6 +1383,7 @@ function updateSolar(dt, rate) {
       if (b.ring) b.ring.material.uniforms.uSun.value.copy(b.body.position).negate().normalize().applyQuaternion(tmpQ.copy(b.axis.quaternion).invert());
     }
   }
+  for (const o of [...belts.near, ...belts.linear]) o.rotation.y += (rate / o.userData.period) * Math.PI * 2 * dt;
   for (const o of moons) {
     o.ang += o.sign * Math.min(rate / Math.abs(o.m.period), 0.12) * Math.PI * 2 * dt;
     o.holder.position.set(Math.cos(o.ang) * o.d, 0, -Math.sin(o.ang) * o.d);
@@ -1384,6 +1433,7 @@ function applyLocal() {
 
 /* ================= Camera flights ================= */
 const TOUR_KEYS = ['galaxy', 'blackhole', 'pulsar', 'sun', 'star', ...PLANETS.map((p) => 'pl-' + p.name.toLowerCase()), 'mo-moon', 'mo-io', 'mo-titan', ...NEIGHBOURS.map((n) => n.key)];
+let dragging = false, lastTouch = 0;
 let curKey = 'galaxy', flight = null, desiredDist = null, bgMode = false;
 const worldPos = new THREE.Vector3(), prevPos = new THREE.Vector3(), offset = new THREE.Vector3();
 const eclUp = new THREE.Vector3();
@@ -1461,8 +1511,8 @@ function updateCamera(dt) {
     camera.position.copy(controls.target).addScaledVector(offset.normalize(), nd);
     if (Math.abs(nd - goal) < goal * 0.002) desiredDist = null;
   }
-  if (bgMode && !REDUCED) {                                                  // slow drift in background mode
-    offset.copy(camera.position).sub(controls.target).applyAxisAngle(camera.up, dt * 0.04);
+  if (tDrift.checked && !dragging && performance.now() - lastTouch > 2500) {  // slow drift around the subject
+    offset.copy(camera.position).sub(controls.target).applyAxisAngle(camera.up, dt * 0.055);
     camera.position.copy(controls.target).add(offset);
     camera.lookAt(controls.target);
   }
@@ -1671,6 +1721,8 @@ nearBtn.addEventListener('click', () => {
   nearBtn.classList.toggle('active', open);
 });
 canvas.addEventListener('wheel', () => { desiredDist = null; }, { passive: true });
+canvas.addEventListener('pointerdown', () => { dragging = true; });
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { if (dragging) { dragging = false; lastTouch = performance.now(); } });
 
 // Background mode: wheel and two-finger pinch zoom the scene; the page stays clickable
 window.addEventListener('wheel', (e) => {
@@ -1709,9 +1761,9 @@ slider.addEventListener('input', () => {
   if (!flight) desiredDist = Math.exp(a + (1 - slider.value / 100) * (b - a));
 });
 
-const tSpin = $('tSpin'), tPause = $('tPause'), tLabels = $('tLabels');
+const tDrift = $('tDrift'), tSpin = $('tSpin'), tPause = $('tPause'), tLabels = $('tLabels');
 const tMatter = $('tMatter'), tDust = $('tDust');
-tSpin.checked = !REDUCED;
+tDrift.checked = !REDUCED;                            // camera drift respects the reduced-motion setting; the objects always move
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   if (e.key === ' ' && e.target instanceof HTMLButtonElement) return;
@@ -1774,14 +1826,34 @@ function placeTags() {
   }
 }
 
-let simTime = 0, frame = 0;
+let simTime = 0, frame = 0, speed = 1;
+document.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => {
+  speed = Number(b.dataset.speed);
+  tPause.checked = false;
+  document.querySelectorAll('[data-speed]').forEach((o) => { o.classList.toggle('active', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+}));
+// Lower the render resolution step by step if the device cannot keep up
+let slowT = 0, slowN = 0, quality = Math.min(window.devicePixelRatio, 2);
+function adaptQuality(raw) {
+  if (raw > 0.5 || document.hidden) return;
+  slowT += raw; slowN++;
+  if (slowT < 1.5) return;
+  const avg = slowT / slowN; slowT = slowN = 0;
+  if (avg > 0.030 && quality > 0.6) {
+    quality = Math.max(0.6, quality * 0.8);
+    renderer.setPixelRatio(quality); composer.setPixelRatio(quality);
+  }
+}
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const raw = clock.getDelta(), dt = Math.min(raw, 0.25);      // real time, even at low frame rates
+  const go = tPause.checked ? 0 : dt * speed;
+  adaptQuality(raw);
   frame++;
 
-  if (!tPause.checked) simTime += dt;
-  if (tSpin.checked && curKey === 'galaxy' && !flight) galaxy.rotation.y -= dt * 0.012;   // clockwise, as seen from the north
+  simTime += tPause.checked ? 0 : dt;
+  flowU.value += go;
+  if (tSpin.checked && curKey === 'galaxy' && !flight) galaxy.rotation.y -= go * 0.045;   // clockwise, as seen from the north
 
   diskMat.uniforms.uTime.value = simTime;
   spinAxis.rotation.y = (2 * Math.PI * simTime) / PERIOD;
@@ -1800,9 +1872,10 @@ function animate() {
   const showMatter = tMatter.checked;
   for (const o of matterObjs) o.visible = showMatter;
   for (const o of dustObjs) o.visible = tDust.checked;
-  if (showMatter) { updateMatter(dt); updateStream(dt); }
+  if (showMatter && galaxyContent.visible && go) { updateMatter(Math.min(go, 0.25)); updateStream(Math.min(go, 0.25)); }
+  for (const g of dwarfGroup.children) g.rotateY(go * 0.05);
 
-  updateSolar(tPause.checked ? 0 : dt, timeRate(curKey));
+  updateSolar(go, timeRate(curKey));
   updateTour();
   scene.updateMatrixWorld();
   updateCamera(dt);
