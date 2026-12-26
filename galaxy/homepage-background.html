@@ -116,6 +116,18 @@
   .nearby td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .nearby .note { color: var(--muted); font-size: 11.5px; margin: 10px 0 0; }
   .nearby .note a { color: var(--accent2); }
+  .solar-info {
+    top: 250px; right: 16px; width: 300px; font-size: 11.5px;
+    max-height: calc(100vh - 280px); overflow: auto;
+  }
+  .solar-info[hidden] { display: none; }
+  .solar-info h2 { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
+  .solar-info table { width: 100%; border-collapse: collapse; }
+  .solar-info th, .solar-info td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  .solar-info th { color: var(--muted); font-weight: 600; }
+  .solar-info .note { color: var(--muted); font-size: 11px; margin: 8px 0 0; }
+  .tour { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tour button { padding: 4px 10px; font-size: 11.5px; }
   @media (max-width: 640px) {
     .nearby { top: 100px; max-height: calc(100vh - 240px); font-size: 11px; }
     .nearby th:nth-child(5), .nearby td:nth-child(5),
@@ -191,6 +203,24 @@
   <button id="reset">Reset view</button>
 </nav>
 
+<aside class="panel solar-info" id="solarInfo" hidden aria-labelledby="solarTitle">
+  <h2 id="solarTitle">Our Solar System</h2>
+  <table>
+    <thead><tr><th>Planet</th><th>Distance</th><th>Orbit</th><th>Day</th></tr></thead>
+    <tbody>
+      <tr><td>Mercury</td><td>0.39 AU</td><td>88.0 d</td><td>58.6 d</td></tr>
+      <tr><td>Venus</td><td>0.72 AU</td><td>224.7 d</td><td>243 d (retrograde)</td></tr>
+      <tr><td>Earth</td><td>1.00 AU</td><td>365.3 d</td><td>24 h (Moon: 27.3 d)</td></tr>
+      <tr><td>Mars</td><td>1.52 AU</td><td>687 d</td><td>24.6 h</td></tr>
+      <tr><td>Jupiter</td><td>5.20 AU</td><td>11.9 yr</td><td>9.9 h</td></tr>
+      <tr><td>Saturn</td><td>9.54 AU</td><td>29.5 yr</td><td>10.7 h (rings)</td></tr>
+      <tr><td>Uranus</td><td>19.2 AU</td><td>84 yr</td><td>17 h (tilt 98°)</td></tr>
+      <tr><td>Neptune</td><td>30.1 AU</td><td>165 yr</td><td>16 h</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Periods, spins, tilts and inclinations are real. Orbit radii are compressed (∝ √AU) and planets enlarged so the system fits on screen. 1 AU ≈ 150 million km. Time runs at 60 simulated days per second; pause time to stop it.</p>
+</aside>
+
 <button class="mode-btn" id="modeBtn" aria-pressed="false">Background mode</button>
 
 <button class="panel near-btn" id="nearBtn" aria-expanded="false" aria-controls="nearby">Nearest galaxies</button>
@@ -215,6 +245,20 @@
       <tr><td class="num">10</td><td>Ursa Major II</td><td class="num">~104,000 ly (≈32 kpc)</td><td class="num">a few thousand</td><td class="num">0</td><td>Dark-matter dominated; tidally distorted; almost no gas</td></tr>
     </tbody>
   </table>
+  <div class="tour" role="group" aria-label="Fly to a galaxy">
+    <button data-focus="sun">Solar System</button>
+    <button data-focus="n1">Canis Major</button>
+    <button data-focus="n2">Ursa Major III</button>
+    <button data-focus="n3">Draco II</button>
+    <button data-focus="n4">Segue 1</button>
+    <button data-focus="n5">Tucana III</button>
+    <button data-focus="n6">Sagittarius</button>
+    <button data-focus="n7">Carina III</button>
+    <button data-focus="n8">Hydrus I</button>
+    <button data-focus="n9">Triangulum II</button>
+    <button data-focus="n10">Ursa Major II</button>
+  </div>
+  <p class="note">Tour: click a name to fly there and zoom in. Layout is schematic: distances are compressed and sizes are not to scale. Each dwarf is drawn with a sample of up to 2,500 stars, not its full count. The dwarfs have no confirmed planets, so none are drawn for them; the Milky Way's Sun is shown with its eight planets.</p>
   <p class="note">Distances are literature values; 1 kpc ≈ 3,262 light-years. Dwarf-galaxy distances differ by 10–20% between studies, and Canis Major and Ursa Major III are disputed. Star counts are rough estimates. Sources: <a href="https://arxiv.org/abs/astro-ph/0504494">Canis Major red-clump study</a>, <a href="https://arxiv.org/pdf/1610.05301">Tucana III study</a>, <a href="https://en.wikipedia.org/wiki/List_of_nearest_galaxies">List of nearest galaxies</a>.</p>
 </aside>
 
@@ -408,7 +452,7 @@ const galaxy = new THREE.Group();
 galaxy.rotation.x = 0.45;
 scene.add(galaxy);
 
-const GAL_R = 85, ARMS = 2, TWIST = 3.4, DISK_N = 22000;
+const GAL_R = 85, ARMS = 4, TWIST = 4.2, DISK_N = 22000;
 {
   const pos = new Float32Array(DISK_N * 3), col = new Float32Array(DISK_N * 3);
   const cCore = new THREE.Color(0xffd9a0), cMid = new THREE.Color(0xfff4e0), cArm = new THREE.Color(0x9cc8ff);
@@ -442,11 +486,24 @@ const GAL_R = 85, ARMS = 2, TWIST = 3.4, DISK_N = 22000;
   const n = 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const r = 10 + (GAL_R - 10) * Math.random();
-    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.3;
+    const ang = (i % ARMS) * (Math.PI * 2 / ARMS) + TWIST * Math.log(1 + r / 6) + gauss() * 0.3;
     pos.set([r * Math.cos(ang), gauss() * 1.2, r * Math.sin(ang)], i * 3);
     col.set([0.45, 0.6, 1.0], i * 3);
   }
   galaxy.add(pointCloud(pos, col, 7, 0.06));
+}
+
+{
+  // Central bar: an elongated bulge of old stars, tilted ~27 degrees from the Sun's line
+  const n = 4000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const ca = Math.cos(0.47), sa = Math.sin(0.47), tmp = new THREE.Color(0xffd9a0);
+  for (let i = 0; i < n; i++) {
+    const u = gauss() * 5, v = gauss() * 1.6, y = gauss() * 0.6;
+    pos.set([u * ca - v * sa, y, u * sa + v * ca], i * 3);
+    const k = 0.6 + Math.random() * 0.4;
+    col.set([tmp.r * k, tmp.g * k, tmp.b * k], i * 3);
+  }
+  galaxy.add(pointCloud(pos, col, 0.8));
 }
 
 /* ---- Matter: dust lanes, gas clouds, clusters, bright stars ---- */
@@ -455,7 +512,7 @@ const dustObjs = [];
   const n = 6000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const r = 12 + (GAL_R - 12) * Math.pow(Math.random(), 0.8);
-    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + 0.22 + gauss() * 0.07;
+    const ang = (i % ARMS) * (Math.PI * 2 / ARMS) + TWIST * Math.log(1 + r / 6) + 0.22 + gauss() * 0.07;
     pos.set([r * Math.cos(ang), gauss() * 0.7, r * Math.sin(ang)], i * 3);
     col.set([0.01, 0.012, 0.02], i * 3);
   }
@@ -467,7 +524,7 @@ const dustObjs = [];
 {
   const HII = [0xff5c8a, 0x4fd6ff, 0xff9d5c, 0xb07dff];
   for (let i = 0; i < 90; i++) {
-    const r = rand(15, GAL_R), ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.2;
+    const r = rand(15, GAL_R), ang = (i % ARMS) * (Math.PI * 2 / ARMS) + TWIST * Math.log(1 + r / 6) + gauss() * 0.2;
     const s = glowSprite(HII[i % HII.length], rand(6, 16), rand(0.05, 0.12));
     s.position.set(r * Math.cos(ang), gauss() * 1.2, r * Math.sin(ang));
     galaxy.add(s);
@@ -480,7 +537,7 @@ const dustObjs = [];
   const n = 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), tmp = new THREE.Color();
   for (let i = 0; i < n; i++) {
     const r = 4 + (GAL_R - 4) * Math.pow(Math.random(), 1.2);
-    const ang = (i % ARMS) * Math.PI + TWIST * Math.log(1 + r / 6) + gauss() * 0.15;
+    const ang = (i % ARMS) * (Math.PI * 2 / ARMS) + TWIST * Math.log(1 + r / 6) + gauss() * 0.15;
     pos.set([r * Math.cos(ang), gauss() * 0.6, r * Math.sin(ang)], i * 3);
     let u = Math.random(), k = 0, acc = w[0];
     while (u > acc && k < w.length - 1) { k++; acc += w[k]; }
@@ -850,6 +907,123 @@ const FOCUS = {
   pulsar:    { obj: pulsar,    dist: 16,              name: 'Pulsar' },
 };
 
+/* ================= Nearest galaxies: zoomable tour ================= */
+// Schematic layout: distances are compressed to fit on screen; sizes are not to scale.
+const NEIGHBOURS = [
+  { key: 'n1', name: 'Canis Major Dwarf (disputed)', kpc: 7.2, stars: 1e9, color: 0xffb070, size: 6 },
+  { key: 'n2', name: 'Ursa Major III (disputed)', kpc: 10, stars: 60, color: 0xffc0a0, size: 2.5 },
+  { key: 'n3', name: 'Draco II', kpc: 21.5, stars: 700, color: 0xffd0a0, size: 2.5 },
+  { key: 'n4', name: 'Segue 1', kpc: 23, stars: 1000, color: 0xffc890, size: 2 },
+  { key: 'n5', name: 'Tucana III', kpc: 24, stars: 2000, color: 0xffd8a8, size: 2.2 },
+  { key: 'n6', name: 'Sagittarius Dwarf Spheroidal', kpc: 25, stars: 5e8, color: 0xffa868, size: 9 },
+  { key: 'n7', name: 'Carina III', kpc: 28, stars: 700, color: 0xffd0b0, size: 2 },
+  { key: 'n8', name: 'Hydrus I', kpc: 28, stars: 3000, color: 0xffc8a0, size: 2.4 },
+  { key: 'n9', name: 'Triangulum II', kpc: 30, stars: 1000, color: 0xffe0c0, size: 2 },
+  { key: 'n10', name: 'Ursa Major II', kpc: 32, stars: 3000, color: 0xffc090, size: 3 },
+];
+NEIGHBOURS.forEach((cfg, i) => {
+  // Spread the galaxies evenly over the sky (Fibonacci sphere)
+  const N = NEIGHBOURS.length, y = 1 - 2 * (i + 0.5) / N, rr = Math.sqrt(1 - y * y), th = i * 2.399963;
+  const dir = new THREE.Vector3(rr * Math.cos(th), y, rr * Math.sin(th));
+  // Star sample: a stratified subset of the real count, for performance
+  const count = Math.min(2500, Math.max(250, Math.round(180 * Math.log10(cfg.stars + 10))));
+  const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), tmp = new THREE.Color(cfg.color);
+  for (let s = 0; s < count; s++) {
+    pos.set([gauss() * cfg.size * 0.45, gauss() * cfg.size * 0.2, gauss() * cfg.size * 0.45], s * 3);
+    const k = 0.55 + Math.random() * 0.45;
+    col.set([tmp.r * k, tmp.g * k, tmp.b * k], s * 3);
+  }
+  const g = new THREE.Group();
+  g.add(pointCloud(pos, col, 1.1, 0.95));
+  g.add(glowSprite(cfg.color, cfg.size * 6, 0.22));
+  g.position.copy(dir).multiplyScalar(150 + (cfg.kpc - 7) * 6);
+  scene.add(g);
+  FOCUS[cfg.key] = { obj: g, dist: cfg.size * 6 + 14, name: cfg.name };
+});
+
+// Milky Way: the Sun, about 8.2 kpc from the galactic centre (on the Orion spur), with its eight planets.
+// Real: orbital periods, axial tilts, spin directions, orbital inclinations, Moon period, Saturn's rings.
+// Compressed/enlarged for the screen: orbit radius r = 1 + 4*sqrt(AU); planet and Sun sizes are enlarged.
+// Time runs at DAYS_PER_SEC simulated days per real second; the planets' spins are capped for visibility.
+const DAYS_PER_SEC = 60;
+const SPIN_CAP = 2.5;   // rad/s, so fast spins do not strobe
+const solar = new THREE.Group();
+solar.position.set(46, 0.1, -8);
+galaxy.add(solar);
+solar.add(new THREE.Mesh(new THREE.SphereGeometry(0.6, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffdd88 })));
+solar.add(glowSprite(0xffcc66, 9, 0.6));
+solar.add(new THREE.PointLight(0xfff2dd, 2.2, 0, 0));          // the Sun lights the planets
+solar.add(new THREE.AmbientLight(0x223344, 0.25));
+// name, AU, visual radius, colour, orbital period (days), spin period (days; negative = retrograde),
+// axial tilt (deg), orbital inclination (deg)
+const PLANETS = [
+  { name: 'Mercury', au: 0.387, s: 0.08, c: 0xb5b5b5, period: 87.97, day: 58.6, tilt: 0.03, inc: 7.0 },
+  { name: 'Venus', au: 0.723, s: 0.14, c: 0xe8cda0, period: 224.7, day: -243.0, tilt: 177.4, inc: 3.4 },
+  { name: 'Earth', au: 1.0, s: 0.15, c: 0x3b7bd6, period: 365.26, day: 1.0, tilt: 23.4, inc: 0, moon: true },
+  { name: 'Mars', au: 1.524, s: 0.11, c: 0xc1502e, period: 686.98, day: 1.03, tilt: 25.2, inc: 1.85 },
+  { name: 'Jupiter', au: 5.203, s: 0.45, c: 0xd8b48a, period: 4332.6, day: 0.41, tilt: 3.1, inc: 1.3 },
+  { name: 'Saturn', au: 9.537, s: 0.40, c: 0xe6d3a0, period: 10759, day: 0.45, tilt: 26.7, inc: 2.5, ring: true },
+  { name: 'Uranus', au: 19.19, s: 0.26, c: 0xa8e0e8, period: 30687, day: -0.72, tilt: 97.8, inc: 0.77 },
+  { name: 'Neptune', au: 30.07, s: 0.25, c: 0x4b70dd, period: 60190, day: 0.67, tilt: 28.3, inc: 1.77 },
+];
+const planetPivots = [];
+const orbitMat = new THREE.LineBasicMaterial({ color: 0x88aaff, transparent: true, opacity: 0.22 });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xd9c9a0, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+PLANETS.forEach((p) => {
+  const R = 1 + 4 * Math.sqrt(p.au);
+  const plane = new THREE.Group();                                  // orbital plane, tilted by its inclination
+  plane.rotation.x = THREE.MathUtils.degToRad(p.inc);
+  solar.add(plane);
+  const orbitPts = [];
+  for (let k = 0; k <= 192; k++) {
+    const a = (k / 192) * Math.PI * 2;
+    orbitPts.push(new THREE.Vector3(Math.cos(a) * R, 0, Math.sin(a) * R));
+  }
+  plane.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbitPts), orbitMat));
+  const pivot = new THREE.Group();                                  // revolves around the Sun
+  pivot.rotation.y = Math.random() * Math.PI * 2;
+  plane.add(pivot);
+  const body = new THREE.Group();
+  body.position.x = R;
+  pivot.add(body);
+  const tiltGroup = new THREE.Group();                              // axial tilt
+  tiltGroup.rotation.z = THREE.MathUtils.degToRad(p.tilt);
+  body.add(tiltGroup);
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(p.s, 40, 28),
+    new THREE.MeshStandardMaterial({ color: p.c, roughness: 0.9, metalness: 0 }));
+  tiltGroup.add(sphere);
+  if (p.ring) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(p.s * 1.4, p.s * 2.2, 96), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    tiltGroup.add(ring);
+  }
+  let moonPivot = null, wMoon = 0;
+  if (p.moon) {
+    moonPivot = new THREE.Group();
+    body.add(moonPivot);
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16), new THREE.MeshStandardMaterial({ color: 0xbfbfbf, roughness: 1 }));
+    moon.position.x = 0.36;                                          // enlarged orbit (real: ~60 Earth radii)
+    moonPivot.add(moon);
+    wMoon = Math.min((2 * Math.PI / 27.32) * DAYS_PER_SEC, 6);       // real 27.3-day period, capped
+  }
+  const sign = Math.sign(p.day) || 1;
+  planetPivots.push({
+    pivot, sphere, moonPivot,
+    wOrb: (2 * Math.PI / p.period) * DAYS_PER_SEC,
+    wSpin: sign * Math.min((2 * Math.PI / Math.abs(p.day)) * DAYS_PER_SEC, SPIN_CAP),
+    wMoon,
+  });
+});
+FOCUS.sun = { obj: solar, dist: 40, name: 'Solar System (Sun + 8 planets)' };
+
+function updateSolar(dt) {
+  for (const pp of planetPivots) {
+    pp.pivot.rotation.y -= pp.wOrb * dt;
+    pp.sphere.rotation.y += pp.wSpin * dt;
+    if (pp.moonPivot) pp.moonPivot.rotation.y -= pp.wMoon * dt;
+  }
+}
+
 let focusObj = null, desiredDist = null, flyEnd = null;
 let bgMode = false;
 const worldPos = new THREE.Vector3();
@@ -863,12 +1037,14 @@ function setFocus(key) {
   desiredDist = f.dist;
   flyEnd = null;
   $('fname').textContent = f.name;
+  $('solarInfo').hidden = key !== 'sun';
   document.querySelectorAll('[data-focus]').forEach(b => b.classList.toggle('active', b.dataset.focus === key));
 }
 function clearFocus() {
   focusObj = null;
   desiredDist = null;
   $('fname').textContent = 'Free view';
+  $('solarInfo').hidden = true;
   document.querySelectorAll('[data-focus]').forEach(b => b.classList.remove('active'));
 }
 function resetView() {
@@ -904,6 +1080,12 @@ nearBtn.addEventListener('click', () => {
   nearBtn.setAttribute('aria-expanded', String(open));
   nearBtn.classList.toggle('active', open);
 });
+// Picking a galaxy in the tour collapses the panel so the view is unobstructed
+document.querySelectorAll('.tour button').forEach((b) => b.addEventListener('click', () => {
+  nearby.hidden = true;
+  nearBtn.setAttribute('aria-expanded', 'false');
+  nearBtn.classList.remove('active');
+}));
 window.addEventListener('pointermove', (e) => {
   bgPointer.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
 });
@@ -1052,6 +1234,7 @@ function animate() {
   for (const o of dustObjs) o.visible = tDust.checked;
   if (showMatter) { updateMatter(dt); updateStream(dt); }
 
+  updateSolar(tPause.checked ? 0 : dt);
   motes.visible = bgMode;
   motes.rotation.y += dt * 0.012;
   motes.rotation.x = 0.2 * Math.sin(performance.now() * 0.0002);
