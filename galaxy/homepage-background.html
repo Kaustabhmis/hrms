@@ -291,6 +291,8 @@ const BG_DIR = new THREE.Vector3(0.12, 0.3, 1).normalize();   // background fram
 const BG_DIST = 115;
 const BG_UP = new THREE.Vector3(0, 1, 0);
 let bgOrbit = 0;
+const BG_MIN = 20, BG_MAX = 400;                       // zoom limits in background mode
+let bgDistTarget = BG_DIST, bgDistCur = BG_DIST;       // target and smoothed distance
 camera.position.copy(HOME_POS);
 
 const controls = new OrbitControls(camera, canvas);
@@ -1052,6 +1054,7 @@ function resetView() {
   flyEnd = { pos: HOME_POS.clone(), target: new THREE.Vector3() };
 }
 function zoomBy(k) {
+  if (bgMode) { bgDistTarget = THREE.MathUtils.clamp(bgDistTarget * k, BG_MIN, BG_MAX); return; }
   const d = camera.position.distanceTo(controls.target);
   desiredDist = THREE.MathUtils.clamp(d * k, controls.minDistance, controls.maxDistance);
   flyEnd = null;
@@ -1086,6 +1089,22 @@ document.querySelectorAll('.tour button').forEach((b) => b.addEventListener('cli
   nearBtn.setAttribute('aria-expanded', 'false');
   nearBtn.classList.remove('active');
 }));
+// Background-mode zoom: mouse wheel and two-finger pinch. The page stays clickable underneath.
+window.addEventListener('wheel', (e) => {
+  if (!bgMode) return;
+  e.preventDefault();
+  bgDistTarget = THREE.MathUtils.clamp(bgDistTarget * Math.exp(e.deltaY * 0.001), BG_MIN, BG_MAX);
+}, { passive: false });
+let pinchD = 0;
+window.addEventListener('touchmove', (e) => {
+  if (!bgMode || e.touches.length !== 2) return;
+  const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  if (pinchD > 0) bgDistTarget = THREE.MathUtils.clamp(bgDistTarget * (pinchD / d), BG_MIN, BG_MAX);
+  pinchD = d;
+  e.preventDefault();
+}, { passive: false });
+window.addEventListener('touchend', () => { pinchD = 0; });
+
 window.addEventListener('pointermove', (e) => {
   bgPointer.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
 });
@@ -1098,8 +1117,9 @@ function updateCamera(dt) {
     // Cinematic framing on the black hole, with gentle pointer parallax
     // Slow cinematic orbit with a gentle breathing motion in distance
     bgOrbit += dt * (REDUCED ? 0 : 0.035);
+    bgDistCur += (bgDistTarget - bgDistCur) * (1 - Math.exp(-dt * 4));   // smooth zoom
     bgWant.copy(BG_DIR).applyAxisAngle(BG_UP, bgOrbit)
-      .multiplyScalar(BG_DIST * (1 + 0.04 * Math.sin(performance.now() * 0.0004)));
+      .multiplyScalar(bgDistCur * (1 + 0.04 * Math.sin(performance.now() * 0.0004)));
     bgWant.x += bgPointer.x * 10;
     bgWant.y += bgPointer.y * 6;
     camera.position.lerp(bgWant, 1 - Math.exp(-dt * 2));
